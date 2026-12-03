@@ -4,7 +4,7 @@ import { uciToSan } from '../analysis/display'
 import { tagGame, type Motif } from '../analysis/motifs'
 import type { GameAnalysis, MoveClass, Phase, PositionEval, Score } from '../analysis/types'
 import { winPercent } from '../analysis/winPercent'
-import type { Color, Game } from '../games/model'
+import { opponentOf, type Color, type Game } from '../games/model'
 import { fenAt, type Replay } from '../games/replay'
 
 /** Error classes that become puzzles. Inaccuracies are too subtle at this level. */
@@ -53,6 +53,8 @@ export interface Puzzle {
   winAfter: number
   /** When the game ended (ms), for sorting and the date filter. */
   endTime: number
+  /** Opponent username from the source game, for rival-specific training. */
+  opponent?: string
 }
 
 export const puzzleId = (gameId: string, ply: number) => `${gameId}:${ply}`
@@ -111,6 +113,7 @@ export function generatePuzzles(game: Game, replay: Replay, analysis: GameAnalys
       winBefore: move.winBefore,
       winAfter: move.winAfter,
       endTime: game.endTime,
+      opponent: opponentOf(game).username,
     })
   }
   return puzzles
@@ -151,15 +154,19 @@ export interface PuzzleFilter {
   phase: Phase | 'all'
   color: Color | 'all'
   motif: Motif | 'all'
+  opponent?: string | 'all'
 }
 
 export const ALL_PUZZLES: PuzzleFilter = { phase: 'all', color: 'all', motif: 'all' }
 
 export function filterPuzzles(puzzles: readonly Puzzle[], filter: PuzzleFilter): Puzzle[] {
+  const oppLower =
+    filter.opponent && filter.opponent !== 'all' ? filter.opponent.toLowerCase() : null
   return puzzles.filter(
     (p) =>
       (filter.phase === 'all' || p.phase === filter.phase) &&
       (filter.color === 'all' || p.color === filter.color) &&
-      (filter.motif === 'all' || p.motifs.includes(filter.motif)),
+      (filter.motif === 'all' || p.motifs.includes(filter.motif)) &&
+      (!oppLower || p.opponent?.toLowerCase() === oppLower),
   )
 }

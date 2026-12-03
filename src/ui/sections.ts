@@ -1,7 +1,7 @@
 import type { Route } from './router'
 
 export type Section =
-  'overview' | 'games' | 'puzzles' | 'hanging' | 'openings' | 'endgames' | 'dashboard'
+  'overview' | 'games' | 'rivals' | 'puzzles' | 'hanging' | 'openings' | 'endgames' | 'dashboard'
 
 export interface SectionStyle {
   /** Subtle ambient background tint for the active page. */
@@ -33,6 +33,15 @@ export const SECTION_STYLES: Record<Section, SectionStyle> = {
     activeBorder: 'border-l-sky-400',
     badgeBg: 'bg-sky-500 text-slate-950',
     mobileText: 'text-sky-400',
+  },
+  rivals: {
+    pageGlow: 'rgba(232, 121, 249, 0.11)',
+    iconBg: 'bg-fuchsia-500/15',
+    iconText: 'text-fuchsia-400',
+    activeBg: 'bg-fuchsia-500/18 text-fuchsia-100',
+    activeBorder: 'border-l-fuchsia-400',
+    badgeBg: 'bg-fuchsia-500 text-white',
+    mobileText: 'text-fuchsia-400',
   },
   puzzles: {
     pageGlow: 'rgba(249, 115, 22, 0.11)',

@@ -47,6 +47,20 @@ const ITEMS: readonly NavItem[] = [
     ),
   },
   {
+    id: 'rivals',
+    label: 'nav.rivals',
+    mobile: true,
+    icon: (c) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M14.5 5.5 19 10m-9.5 4.5L5 19m3-1 2 2m-5-5 2 2M14 6l4-4 4 4-4 4M3 21l8-8m2-2 8-8"
+        />
+      </svg>
+    ),
+  },
+  {
     id: 'puzzles',
     label: 'nav.puzzles',
     mobile: true,

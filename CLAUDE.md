@@ -645,3 +645,17 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   Kızarmış Ciğer savunması). Tüm 20+ `whatIf` dalı `guides.test.ts` ile yasal hamle kontrolünden geçer.
 - **v2.2 & Tek Tıkla PWA Önbellek Temizleme (`Nav.tsx`):** Sol üst sürüm `v2.2` yapıldı; yanına
   Service Worker'ı sıfırlayıp önbelleği temizleyerek sayfayı yenileyen "↻ Güncelle" düğmesi eklendi.
+
+### Rakipler & Sparring v2.3 (2026-12-04)
+- **Terim:** Arayüzde "asılı taş" yerine **"boşa koyma / boşa koyulan taşlar"** kullanılır (tr.ts, moveText.ts, guides.ts).
+- **Rakipler sekmesi (`#/u/:user/rivals[/:rakip]`, `ui/pages/RivalsPage.tsx`):** sık oynanan rakipler
+  (`core/rivals/headToHead.ts`: kafa kafaya skor, renk bazlı oran, rakibe özel teşhis ve kritik anlar),
+  herhangi bir kullanıcı adı için Scout (`core/rivals/scout.ts`: oyun tarzı DNA'sı, açılış alışkanlıkları,
+  16 yarım hamlelik gerçek açılış ağacı, zayıf yönler, `buildBattlePlan` maç planı). Veri
+  `core/api/scoutFetch.ts` ile (Chess.com son 2 ay / Lichess 60 oyun) çekilir; olmazsa eldeki maçlar ters çevrilir.
+- **Bulmacalarda rakip filtresi:** `Puzzle.opponent`, `PuzzleFilter.opponent`, rota `puzzles/vs:<rakip>`.
+- **Sparring (`core/rivals/sparring.ts`, `ui/SparringArena.tsx`):** `UciEngine.evaluateMultiPv` (MultiPV
+  aynı kuyruk turunda açılıp 1'e geri alınır). İkiz Bot: önce rakibin açılış ağacı, sonra reytinge göre
+  hata penceresi + tarz puanı. Zayıflık Avcısı: teşhisteki kâbus açılışı, çatal/açmaz/zayıf taş baskısı
+  (hamleler motorun en iyisinden en çok 65cp geride). Antrenörlü mod hatada durdurur; gerçek maç modu
+  sonda "alışkanlık röntgeni" verir.

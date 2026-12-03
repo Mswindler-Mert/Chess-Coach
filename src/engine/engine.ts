@@ -79,6 +79,44 @@ export class UciEngine {
     })
   }
 
+  /**
+   * Searches the top `multiPv` candidate moves at `depth` for sparring bots.
+   * Restores `MultiPV 1` inside the same queued turn so standard `evaluate()` calls stay unaffected.
+   */
+  evaluateMultiPv(
+    position: PositionRequest,
+    { depth, multiPv }: { depth: number; multiPv: number },
+  ): Promise<PositionEval[]> {
+    const count = Math.max(1, Math.min(8, multiPv))
+    return this.enqueue(async () => {
+      this.transport.send(`setoption name MultiPV value ${count}`)
+      await this.request('isready', (line) => line === 'readyok')
+      try {
+        this.transport.send(positionCommand(position.startFen, position.moves))
+        const byPv = new Map<number, InfoLine>()
+        await this.request(`go depth ${depth}`, (line) => {
+          const info = parseInfoLine(line)
+          if (info && !info.bound && info.pv[0]) {
+            const prev = byPv.get(info.multipv)
+            if (!prev || info.depth >= prev.depth) byPv.set(info.multipv, info)
+          }
+          return parseBestMove(line) !== null
+        })
+        return [...byPv.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([, info]) => ({
+            score: info.score,
+            bestMove: info.pv[0] ?? null,
+            pv: info.pv,
+            depth: info.depth,
+          }))
+      } finally {
+        this.transport.send('setoption name MultiPV value 1')
+        await this.request('isready', (line) => line === 'readyok')
+      }
+    })
+  }
+
   terminate(): void {
     this.transport.terminate()
     const error = new Error('Engine terminated')

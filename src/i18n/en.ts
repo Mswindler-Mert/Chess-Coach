@@ -37,6 +37,7 @@ export const en: Record<MessageKey, string> = {
   'nav.home': 'Home',
   'nav.overview': 'Overview',
   'nav.games': 'Games',
+  'nav.rivals': 'Rivals',
   'nav.puzzles': 'Puzzles',
   'nav.hanging': 'Hanging',
   'nav.openings': 'Openings',
@@ -630,6 +631,133 @@ export const en: Record<MessageKey, string> = {
   'openings.whatif.takeaway': 'KEY TAKEAWAY',
   'openings.whatif.replay': 'Replay',
   'openings.whatif.watchWrong': 'Watch why it fails on the board ▶',
+
+  'puzzles.opponentBanner': '⚔️ Mistakes made against @{opponent}',
+  'puzzles.opponentClear': 'All opponents',
+
+  'rivals.kicker': 'RIVAL INTEL & SPARRING',
+  'rivals.title': 'Rivals & Custom Prep',
+  'rivals.subtitle':
+    'See your mistakes against frequent opponents, scout any player’s Chess DNA, and spar against a bot that plays just like them.',
+  'rivals.tab.scout': 'Rival Scout',
+  'rivals.tab.nemesis': 'Play Weakness Hunter',
+  'rivals.tab.clone': 'Play Friend’s Clone',
+  'rivals.search.label': 'Scout Any Friend or Rival (even with 0 prior games)',
+  'rivals.search.placeholder': 'Enter username (e.g. ahmet123)…',
+  'rivals.search.submit': 'Scout & Prepare',
+  'rivals.search.loading': 'Scanning recent games…',
+  'rivals.search.notFound':
+    'Player not found or has no standard games yet. Check the selected platform.',
+  'rivals.frequent.title': 'Frequent Opponents',
+  'rivals.frequent.empty':
+    'No recurring opponents found yet — type any username above to scout their style right away!',
+  'rivals.frequent.record': '{wins}W · {draws}D · {losses}L ({games} games)',
+  'rivals.hero.playClone': 'Spar Their Clone →',
+  'rivals.hero.solveMistakes': 'Solve My Mistakes vs Them →',
+  'rivals.hero.rating': '~{rating} Rating · {games} games scanned',
+  'rivals.archetype.early-queen': 'Early Queen Hunter',
+  'rivals.archetype.blitzkrieg': 'Fast Tactical Attacker',
+  'rivals.archetype.simplifier': 'Piece Simplifier / Trader',
+  'rivals.archetype.endgame-grinder': 'Patient Endgame Grinder',
+  'rivals.archetype.balanced': 'Balanced Player',
+  'rivals.h2h.title': 'Head-to-Head Report Card',
+  'rivals.h2h.score': 'You {wins} – {losses} {rival} ({draws} draws)',
+  'rivals.h2h.white': 'As White: {wins}/{games} wins ({rate})',
+  'rivals.h2h.black': 'As Black: {wins}/{games} wins ({rate})',
+  'rivals.h2h.noAnalysis':
+    'You have {games} games vs this rival, not analysed yet. Start analysis from the sidebar to unlock rival-specific mistake diagnosis.',
+  'rivals.h2h.hungTitle': 'Pieces Left Undefended vs Them',
+  'rivals.h2h.hungEmpty': 'No undefended minor/major pieces in analysed games!',
+  'rivals.h2h.collapseVerdict': 'Against them, most of your mistakes happen in {range}.',
+  'rivals.h2h.momentsTitle': 'Biggest Blunders vs Them (Click to Inspect)',
+  'rivals.h2h.momentItem': 'Move {move} · {san} (-{loss}%)',
+  'rivals.dna.title': 'Opponent’s Style DNA',
+  'rivals.dna.aggression': 'Aggression',
+  'rivals.dna.earlyQueen': 'Early Queen Rate',
+  'rivals.dna.trade': 'Early Trade Tendency',
+  'rivals.dna.avgMoves': 'Average game length: {moves} moves',
+  'rivals.dna.openingsWhite': 'What They Play as White',
+  'rivals.dna.openingsBlack': 'How They Reply to 1.e4',
+  'rivals.dna.noOpenings': 'Not enough games',
+  'rivals.dna.drill': 'Drill on board →',
+  'rivals.dna.weaknesses': 'Weak Spots (How to Beat Them)',
+  'rivals.weakness.overextends-queen': 'Brings the queen out early and loses tempo',
+  'rivals.weakness.fades-late': 'Error rate spikes after move 25 (fades in long games)',
+  'rivals.weakness.time-trouble': 'Frequently loses on time under clock pressure',
+  'rivals.weakness.early-traps': 'Gets checkmated quickly in the first 18 moves',
+  'rivals.weakness.predictable-opening': 'Repeats the exact same opening every game',
+  'rivals.plan.title': 'Your Tailored Match Plan',
+  'rivals.plan.punish-early-queen':
+    'They bring the queen out in the first 6 moves in {pct}% of games! Stay calm: defend the attacked pawn first (Nc6), then chase the queen with g6 and Nf6 for free tempo.',
+  'rivals.plan.prepare-e4-reply':
+    'When facing 1.e4, they reply 1…{move} {pct}% of the time. Rehearse the exact board response once before playing them!',
+  'rivals.plan.prepare-white-move':
+    'As White they open 1.{move} {pct}% of the time. Claim central space and castle early.',
+  'rivals.plan.drag-to-endgame':
+    'Their win rate drops to {win}% in long games! Keep pieces protected in the first 12 moves and trade down — they crumble in the endgame.',
+  'rivals.plan.press-clock':
+    '{pct}% of their losses are timeouts! Play brisk, solid developing moves to put pressure on their clock.',
+  'rivals.plan.attack-king':
+    '{pct}% of their losses are quick checkmates! Punish slow castling by opening central files.',
+  'rivals.plan.guard-hung-piece':
+    'Careful: your most dropped piece is your {piece} ({count}×). Double-check that it is defended before releasing every move!',
+  'rivals.plan.survive-collapse-phase':
+    'Most of your slips happen in {range} — slow down in this phase and check what their last move threatens.',
+
+  'sparring.mode.nemesis': 'Weakness Hunter Bot',
+  'sparring.mode.nemesisSub':
+    'Reads your Personal Diagnosis, steers into your worst openings, and tests whether you leave pieces undefended.',
+  'sparring.mode.clone': '@{name} Clone Bot',
+  'sparring.mode.cloneSub':
+    'Plays from @{name}’s real opening move tree first, then mimics their style and ~{rating} Elo level.',
+  'sparring.pickCloneFirst':
+    'To spar a friend’s clone, pick a frequent rival or search a username in Rival Scout first.',
+  'sparring.goToScout': 'Pick / Search Rival →',
+  'sparring.coachOn': 'Coach Mode (Pause on Blunder)',
+  'sparring.coachOff': 'Match Mode (Autopsy at End)',
+  'sparring.newGame': 'New Game',
+  'sparring.resign': 'End Match & View Report',
+  'sparring.playAs': 'Play as:',
+  'sparring.thinking': 'Opponent is thinking…',
+  'sparring.yourTurn': 'Your turn — keep every piece protected!',
+  'sparring.feed.title': 'Live Opponent Telemetry',
+  'sparring.feed.start':
+    'Make your move! You’ll see whether the bot is playing from real game memory or setting a targeted test.',
+  'sparring.feed.book':
+    '📖 Real Game Memory: @{name} plays {san} in {pct}% of their real games from this position!',
+  'sparring.feed.style':
+    '🧬 Style Mimicry: Chosen ({san}) to match @{name}’s {archetype} profile (~{rating} rating).',
+  'sparring.feed.nemesisOpening':
+    '😈 Nemesis Opening ({san}): Deliberately picked from your diagnosis report — respond by principle!',
+  'sparring.feed.provoke.fork-trap':
+    '🎯 Fork Test ({san}): The bot is setting up a double-attack threat — watch both targets!',
+  'sparring.feed.provoke.pin-pressure':
+    '🎯 Pin Pressure ({san}): Line pressure on your pieces — check what sits behind!',
+  'sparring.feed.provoke.target-weak-piece':
+    '🎯 Undefended Piece Test ({san}): Eyeing one of your vulnerable pieces — verify its defence!',
+  'sparring.feed.provoke.keep-tension':
+    '🎯 Tension Test ({san}): Avoiding easy trades to test your patience and piece safety!',
+  'sparring.coachAlert.title': 'HOLD ON! Classic Habit Caught',
+  'sparring.coachAlert.hung': 'You left a piece undefended! {detail}',
+  'sparring.coachAlert.fork': '{san} allows a FORK attacking two of your pieces at once!',
+  'sparring.coachAlert.mate': '{san} walks straight into a forced CHECKMATE!',
+  'sparring.coachAlert.loss':
+    '{san} drops your winning chances sharply (-{loss}%). There is a much safer move!',
+  'sparring.coachAlert.betterHint': 'Hint — much safer move: {move}',
+  'sparring.coachAlert.takeback': '↩ Take Back & Fix It',
+  'sparring.coachAlert.ignore': 'Play On (See Punishment) →',
+  'sparring.over.win': 'Victory! Well Played!',
+  'sparring.over.loss': 'Bot Won the Match',
+  'sparring.over.draw': 'Game Drawn',
+  'sparring.over.ended': 'Sparring Session Ended',
+  'sparring.autopsy.title': 'Post-Match Habit Autopsy',
+  'sparring.autopsy.clean':
+    'Awesome discipline! You didn’t leave a single piece undefended or walk into a major trap!',
+  'sparring.autopsy.summary': 'Signature habit slips caught in this game ({count}):',
+  'sparring.autopsy.item.hung-piece': 'Move {move} ({san}) — left a piece undefended',
+  'sparring.autopsy.item.walked-into-fork': 'Move {move} ({san}) — walked into a fork',
+  'sparring.autopsy.item.walked-into-mate': 'Move {move} ({san}) — walked into mate',
+  'sparring.autopsy.item.big-loss': 'Move {move} ({san}) — major evaluation drop (-{loss}%)',
 
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

@@ -5,6 +5,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'overview'; username: string }
   | { name: 'games'; username: string }
+  | { name: 'rivals'; username: string; rival?: string }
   | { name: 'game'; username: string; id: string; ply?: number }
   /** `focus` preselects a puzzle filter, e.g. a phase ("endgame") from the dashboard. */
   | { name: 'puzzles'; username: string; focus?: string }
@@ -34,6 +35,11 @@ export function parseRoute(hash: string): Route {
         : { name: 'puzzles', username: parts[1] }
     }
     if (parts[2] === 'games') return { name: 'games', username: parts[1] }
+    if (parts[2] === 'rivals') {
+      return parts[3]
+        ? { name: 'rivals', username: parts[1], rival: parts[3] }
+        : { name: 'rivals', username: parts[1] }
+    }
     if (parts[2] === 'dashboard') return { name: 'dashboard', username: parts[1] }
     if (parts[2] === 'openings') {
       if (parts[3] && parts[4]) {
@@ -61,6 +67,10 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}`
     case 'games':
       return `#/u/${encodeURIComponent(route.username)}/games`
+    case 'rivals':
+      return `#/u/${encodeURIComponent(route.username)}/rivals${
+        route.rival ? `/${encodeURIComponent(route.rival)}` : ''
+      }`
     case 'game':
       return `#/u/${encodeURIComponent(route.username)}/game/${encodeURIComponent(route.id)}${
         route.ply ? `/${route.ply}` : ''

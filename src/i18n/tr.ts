@@ -15,9 +15,9 @@ export const tr = {
   'home.features.title': 'Neler var?',
   'home.features.puzzles.title': 'Hatalarımdan bulmacalar',
   'home.features.puzzles.body': 'Yaptığın hatalardan önceki pozisyonda en iyi hamleyi bul.',
-  'home.features.hanging.title': 'Asılı taşı bul',
+  'home.features.hanging.title': 'Boştaki taşı bul',
   'home.features.hanging.body':
-    'Kendi oyunlarından pozisyonlarla taş asmayı ve bedava taş kaçırmayı azalt.',
+    'Kendi oyunlarından pozisyonlarla taşları boşa koymamayı ve rakibin boşa koyduğu taşları görmeyi çalış.',
   'home.features.daily.title': 'Günlük antrenman planı',
   'home.features.daily.body':
     'Her gün birkaç dakikalık kişisel plan ve seri takibiyle düzenli geliş.',
@@ -32,8 +32,9 @@ export const tr = {
   'nav.home': 'Ana sayfa',
   'nav.overview': 'Özet',
   'nav.games': 'Oyunlar',
+  'nav.rivals': 'Rakipler',
   'nav.puzzles': 'Bulmaca',
-  'nav.hanging': 'Asılı taş',
+  'nav.hanging': 'Boşa koyma',
   'nav.openings': 'Açılışlar',
   'nav.endgames': 'Oyun sonu',
   'nav.dashboard': 'İstatistikler',
@@ -170,7 +171,7 @@ export const tr = {
   'dashboard.note':
     'Panel oyun listesindeki tempo ve tarih aralığını kullanır; istatistikler sadece analiz edilmiş oyunlardan gelir.',
 
-  'motif.hanging-piece': 'Asılı taş',
+  'motif.hanging-piece': 'Boşa koyulan taş',
   'motif.missed-free-piece': 'Bedava taş alınmadı',
   'motif.allowed-fork': 'Çatala düşme',
   'motif.missed-fork': 'Çatal kaçtı',
@@ -305,32 +306,33 @@ export const tr = {
   'endgame.result.fail.lost': 'Pozisyon kaybedildi. Baştan dene.',
   'endgame.result.fail.limit': 'Hamle sınırı doldu. Baştan dene.',
 
-  'hanging.open': 'Asılı taş',
-  'hanging.title': 'Asılı taşı bul',
+  'hanging.open': 'Boşa koyma',
+  'hanging.title': 'Boşa koyulan taşlar',
   'hanging.loading': 'Alıştırmalar hazırlanıyor…',
-  'hanging.intro': 'Kendi oyunlarından gerçek anlar: taş asmamayı ve bedava taşı görmeyi çalış.',
-  'hanging.prompt.own': '{move} oynadın. Şimdi hangi taşların asılı?',
-  'hanging.prompt.free': 'Sıra sende. Rakibin hangi taşı bedava?',
+  'hanging.intro':
+    'Kendi oyunlarından gerçek anlar: taşlarını boşa koymamayı ve rakibin boştaki taşını görmeyi çalış.',
+  'hanging.prompt.own': '{move} oynadın. Şimdi hangi taşlarını boşa koydun?',
+  'hanging.prompt.free': 'Sıra sende. Rakibin hangi taşı boşta (bedava)?',
   'hanging.how': 'Taşlara dokunarak seç, sonra “Kontrol et”e bas. Birden fazla olabilir.',
   'hanging.check': 'Kontrol et',
   'hanging.correct': 'Doğru! Hepsini buldun.',
   'hanging.wrong': 'Olmadı.',
-  'hanging.answer.own': 'Asılı olanlar: {pieces}.',
-  'hanging.answer.free': 'Bedava olanlar: {pieces}.',
+  'hanging.answer.own': 'Boşa koyulan taşlar: {pieces}.',
+  'hanging.answer.free': 'Boşta (bedava) olanlar: {pieces}.',
   'hanging.better.own': '{played} yerine motorun önerisi: {move}.',
   'hanging.better.free': 'Oyunda {played} oynadın; doğrusu {move}.',
-  'hanging.legend': 'Yeşil: bulduğun · Kırmızı: kaçırdığın · Turuncu: asılı olmayan seçimin.',
+  'hanging.legend': 'Yeşil: bulduğun · Kırmızı: kaçırdığın · Turuncu: boşta olmayan seçimin.',
   'hanging.square': '{square} ({piece})',
   'hanging.empty':
     'Analiz edilen oyunlarında bu alıştırmaya uygun an yok. Daha fazla oyun analiz et ya da tarih aralığını genişlet.',
-  'hanging.practice': 'Asılı taş alıştırması',
+  'hanging.practice': 'Boşa koyma alıştırması',
   'piece.p': 'piyon',
   'piece.n': 'at',
   'piece.b': 'fil',
   'piece.r': 'kale',
   'piece.q': 'vezir',
   'piece.k': 'şah',
-  'viewer.review.threats': 'Asılı taşları göster (tehdit görünümü)',
+  'viewer.review.threats': 'Boşa koyulan taşları göster (tehdit görünümü)',
   'viewer.review.threatsLegend': 'Kırmızı halka: alınırsa malzeme kaybettiren taş.',
 
   'daily.title': 'Bugünün antrenmanı',
@@ -343,7 +345,7 @@ export const tr = {
     'Şimdilik plan yok: oyunların analiz edildikçe bulmaca ve alıştırmalar burada çıkacak.',
   'daily.item.puzzles': '{count} bulmaca çöz',
   'daily.item.puzzlesDue': '{count} bulmaca çöz ({due} tekrar zamanı gelmiş)',
-  'daily.item.hanging': '{count} asılı taş alıştırması',
+  'daily.item.hanging': '{count} boşa koyma alıştırması',
   'daily.item.endgame': 'Oyun sonu: {lesson}',
   'daily.item.review': 'Son oyununun kritik anına bak',
 
@@ -569,12 +571,11 @@ export const tr = {
   'diagnosis.title': 'Sen Nerede Yıkılıyorsun?',
   'diagnosis.subtitle': '{games} analiz edilmiş oyunun taranarak çıkarıldı.',
   'diagnosis.empty':
-    'Kişisel teşhis raporu için birkaç oyununun analiz edilmesi gerekiyor. Analiz tamamlandıkça burada en çok hangi taşı astığın, hangi hamlede dağıldığın ve hangi açılışta şaşırdığın görünecek.',
-  'diagnosis.hung.title': 'En Çok Asılan Taşların',
-  'diagnosis.hung.empty': 'Henüz korumasız bırakılan büyük taş tespit edilmedi.',
-  'diagnosis.hung.verdict':
-    'En büyük kan kaybın: {piece} ({count} kez bedava/savunmasız bıraktın).',
-  'diagnosis.hung.cta': 'Asılı taş çalış →',
+    'Kişisel teşhis raporu için birkaç oyununun analiz edilmesi gerekiyor. Analiz tamamlandıkça burada en çok hangi taşı boşa koyduğun, hangi hamlede dağıldığın ve hangi açılışta şaşırdığın görünecek.',
+  'diagnosis.hung.title': 'En Çok Boşa Koyulan Taşların',
+  'diagnosis.hung.empty': 'Henüz boşa koyulan büyük taş tespit edilmedi.',
+  'diagnosis.hung.verdict': 'En büyük kan kaybın: {piece} ({count} kez boşa koyup rakibe verdin).',
+  'diagnosis.hung.cta': 'Boşa koymama çalış →',
   'diagnosis.hung.times': '{count} kez',
   'diagnosis.piece.q': 'Vezir',
   'diagnosis.piece.r': 'Kale',
@@ -621,6 +622,134 @@ export const tr = {
   'openings.whatif.takeaway': 'AKLINDA KALSIN',
   'openings.whatif.replay': 'Tekrar oynat',
   'openings.whatif.watchWrong': 'Neden kötü olduğunu tahtada izle ▶',
+
+  'puzzles.opponentBanner': '⚔️ @{opponent} karşısında yaptığın hatalar',
+  'puzzles.opponentClear': 'Tüm rakipler',
+
+  'rivals.kicker': 'RAKİP İSTİHBARAT VE SPARRING',
+  'rivals.title': 'Rakipler ve Özel Hazırlık',
+  'rivals.subtitle':
+    'Sık oynadığın arkadaşlarına karşı hatalarını gör, herhangi bir oyuncunun oyun tarzı DNA’sını çıkar ve onun gibi oynayan botla antrenman yap.',
+  'rivals.tab.scout': 'Rakip Analizi',
+  'rivals.tab.nemesis': 'Zayıflık Avcısıyla Oyna',
+  'rivals.tab.clone': 'Arkadaşının İkiziyle Oyna',
+  'rivals.search.label': 'Arkadaş veya Rakip Ara (hiç maçınız olmasa bile)',
+  'rivals.search.placeholder': 'Kullanıcı adı yaz (ör. ahmet123)…',
+  'rivals.search.submit': 'Analiz Et ve Hazırlan',
+  'rivals.search.loading': 'Son maçları taranıyor…',
+  'rivals.search.notFound':
+    'Bu kullanıcı bulunamadı veya incelenecek standart maçı yok. Platform seçimini kontrol et.',
+  'rivals.frequent.title': 'Sık Maç Yaptığın Kişiler',
+  'rivals.frequent.empty':
+    'Henüz aynı kişiyle birden fazla maçın görünmüyor — yukarıdan istediğin kullanıcı adını aratarak hemen analiz edebilirsin!',
+  'rivals.frequent.record': '{wins}G · {draws}B · {losses}M ({games} maç)',
+  'rivals.hero.playClone': 'Onun İkiziyle Maç Yap →',
+  'rivals.hero.solveMistakes': 'Ona Karşı Hatalarımı Çöz →',
+  'rivals.hero.rating': '~{rating} Reyting · {games} maç tarandı',
+  'rivals.archetype.early-queen': 'Erken Vezir Avcısı',
+  'rivals.archetype.blitzkrieg': 'Hızlı Taktik Saldırganı',
+  'rivals.archetype.simplifier': 'Takasçı / Sadeleştirici',
+  'rivals.archetype.endgame-grinder': 'Sabırlı / Uzun Maççı',
+  'rivals.archetype.balanced': 'Dengeli Oyuncu',
+  'rivals.h2h.title': 'Aranızdaki Rekabet Karnesi',
+  'rivals.h2h.score': 'Sen {wins} – {losses} {rival} ({draws} beraberlik)',
+  'rivals.h2h.white': 'Beyazla: {wins}/{games} galibiyet ({rate})',
+  'rivals.h2h.black': 'Siyahla: {wins}/{games} galibiyet ({rate})',
+  'rivals.h2h.noAnalysis':
+    'Bu rakiple {games} maçın var ama henüz analiz edilmedi. Sol menüden analizi başlatınca ona karşı özel hata röntgeni açılacak.',
+  'rivals.h2h.hungTitle': 'Ona Karşı Boşa Koyduğun Taşlar',
+  'rivals.h2h.hungEmpty': 'Analiz edilen maçlarda boşa koyulan büyük taş yok!',
+  'rivals.h2h.collapseVerdict': 'Ona karşı en çok {range} aralığında hata yapıyorsun.',
+  'rivals.h2h.momentsTitle': 'Ona Karşı En Büyük Hataların (Tıkla ve Gör)',
+  'rivals.h2h.momentItem': '{move}. hamle · {san} (-%{loss})',
+  'rivals.dna.title': 'Rakibin Oyun Tarzı DNA’sı',
+  'rivals.dna.aggression': 'Saldırganlık',
+  'rivals.dna.earlyQueen': 'Erken Vezir Çıkarma',
+  'rivals.dna.trade': 'Erken Takas Eğilimi',
+  'rivals.dna.avgMoves': 'Ortalama maç uzunluğu: {moves} hamle',
+  'rivals.dna.openingsWhite': 'Beyazla Ne Oynuyor?',
+  'rivals.dna.openingsBlack': 'Siyahla 1.e4’e Ne Oynuyor?',
+  'rivals.dna.noOpenings': 'Yeterli veri yok',
+  'rivals.dna.drill': 'Tahtada çalış →',
+  'rivals.dna.weaknesses': 'Zayıf Karnı (Onu Nerede Yıkarsın?)',
+  'rivals.weakness.overextends-queen': 'Vezirini erken çıkarıp tempo kaybediyor',
+  'rivals.weakness.fades-late': '25. hamleden sonra hata oranı artıyor (uzun oyunda düşüyor)',
+  'rivals.weakness.time-trouble': 'Süre sıkışmasında maç kaybediyor',
+  'rivals.weakness.early-traps': 'İlk 18 hamlede hızlı matlara yakalanıyor',
+  'rivals.weakness.predictable-opening': 'Hep aynı açılışı ezbere oynuyor',
+  'rivals.plan.title': 'Bu Rakibe Karşı Özel Maç Planın',
+  'rivals.plan.punish-early-queen':
+    'Maçlarının %{pct} kadarında ilk 6 hamlede vezirini çıkarıyor! Sakın panikleme: önce tehdit ettiği piyonu koru (Nc6), sonra g6 ve Nf6 ile vezirini kovalayıp bedava gelişim kazan.',
+  'rivals.plan.prepare-e4-reply':
+    'Sen 1.e4 oynadığında %{pct} ihtimalle 1…{move} cevabını veriyor. Maça girmeden önce bu cevabın doğru devam yolunu tahtada 1 kez prova et!',
+  'rivals.plan.prepare-white-move':
+    'Beyaz taşlarla %{pct} oranında 1.{move} ile başlıyor. İlk 5 hamlede sağlam merkez kurup hızlı rok at.',
+  'rivals.plan.drag-to-endgame':
+    'Uzun süren maçlarda galibiyet oranı %{win} seviyesine düşüyor! İlk 12 hamlede taşlarını boşa koymadan sağlam kal, eşit takaslarla oyunu uzat — oyun sonunda kendiliğinden dağılıyor.',
+  'rivals.plan.press-clock':
+    'Mağlubiyetlerinin %{pct} kadarı süre bitiminden! Karmaşık hesaplar yerine hızlı, sağlam gelişim hamleleri yapıp onu saat baskısına sok.',
+  'rivals.plan.attack-king':
+    'Kayıplarının %{pct} kadarı erken mat! Rokunu geciktirdiğinde merkezi hemen açıp şahına baskı kur.',
+  'rivals.plan.guard-hung-piece':
+    'Dikkat: En çok {piece} taşını boşa koyuyorsun ({count} kez). Bu rakibe karşı hamleni bırakmadan önce o taşının korunduğunu çift kontrol et!',
+  'rivals.plan.survive-collapse-phase':
+    'Sen en çok {range} aralığında dağılıyorsun — bu hamlelere geldiğinde hızını kes ve rakibin son hamlesinin neyi tehdit ettiğine bak.',
+
+  'sparring.mode.nemesis': 'Zayıflık Avcısı Bot',
+  'sparring.mode.nemesisSub':
+    'Senin Kişisel Teşhis Raporunu okur; zorlandığın açılışları seçer ve taşlarını boşa koymaya zorlar.',
+  'sparring.mode.clone': '@{name} İkiz Botu',
+  'sparring.mode.cloneSub':
+    'İlk hamlelerde @{name} oyuncusunun gerçek maç hafızasından oynar, sonrasında onun tarzını ve ~{rating} seviyesini taklit eder.',
+  'sparring.pickCloneFirst':
+    'Arkadaşının ikiziyle oynamak için önce Rakip Analizi sekmesinden bir oyuncu seç veya kullanıcı adını arat.',
+  'sparring.goToScout': 'Rakip Seç / Ara →',
+  'sparring.coachOn': 'Antrenörlü Mod (Hatada Durdur)',
+  'sparring.coachOff': 'Gerçek Maç Modu (Sonda Karne)',
+  'sparring.newGame': 'Yeni Maç',
+  'sparring.resign': 'Maçı Bitir ve Karneyi Gör',
+  'sparring.playAs': 'Tarafın:',
+  'sparring.thinking': 'Rakip düşünüyor…',
+  'sparring.yourTurn': 'Sıra sende — taşlarını boşa koymadan oyna!',
+  'sparring.feed.title': 'Canlı Rakip İstihbaratı',
+  'sparring.feed.start':
+    'Hamleni yap! Botun neden o hamleyi seçtiği (gerçek maç hafızası veya kışkırtma planı) burada görünecek.',
+  'sparring.feed.book':
+    '📖 Gerçek Maç Hafızası: @{name} bu pozisyonda gerçek maçlarının %{pct} kadarında {san} oynuyor!',
+  'sparring.feed.style':
+    '🧬 Tarz Taklidi: @{name} oyuncusunun ({archetype}) karakterine ve ~{rating} seviyesine uygun seçim ({san}).',
+  'sparring.feed.nemesisOpening':
+    '😈 Kâbus Açılışı ({san}): Teşhis raporunda zorlandığın cevabı bilerek seçti — ezbere değil prensiple oyna!',
+  'sparring.feed.provoke.fork-trap':
+    '🎯 Çatal Tuzağı ({san}): Bot iki taşına birden nişan alan bir tehdit kurdu — dikkatli bak!',
+  'sparring.feed.provoke.pin-pressure':
+    '🎯 Açmaz Baskısı ({san}): Bot aynı çizgideki taşlarına baskı kuruyor — arkadaki değerli taşını koru!',
+  'sparring.feed.provoke.target-weak-piece':
+    '🎯 Boştaki Taş Testi ({san}): Bot korumasız/zayıf bir taşına göz dikti — hamle yapmadan önce tehlikeyi gör!',
+  'sparring.feed.provoke.keep-tension':
+    '🎯 Gerilim Testi ({san}): Bot kolay takastan kaçınıp seni hata yapmaya zorluyor — sağlam geliş!',
+  'sparring.coachAlert.title': 'DUR! Klasik Hatan Yakalandı',
+  'sparring.coachAlert.hung': 'Taşını boşa koydun! {detail}',
+  'sparring.coachAlert.fork':
+    '{san} hamlesi rakibe iki taşını birden vuran bir ÇATAL fırsatı veriyor!',
+  'sparring.coachAlert.mate': '{san} hamlesi rakibe zorunlu MAT yolu açıyor!',
+  'sparring.coachAlert.loss':
+    '{san} hamlesi kazanma şansını ciddi şekilde düşürüyor (-%{loss}). Daha güvenli bir hamle var!',
+  'sparring.coachAlert.betterHint': 'İpucu — çok daha sağlam hamle: {move}',
+  'sparring.coachAlert.takeback': '↩ Geri Al ve Doğrusunu Bul',
+  'sparring.coachAlert.ignore': 'Devam Et (Cezasını Gör) →',
+  'sparring.over.win': 'Tebrikler, Kazandın!',
+  'sparring.over.loss': 'Maçı Bot Kazandı',
+  'sparring.over.draw': 'Oyun Berabere Bitti',
+  'sparring.over.ended': 'Antrenman Maçı Tamamlandı',
+  'sparring.autopsy.title': 'Maç Sonu Alışkanlık Röntgeni',
+  'sparring.autopsy.clean':
+    'Harika iş! Bu maçta hiç taş boşa koymadın ve büyük taktik tuzağa düşmedin!',
+  'sparring.autopsy.summary': 'Bu maçta yakalanan kritik alışkanlık hataların ({count} adet):',
+  'sparring.autopsy.item.hung-piece': '{move}. hamlede ({san}) taş boşa koyma',
+  'sparring.autopsy.item.walked-into-fork': '{move}. hamlede ({san}) çatala düşme',
+  'sparring.autopsy.item.walked-into-mate': '{move}. hamlede ({san}) mata düşme',
+  'sparring.autopsy.item.big-loss': '{move}. hamlede ({san}) büyük konum kaybı (-%{loss})',
 
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const

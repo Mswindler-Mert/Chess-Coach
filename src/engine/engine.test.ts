@@ -69,6 +69,23 @@ describe('UciEngine with Stockfish', { timeout: 60_000 }, () => {
     expect(b.depth).toBe(5)
   })
 
+  it('evaluates multiple candidate moves with evaluateMultiPv and restores MultiPV 1', async () => {
+    const candidates = await engine.evaluateMultiPv(
+      { startFen: START_FEN, moves: [], fen: START_FEN },
+      { depth: 6, multiPv: 4 },
+    )
+    expect(candidates).toHaveLength(4)
+    const uniqueMoves = new Set(candidates.map((c) => c.bestMove))
+    expect(uniqueMoves.size).toBe(4)
+
+    // Subsequent normal evaluate() still works cleanly
+    const single = await engine.evaluate(
+      { startFen: START_FEN, moves: ['e2e4'], fen: '' },
+      { depth: 5 },
+    )
+    expect(single.bestMove).toBeTruthy()
+  })
+
   it('agrees with every endgame lesson’s goal', async () => {
     const verdicts: { id: string; fits: boolean; score: string }[] = []
     for (const lesson of CURRICULUM) {

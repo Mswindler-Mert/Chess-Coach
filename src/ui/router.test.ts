@@ -6,6 +6,8 @@ describe('router', () => {
     { name: 'home' },
     { name: 'overview', username: 'mswindler07' },
     { name: 'games', username: 'mswindler07' },
+    { name: 'rivals', username: 'mswindler07' },
+    { name: 'rivals', username: 'mswindler07', rival: 'ahmet' },
     { name: 'game', username: 'mswindler07', id: 'abc' },
     { name: 'game', username: 'mswindler07', id: 'abc', ply: 17 },
     { name: 'puzzles', username: 'mswindler07' },

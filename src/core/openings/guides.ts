@@ -2048,7 +2048,7 @@ export const OPENING_GUIDES: readonly OpeningGuide[] = [
       en: 'A rock-solid pyramid setup you can play against almost anything.',
     },
     idea: {
-      tr: 'Önce d4 ve Bf4 oyna, ardından e3–c3–Nf3–Nd2 piramidini kur. Karmaşık ezber gerektirmez, taş asma riskini en aza indirir.',
+      tr: 'Önce d4 ve Bf4 oyna, ardından e3–c3–Nf3–Nd2 piramidini kur. Karmaşık ezber gerektirmez, taş boşa koyma riskini en aza indirir.',
       en: 'Play d4 and Bf4 first, then build the e3–c3–Nf3–Nd2 pyramid. Minimal theory and very hard to blunder.',
     },
     offbookRule: {
@@ -2419,7 +2419,7 @@ export const OPENING_GUIDES: readonly OpeningGuide[] = [
     color: 'black',
     name: { tr: 'Caro-Kann Savunması', en: 'Caro-Kann Defence' },
     tagline: {
-      tr: '1.e4’e karşı sakin, sağlam ve taş asmayı azaltan kalkan.',
+      tr: '1.e4’e karşı sakin, sağlam ve taş boşa koymayı azaltan kalkan.',
       en: 'A calm, sturdy shield against 1.e4 with clean piece development.',
     },
     idea: {

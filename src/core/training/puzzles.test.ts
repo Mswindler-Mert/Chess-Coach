@@ -160,4 +160,14 @@ describe('filterPuzzles', () => {
     ).toEqual(['b', 'c'])
     expect(filterPuzzles(puzzles, { ...ALL_PUZZLES, motif: 'missed-mate' })).toEqual([])
   })
+
+  it('filters by opponent username case-insensitively', () => {
+    const withOpp: Puzzle[] = [
+      { ...base, id: '1', opponent: 'AhmetCan' },
+      { ...base, id: '2', opponent: 'Mehmet' },
+    ]
+    expect(
+      filterPuzzles(withOpp, { ...ALL_PUZZLES, opponent: 'ahmetcan' }).map((p) => p.id),
+    ).toEqual(['1'])
+  })
 })

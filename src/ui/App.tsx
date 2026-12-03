@@ -16,6 +16,7 @@ const EndgamesPage = lazyPage(() => import('./pages/EndgamesPage').then((m) => m
 const OpeningsPage = lazyPage(() => import('./pages/OpeningsPage').then((m) => m.OpeningsPage))
 const HangingPage = lazyPage(() => import('./pages/HangingPage').then((m) => m.HangingPage))
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage').then((m) => m.DashboardPage))
+const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
 
 export default function App() {
   const route = useRoute()
@@ -95,6 +96,13 @@ export default function App() {
                 username={route.username}
                 initialGuideId={route.guide ?? null}
                 initialLineId={route.line ?? null}
+              />
+            )}
+            {route.name === 'rivals' && (
+              <RivalsPage
+                key={`${route.username}:${route.rival ?? ''}`}
+                username={route.username}
+                initialRival={route.rival}
               />
             )}
             {route.name === 'dashboard' && (

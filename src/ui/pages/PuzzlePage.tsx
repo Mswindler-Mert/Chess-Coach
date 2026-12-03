@@ -78,6 +78,7 @@ export function PuzzlePage({
 }
 
 function filterFromFocus(focus: string | undefined): PuzzleFilter {
+  if (focus?.startsWith('vs:')) return { ...ALL_PUZZLES, opponent: focus.slice(3) }
   if (isMotif(focus)) return { ...ALL_PUZZLES, motif: focus }
   return PHASES.includes(focus as Phase) ? { ...ALL_PUZZLES, phase: focus as Phase } : ALL_PUZZLES
 }
@@ -167,6 +168,21 @@ function PuzzleTrainer({
           {session.total > 0 && ` · ${t('puzzles.session', session)}`}
         </p>
       </header>
+
+      {filter.opponent && filter.opponent !== 'all' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-500/40 bg-fuchsia-950/25 px-4 py-2.5">
+          <span className="text-sm font-semibold text-fuchsia-200">
+            {t('puzzles.opponentBanner', { opponent: filter.opponent })}
+          </span>
+          <button
+            type="button"
+            onClick={() => onFilter({ ...filter, opponent: 'all' })}
+            className="text-xs font-medium text-fuchsia-300 hover:underline"
+          >
+            {t('puzzles.opponentClear')}
+          </button>
+        </div>
+      )}
 
       <Filters filter={filter} onChange={onFilter} puzzles={set.puzzles} />
 

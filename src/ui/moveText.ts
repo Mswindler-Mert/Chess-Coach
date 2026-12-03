@@ -208,8 +208,8 @@ export function formatThreatSentence(
   const attacker = TR_PIECES[threat.attackerPiece]
   const target = TR_PIECES[threat.targetPiece]
   return kind === 'own'
-    ? `${trAtSquare(threat.to)} ${target.myNom} tehlikede — rakibin ${trAtSquare(threat.from)} ${attacker.theirNom} onu alabiliyor (+${threat.gain} puan).`
-    : `Rakibin ${trAtSquare(threat.to)} ${target.theirNom} bedava — ${trAtSquare(threat.from)} ${attacker.myNom} ile alabiliyorsun (+${threat.gain} puan).`
+    ? `${trAtSquare(threat.to)} ${target.myNom} boşta kaldı — rakibin ${trAtSquare(threat.from)} ${attacker.theirNom} onu alabiliyor (+${threat.gain} puan).`
+    : `Rakibin ${trAtSquare(threat.to)} ${target.theirNom} boşta (bedava) — ${trAtSquare(threat.from)} ${attacker.myNom} ile alabiliyorsun (+${threat.gain} puan).`
 }
 
 /** Plain-language sentence for an opponent's immediate reply in a refutation line. */
@@ -365,8 +365,8 @@ function playedReasonDetail(
     case 'hanging-piece':
       if (reason.threat) return formatThreatSentence(reason.threat, 'own', 'tr')
       return enemyReply
-        ? `Bu hamle bir taşını korumasız bırakıyor. ${formatEnemyReply(enemyReply, 'tr')}`
-        : 'Bu hamle bir taşını korumasız bırakıyor.'
+        ? `Bu hamle bir taşını boşa koyuyor. ${formatEnemyReply(enemyReply, 'tr')}`
+        : 'Bu hamle bir taşını boşa koyuyor.'
     case 'allowed-fork':
       return enemyReply
         ? `İki taşını birden hedefleyen bir çatala izin veriyor: ${formatEnemyReply(enemyReply, 'tr')}`
