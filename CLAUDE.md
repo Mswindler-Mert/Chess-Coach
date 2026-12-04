@@ -659,3 +659,21 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   hata penceresi + tarz puanı. Zayıflık Avcısı: teşhisteki kâbus açılışı, çatal/açmaz/zayıf taş baskısı
   (hamleler motorun en iyisinden en çok 65cp geride). Antrenörlü mod hatada durdurur; gerçek maç modu
   sonda "alışkanlık röntgeni" verir.
+
+### Arayüz İyileştirmeleri, Ortak Hamle Listesi & Antrenman/Maç Sparring Ayrımı — v2.4 (2026-12-04)
+- **Ortak Etkileşimli Hamle Listesi (`src/ui/MoveHistory.tsx`):** Oyun İnceleme (`GamePage`),
+  Sparring Arenası (`SparringArena`), Açılış Pratiği (`OpeningTrainer`) ve Oyun Sonu
+  (`EndgamesPage`) tahtalarının tamamında tek standart hamle listesi kullanılır: büyük tıklanabilir
+  kutular, kehribar hamle numaraları (`1.`, `2.`), Beyaz/Siyah net kontrastı, altta `⏮ ◀ ▶ ⏭`
+  gezinme düğmeleri, klavye `←`/`→` desteği ve devam eden oyunlarda geçmişe bakarken `LiveReviewBanner`
+  ("Canlı pozisyona dön →") uyarısı.
+- **Açılış Pratiği Görsel İyileştirme (`OpeningTrainer.tsx`):** `Baştan başla` düğmesi alt aksiyon
+  satırında `İpucu al` butonunun yanına belirgin düğme olarak taşındı; sağ panel metinleri
+  büyütüldü; "Ya Farklı Oynanırsa?" senaryo kartlarına kategori renginde sol şerit + `▶ Tahtada İzle`
+  rozeti eklendi.
+- **Sparring Mod Ayrımı ve Hata Anında Öğrenme (`SparringArena.tsx`, `sparring.ts`):** Tek toggle
+  yerine iki net mod (**Antrenman Modu** vs **Ciddi Maç**). Antrenman Modu'nda `Yeni Maç` yanında
+  `↩ Hamleyi Geri Al` düğmesi vardır (oyuncunun ve botun son hamlesini geri alır). Her iki botta da
+  (Klon & Zayıflık Avcısı) büyük hata/boşa koyma anında oyun durur; `SparringSlip.punishUci` ile
+  rakibin cezalandırma hamlesi gösterilir ve 3 butonlu Koç Uyarı Kartı açılır (`↩ Geri Al ve Kendin
+  Bul`, `💡 En İyi Hamleyi Göster` — tahtada yeşil okla önizleme, `▶ Yine de Devam Et`).

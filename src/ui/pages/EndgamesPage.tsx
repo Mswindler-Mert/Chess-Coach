@@ -22,6 +22,7 @@ import { recordActivity } from '../../db/daily'
 import { getSharedEngine } from '../../engine/shared'
 import { t } from '../../i18n'
 import { EvalBar } from '../EvalBar'
+import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from '../MoveHistory'
 import { formatDate } from '../format'
 import { formatMoveBadge } from '../moveText'
 import { routeHref } from '../router'
@@ -209,7 +210,10 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const chess = useRef(new Chess(lesson.fen))
   const boardColors = useBoardColors()
   const [fen, setFen] = useState(lesson.fen)
-  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null)
+  const [historySteps, setHistorySteps] = useState<
+    { san: string; from: string; to: string; fenAfter: string }[]
+  >([])
+  const [viewPly, setViewPly] = useState<number | null>(null)
   const [userMoves, setUserMoves] = useState(0)
   const [phase, setPhase] = useState<Phase>({ status: 'playing', thinking: false })
   const [selected, setSelected] = useState<Square | null>(null)
@@ -222,8 +226,15 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const promoted = useRef(false)
   const attempt = useRef(0)
 
+  const livePly = historySteps.length
+  const displayedPly = viewPly !== null ? Math.max(0, Math.min(livePly, viewPly)) : livePly
+  const isReviewingPast = viewPly !== null && displayedPly < livePly
+  const displayedStep = displayedPly > 0 ? historySteps[displayedPly - 1] : null
+  const displayedFen = isReviewingPast ? (displayedStep?.fenAfter ?? lesson.fen) : fen
+  const lastMove = displayedStep ? { from: displayedStep.from, to: displayedStep.to } : null
+
   const myPrefix = lesson.color === 'white' ? 'w' : 'b'
-  const canMove = phase.status === 'playing' && !phase.thinking
+  const canMove = phase.status === 'playing' && !phase.thinking && !isReviewingPast
 
   const ownPlayed = useMemo(
     () => (isOwn(lesson) ? describeMove(lesson.fen, lesson.playedSan) : null),
@@ -235,7 +246,8 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     chess.current = new Chess(lesson.fen)
     promoted.current = false
     setFen(lesson.fen)
-    setLastMove(null)
+    setHistorySteps([])
+    setViewPly(null)
     setUserMoves(0)
     setSelected(null)
     setLiveEval(null)
@@ -309,8 +321,13 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setUserMoves(moves)
     setSelected(null)
     setHintMove(null)
-    setLastMove({ from, to })
-    setFen(chess.current.fen())
+    setViewPly(null)
+    const afterUser = chess.current.fen()
+    setHistorySteps((prev) => [
+      ...prev,
+      { san: move.san, from: move.from, to: move.to, fenAfter: afterUser },
+    ])
+    setFen(afterUser)
     if (finish(judge(moves, null), moves)) return true
 
     setPhase({ status: 'playing', thinking: true })
@@ -358,8 +375,12 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
             promotion: reply.bestMove.length > 4 ? reply.bestMove.slice(4, 5) : undefined,
           })
           playMoveSan(r.san)
-          setLastMove({ from: r.from, to: r.to })
-          setFen(chess.current.fen())
+          const afterBot = chess.current.fen()
+          setHistorySteps((prev) => [
+            ...prev,
+            { san: r.san, from: r.from, to: r.to, fenAfter: afterBot },
+          ])
+          setFen(afterBot)
         }
         if (finish(judge(moves, null), moves)) return
         setPhase({ status: 'playing', thinking: false })
@@ -376,10 +397,12 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
 
   const targets = useMemo(
     () =>
-      selected
-        ? new Chess(fen).moves({ square: selected, verbose: true }).map((m) => m.to as string)
+      selected && canMove
+        ? new Chess(displayedFen)
+            .moves({ square: selected, verbose: true })
+            .map((m) => m.to as string)
         : [],
-    [fen, selected],
+    [displayedFen, selected, canMove],
   )
 
   function onSquareClick(square: string, pieceType: string | undefined) {
@@ -393,40 +416,51 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     squareStyles[lastMove.from] = LAST_MOVE_STYLE
     squareStyles[lastMove.to] = LAST_MOVE_STYLE
   }
-  if (selected) {
+  if (selected && canMove) {
     squareStyles[selected] = SELECTED_STYLE
     for (const square of targets) squareStyles[square] = TARGET_STYLE
   }
 
-  const arrows = hintMove
-    ? [{ startSquare: hintMove.from, endSquare: hintMove.to, color: 'rgba(16, 185, 129, 0.9)' }]
-    : []
+  const arrows =
+    hintMove && !isReviewingPast
+      ? [{ startSquare: hintMove.from, endSquare: hintMove.to, color: 'rgba(16, 185, 129, 0.9)' }]
+      : []
+
+  const moveHistoryItems: MoveHistoryItem[] = useMemo(
+    () => historySteps.map((s, idx) => ({ ply: idx + 1, san: s.san })),
+    [historySteps],
+  )
+  const blackStarts = lesson.fen.split(' ')[1] === 'b'
+  const startMoveNumber = Number(lesson.fen.split(' ')[5] ?? '1') || 1
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <div className="flex w-full max-w-[592px] items-stretch gap-2 self-center lg:self-start">
-        {liveEval && (
-          <EvalBar score={liveEval.score} sideToMove={liveEval.turn} orientation={lesson.color} />
-        )}
-        <div className="club-board-frame min-w-0 flex-1">
-          <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
-              options={{
-                id: 'endgame-board',
-                position: fen,
-                boardOrientation: lesson.color,
-                allowDragging: canMove,
-                canDragPiece: ({ piece }) => canMove && piece.pieceType.startsWith(myPrefix),
-                onPieceDrop: ({ sourceSquare, targetSquare }) =>
-                  targetSquare ? tryMove(sourceSquare, targetSquare) : false,
-                onSquareClick: ({ piece, square }) => onSquareClick(square, piece?.pieceType),
-                arrows,
-                allowDrawingArrows: true,
-                squareStyles,
-                animationDurationInMs: 150,
-                ...boardColors,
-              }}
-            />
+      <div className="flex w-full max-w-[592px] flex-col gap-2.5 self-center lg:self-start">
+        {isReviewingPast && <LiveReviewBanner onReturnToLive={() => setViewPly(null)} />}
+        <div className="flex items-stretch gap-2">
+          {liveEval && (
+            <EvalBar score={liveEval.score} sideToMove={liveEval.turn} orientation={lesson.color} />
+          )}
+          <div className="club-board-frame min-w-0 flex-1">
+            <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
+              <Chessboard
+                options={{
+                  id: 'endgame-board',
+                  position: displayedFen,
+                  boardOrientation: lesson.color,
+                  allowDragging: canMove,
+                  canDragPiece: ({ piece }) => canMove && piece.pieceType.startsWith(myPrefix),
+                  onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                    targetSquare ? tryMove(sourceSquare, targetSquare) : false,
+                  onSquareClick: ({ piece, square }) => onSquareClick(square, piece?.pieceType),
+                  arrows,
+                  allowDrawingArrows: true,
+                  squareStyles,
+                  animationDurationInMs: 150,
+                  ...boardColors,
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -531,6 +565,16 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
             </a>
           )}
         </div>
+
+        <MoveHistory
+          moves={moveHistoryItems}
+          activePly={displayedPly}
+          onSelectPly={(p) => setViewPly(p >= livePly ? null : p)}
+          blackStarts={blackStarts}
+          startMoveNumber={startMoveNumber}
+          showControls
+          enableKeyboard
+        />
       </aside>
     </div>
   )

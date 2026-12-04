@@ -133,5 +133,6 @@ describe('inspectUserSparringMove', () => {
     expect(slip?.kind).toBe('hung-piece')
     expect(slip?.threat?.targetPiece).toBe('b')
     expect(slip?.bestUci).toBe('e4d5')
+    expect(slip?.punishUci).toBe('d5c4')
   })
 })

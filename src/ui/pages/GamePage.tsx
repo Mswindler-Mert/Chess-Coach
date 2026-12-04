@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { sideToMove } from '../../core/analysis/analyzeGame'
 import { explainMistake } from '../../core/analysis/coachExplain'
@@ -8,7 +8,6 @@ import { gameAccuracy, whiteWinPercents } from '../../core/analysis/accuracy'
 import { tagGame, type Motif } from '../../core/analysis/motifs'
 import { hangingPieces } from '../../core/analysis/hanging'
 import { keyMoments } from '../../core/analysis/review'
-import type { MoveAnalysis } from '../../core/analysis/types'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
 import { buildReplay, clocksAt, fenAt, formatClock, type Replay } from '../../core/games/replay'
 import { gameSource } from '../../core/api/source'
@@ -21,6 +20,7 @@ import { formatNumber, formatPercent, t } from '../../i18n'
 import { ErrorChips, MotifChips, ProgressBar } from '../analysis'
 import { EvalBar } from '../EvalBar'
 import { EvalGraph } from '../EvalGraph'
+import { MoveHistory, type MoveHistoryItem } from '../MoveHistory'
 import { MOVE_CLASS_TEXT, MOVE_SYMBOLS, useAnalysisRunner } from '../analysisStyles'
 import { playMoveSan } from '../sound'
 import {
@@ -189,6 +189,22 @@ function ReplayView({
     ? [{ startSquare: bestMove.slice(0, 2), endSquare: bestMove.slice(2, 4), color: BEST_ARROW }]
     : []
 
+  const moveHistoryItems: MoveHistoryItem[] = useMemo(
+    () =>
+      replay.moves.map((m, i) => {
+        const cls = analysis?.moves[i]?.moveClass
+        return {
+          ply: i + 1,
+          san: m.san,
+          symbol: cls ? MOVE_SYMBOLS[cls] : null,
+          symbolClass: cls ? MOVE_CLASS_TEXT[cls] : undefined,
+        }
+      }),
+    [replay.moves, analysis],
+  )
+  const blackStarts = replay.startFen.split(' ')[1] === 'b'
+  const startMoveNumber = Number(replay.startFen.split(' ')[5] ?? '1') || 1
+
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex w-full max-w-[592px] flex-col gap-2 self-center lg:self-start">
@@ -296,7 +312,15 @@ function ReplayView({
         ) : (
           <AnalyzePrompt game={game} />
         )}
-        <MoveList replay={replay} moves={analysis?.moves ?? null} ply={ply} go={go} />
+        <MoveHistory
+          moves={moveHistoryItems}
+          activePly={ply}
+          onSelectPly={go}
+          blackStarts={blackStarts}
+          startMoveNumber={startMoveNumber}
+          showControls
+          maxHeightClass="max-h-72 lg:max-h-[440px]"
+        />
         <p className="hidden text-xs text-slate-500 sm:block">{t('viewer.keyboardHint')}</p>
       </aside>
     </div>
@@ -593,84 +617,5 @@ function AnalyzePrompt({ game }: { game: Game }) {
         </p>
       )}
     </div>
-  )
-}
-
-function symbolFor(moves: MoveAnalysis[] | null, ply: number, active: boolean) {
-  const move = moves?.[ply - 1]
-  const symbol = move && MOVE_SYMBOLS[move.moveClass]
-  if (!move || !symbol) return null
-  return (
-    <span className={`ml-0.5 font-bold ${active ? 'text-white' : MOVE_CLASS_TEXT[move.moveClass]}`}>
-      {symbol}
-    </span>
-  )
-}
-
-function MoveList({
-  replay,
-  moves,
-  ply,
-  go,
-}: {
-  replay: Replay
-  moves: MoveAnalysis[] | null
-  ply: number
-  go: (ply: number) => void
-}) {
-  const listRef = useRef<HTMLOListElement>(null)
-  // Scroll only the move list (not the page) so the current move stays visible.
-  const scrollToActive = (el: HTMLButtonElement | null) => {
-    const list = listRef.current
-    if (!el || !list) return
-    const top = el.offsetTop
-    const bottom = top + el.offsetHeight
-    if (top < list.scrollTop) list.scrollTop = top
-    else if (bottom > list.scrollTop + list.clientHeight) {
-      list.scrollTop = bottom - list.clientHeight
-    }
-  }
-
-  const blackStarts = replay.startFen.split(' ')[1] === 'b'
-  const startMoveNumber = Number(replay.startFen.split(' ')[5] ?? '1') || 1
-  // Pad with an empty white slot when black moves first, so rows stay aligned.
-  const cells: ({ san: string; ply: number } | null)[] = [
-    ...(blackStarts ? [null] : []),
-    ...replay.moves.map((m, i) => ({ san: m.san, ply: i + 1 })),
-  ]
-  const rows: (typeof cells)[] = []
-  for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2))
-
-  return (
-    <ol
-      ref={listRef}
-      className="relative grid max-h-72 grid-cols-[2.5rem_1fr_1fr] overflow-y-auto rounded-xl border border-slate-800 bg-slate-900 p-2 text-sm lg:max-h-[480px]"
-    >
-      {rows.map((row, r) => (
-        <li key={r} className="contents">
-          <span className="py-1 pr-2 text-right text-slate-500">{startMoveNumber + r}.</span>
-          {row.map((cell, c) =>
-            cell ? (
-              <button
-                key={c}
-                ref={cell.ply === ply ? scrollToActive : undefined}
-                type="button"
-                onClick={() => go(cell.ply)}
-                className={`rounded px-2 py-1 text-left font-mono ${
-                  cell.ply === ply ? 'bg-emerald-600 text-white' : 'hover:bg-slate-800'
-                }`}
-              >
-                {cell.san}
-                {symbolFor(moves, cell.ply, cell.ply === ply)}
-              </button>
-            ) : (
-              <span key={c} className="px-2 py-1 text-slate-600">
-                …
-              </span>
-            ),
-          )}
-        </li>
-      ))}
-    </ol>
   )
 }

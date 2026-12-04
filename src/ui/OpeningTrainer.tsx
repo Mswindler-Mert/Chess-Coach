@@ -20,6 +20,7 @@ import { recordActivity } from '../db/daily'
 import { getOpeningProgress, markOpeningLineDone, type OpeningProgress } from '../db/openings'
 import { getLanguage, t } from '../i18n'
 import { ProgressBar } from './analysis'
+import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from './MoveHistory'
 import { formatMoveBadge, formatThreatSentence } from './moveText'
 import { playMoveSan, playSound } from './sound'
 import { useBoardColors } from './theme'
@@ -39,10 +40,17 @@ const ARROW_WHATIF: Record<WhatIfKind, string> = {
 }
 
 const WHATIF_BADGE_STYLES: Record<WhatIfKind, string> = {
-  punish: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300',
-  danger: 'border-rose-500/50 bg-rose-500/15 text-rose-300',
-  exchange: 'border-amber-500/50 bg-amber-500/15 text-amber-300',
-  deviation: 'border-sky-500/50 bg-sky-500/15 text-sky-300',
+  punish: 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200',
+  danger: 'border-rose-400/70 bg-rose-500/20 text-rose-200',
+  exchange: 'border-amber-400/70 bg-amber-500/20 text-amber-200',
+  deviation: 'border-sky-400/70 bg-sky-500/20 text-sky-200',
+}
+
+const WHATIF_CARD_ACCENT: Record<WhatIfKind, string> = {
+  punish: 'border-l-4 border-l-emerald-400 hover:border-emerald-400/70',
+  danger: 'border-l-4 border-l-rose-400 hover:border-rose-400/70',
+  exchange: 'border-l-4 border-l-amber-400 hover:border-amber-400/70',
+  deviation: 'border-l-4 border-l-sky-400 hover:border-sky-400/70',
 }
 
 function textOf(b: BilingualText): string {
@@ -301,6 +309,7 @@ function LineBoard({
   const boardColors = useBoardColors()
   const steps = useMemo(() => buildOpeningSteps(guide, lineId), [guide, lineId])
   const [stepIndex, setStepIndex] = useState(0)
+  const [viewPly, setViewPly] = useState<number | null>(null)
   const [selected, setSelected] = useState<Square | null>(null)
   const [wrongFeedback, setWrongFeedback] = useState<string | null>(null)
   const [wrongTrySan, setWrongTrySan] = useState<string | null>(null)
@@ -313,9 +322,11 @@ function LineBoard({
 
   const done = stepIndex >= steps.length
   const expected = done ? null : (steps[stepIndex] ?? null)
-  const lastStep = stepIndex > 0 ? (steps[stepIndex - 1] ?? null) : null
+  const displayedPly = viewPly !== null ? Math.max(0, Math.min(stepIndex, viewPly)) : stepIndex
+  const isReviewingPast = !activeWhatIf && viewPly !== null && displayedPly < stepIndex
+  const lastStep = displayedPly > 0 ? (steps[displayedPly - 1] ?? null) : null
   const mainFen = lastStep ? lastStep.fenAfter : START_FEN
-  const isUserTurn = Boolean(expected?.isUserMove) && !activeWhatIf
+  const isUserTurn = Boolean(expected?.isUserMove) && !activeWhatIf && !isReviewingPast
   const myPrefix = guide.color === 'white' ? 'w' : 'b'
 
   // Automatically play the opponent's reply in main line (paused during a what-if simulation).
@@ -429,6 +440,7 @@ function LineBoard({
       setWrongFeedback(null)
       setWrongTrySan(null)
       setShowHint(false)
+      setViewPly(null)
       const next = stepIndex + 1
       setStepIndex(next)
       if (next >= steps.length) {
@@ -492,9 +504,13 @@ function LineBoard({
 
   const userTotal = steps.filter((s) => s.isUserMove).length
   const userDone = steps.slice(0, stepIndex).filter((s) => s.isUserMove).length
+  const playedHistory: MoveHistoryItem[] = useMemo(
+    () => steps.slice(0, stepIndex).map((s, idx) => ({ ply: idx + 1, san: s.san })),
+    [steps, stepIndex],
+  )
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
         <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1.5">
           <button
@@ -521,6 +537,8 @@ function LineBoard({
           </button>
         </div>
 
+        {isReviewingPast && <LiveReviewBanner onReturnToLive={() => setViewPly(null)} />}
+
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
             <Chessboard
@@ -544,51 +562,49 @@ function LineBoard({
         </div>
       </div>
 
-      <aside className="flex min-w-0 flex-1 flex-col gap-3.5 text-sm">
+      <aside className="flex min-w-0 flex-1 flex-col gap-4 text-base">
         {activeWhatIf ? (
           /* LIVE WHAT-IF BOARD SIMULATION PANEL */
           <div className="flex flex-col gap-3 rounded-2xl border border-sky-500/50 bg-slate-900/95 p-4 shadow-lg shadow-black/30">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${
+                  className={`rounded-md border px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wider uppercase ${
                     WHATIF_BADGE_STYLES[activeWhatIf.scenario.kind]
                   }`}
                 >
                   {t(`openings.whatif.badge.${activeWhatIf.scenario.kind}`)}
                 </span>
-                <span className="font-mono text-[11px] font-semibold tracking-wider text-sky-300 uppercase">
+                <span className="font-mono text-xs font-semibold tracking-wider text-sky-300 uppercase">
                   {t('openings.whatif.playing')}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={closeWhatIf}
-                className="min-h-8 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-500 hover:text-white"
+                className="min-h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-500 hover:text-white"
               >
                 {t('openings.whatif.backToLine')}
               </button>
             </div>
 
-            <h3 className="text-base font-bold text-white">
-              {textOf(activeWhatIf.scenario.prompt)}
-            </h3>
+            <h3 className="text-lg font-bold text-white">{textOf(activeWhatIf.scenario.prompt)}</h3>
 
             {/* Live step explanation */}
             {activeWhatIfStep && (
-              <div className="rounded-xl border border-slate-700/80 bg-slate-950/75 p-3.5">
+              <div className="rounded-xl border border-slate-700/80 bg-slate-950/75 p-4">
                 {whatIfMoveDetails && (
-                  <p className="flex items-center gap-2 text-base font-bold text-white">
+                  <p className="flex items-center gap-2 text-lg font-bold text-white">
                     <span>{formatMoveBadge(whatIfMoveDetails)}</span>
                     <span className="font-mono text-xs font-normal text-slate-400">
                       ({whatIfMoveDetails.san})
                     </span>
-                    <span className="ml-auto rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                    <span className="ml-auto rounded bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-300">
                       {t(`color.${activeWhatIfStep.side}`)}
                     </span>
                   </p>
                 )}
-                <p className="mt-1.5 text-[15px] leading-relaxed text-slate-100">
+                <p className="mt-2 text-base leading-relaxed text-slate-100">
                   {textOf(activeWhatIfStep.note)}
                 </p>
               </div>
@@ -634,23 +650,26 @@ function LineBoard({
                   key={ws.index}
                   type="button"
                   onClick={() => stepWhatIfTo(i + 1)}
-                  className={`rounded-md px-2 py-1 font-mono text-xs font-semibold transition-colors ${
+                  className={`rounded-lg px-2.5 py-1.5 font-mono text-sm font-semibold transition-colors ${
                     whatIfPos === i + 1
                       ? 'bg-sky-500 text-slate-950'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                   }`}
                 >
-                  {i + 1}. {ws.san}
+                  <span className={whatIfPos === i + 1 ? 'text-slate-900' : 'text-amber-400'}>
+                    {i + 1}.
+                  </span>{' '}
+                  {ws.san}
                 </button>
               ))}
             </div>
 
             {/* Takeaway summary */}
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3.5">
-              <p className="font-mono text-[11px] font-bold tracking-wider text-amber-300 uppercase">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-300 uppercase">
                 💡 {t('openings.whatif.takeaway')}
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-amber-100">
+              <p className="mt-1 text-[15px] leading-relaxed text-amber-100">
                 {textOf(activeWhatIf.scenario.takeaway)}
               </p>
             </div>
@@ -658,65 +677,60 @@ function LineBoard({
         ) : (
           /* MAIN OPENING LINE PANEL */
           <>
-            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3.5">
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                <span>{t('openings.guide.stepOf', { step: userDone, total: userTotal })}</span>
-                <button
-                  type="button"
-                  onClick={onRestart}
-                  className="text-emerald-400 hover:underline"
-                >
-                  ↺ {t('openings.guide.restart')}
-                </button>
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+              <div className="flex items-center justify-between gap-2 text-sm text-slate-300">
+                <span className="font-semibold">
+                  {t('openings.guide.stepOf', { step: userDone, total: userTotal })}
+                </span>
               </div>
               <ProgressBar value={userTotal > 0 ? userDone / userTotal : 0} />
 
               {!done && expected && (
-                <div className="mt-1 flex flex-col gap-1.5">
+                <div className="mt-1 flex flex-col gap-2">
                   {isUserTurn ? (
                     <>
-                      <p className="text-base font-semibold text-white">
-                        {t('openings.guide.yourTurn')}
-                      </p>
+                      <p className="text-lg font-bold text-white">{t('openings.guide.yourTurn')}</p>
                       {lastStep && (
-                        <p className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-slate-300">
-                          <span className="font-mono font-semibold text-slate-200">
-                            {lastStep.san}
-                          </span>
+                        <p className="rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-[15px] leading-relaxed text-slate-200">
+                          <span className="font-mono font-bold text-slate-100">{lastStep.san}</span>
                           {' — '}
                           {textOf(lastStep.note)}
                         </p>
                       )}
                       {(mode === 'learn' || showHint) && (
-                        <div className="rounded-xl border border-emerald-700/60 bg-emerald-950/30 p-3.5">
+                        <div className="rounded-xl border border-emerald-700/60 bg-emerald-950/30 p-4">
                           {expectedDetails && (
-                            <p className="text-base font-bold text-emerald-300">
+                            <p className="text-lg font-bold text-emerald-300">
                               {formatMoveBadge(expectedDetails)}{' '}
                               <span className="font-mono text-xs font-normal text-slate-400">
                                 ({expectedDetails.san})
                               </span>
                             </p>
                           )}
-                          <p className="mt-1 text-[15px] leading-relaxed text-slate-100">
+                          <p className="mt-1.5 text-base leading-relaxed text-slate-100">
                             {textOf(expected.note)}
                           </p>
                         </div>
                       )}
                     </>
                   ) : (
-                    <p className="text-slate-300">{t('openings.guide.opponentMove')}</p>
+                    <p className="text-base text-slate-300">
+                      {isReviewingPast
+                        ? t('moves.reviewingPast')
+                        : t('openings.guide.opponentMove')}
+                    </p>
                   )}
                 </div>
               )}
 
               {wrongFeedback && !done && (
-                <div className="flex flex-col gap-2 rounded-xl border border-rose-700/70 bg-rose-950/35 px-3.5 py-2.5 text-[15px] leading-relaxed text-rose-200">
+                <div className="flex flex-col gap-2 rounded-xl border border-rose-700/70 bg-rose-950/35 px-4 py-3 text-base leading-relaxed text-rose-100">
                   <p>{wrongFeedback}</p>
                   {matchingWrongScenario && (
                     <button
                       type="button"
                       onClick={() => startWhatIf(matchingWrongScenario)}
-                      className="min-h-9 self-start rounded-lg bg-rose-500/25 px-3 text-xs font-semibold text-rose-100 ring-1 ring-rose-400/50 transition-colors hover:bg-rose-500/35"
+                      className="min-h-10 self-start rounded-lg bg-rose-500/25 px-3.5 text-sm font-semibold text-rose-100 ring-1 ring-rose-400/50 transition-colors hover:bg-rose-500/35"
                     >
                       {t('openings.whatif.watchWrong')}
                     </button>
@@ -728,18 +742,22 @@ function LineBoard({
             {done && (
               <div
                 role="status"
-                className="flex flex-col gap-3 rounded-xl border border-emerald-700 bg-emerald-950/40 p-4"
+                className="flex flex-col gap-3 rounded-2xl border border-emerald-700 bg-emerald-950/40 p-4"
               >
-                <p className="text-base font-semibold text-emerald-300">
+                <p className="text-lg font-semibold text-emerald-300">
                   ✓ {t('openings.guide.done')}
                 </p>
-                {lastStep && <p className="text-slate-200">{textOf(lastStep.note)}</p>}
+                {lastStep && (
+                  <p className="text-base leading-relaxed text-slate-100">
+                    {textOf(lastStep.note)}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {mode === 'learn' && (
                     <button
                       type="button"
                       onClick={() => onModeChange('practice')}
-                      className="min-h-10 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+                      className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500"
                     >
                       🎯 {t('openings.guide.switchPractice')}
                     </button>
@@ -748,7 +766,7 @@ function LineBoard({
                     <button
                       type="button"
                       onClick={onNextLine}
-                      className="min-h-10 rounded-lg border border-emerald-500/70 px-4 font-semibold text-emerald-200 hover:bg-emerald-600/20"
+                      className="min-h-11 rounded-xl border border-emerald-500/70 px-4 text-sm font-semibold text-emerald-200 hover:bg-emerald-600/20"
                     >
                       {t('openings.guide.nextLine')} →
                     </button>
@@ -757,28 +775,38 @@ function LineBoard({
               </div>
             )}
 
-            {!done && isUserTurn && mode === 'practice' && !showHint && (
+            {/* Action Buttons Row: Prominent Hint + Restart side by side */}
+            <div className="flex flex-wrap gap-2.5">
+              {!done && isUserTurn && mode === 'practice' && !showHint && (
+                <button
+                  type="button"
+                  onClick={() => setShowHint(true)}
+                  className="min-h-11 rounded-xl border border-sky-500/70 bg-sky-950/40 px-4 text-sm font-semibold text-sky-200 transition-colors hover:border-sky-400 hover:bg-sky-900/50"
+                >
+                  💡 {t('openings.guide.hint')}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setShowHint(true)}
-                className="min-h-10 self-start rounded-lg border border-sky-600/70 bg-sky-950/30 px-4 font-medium text-sky-200 hover:border-sky-400"
+                onClick={onRestart}
+                className="min-h-11 rounded-xl border border-slate-600 bg-slate-900/90 px-4 text-sm font-semibold text-slate-200 transition-colors hover:border-emerald-400 hover:text-white"
               >
-                💡 {t('openings.guide.hint')}
+                ↺ {t('openings.guide.restart')}
               </button>
-            )}
+            </div>
           </>
         )}
 
         {/* INTERACTIVE "WHAT IF?" SCENARIO EXPLORER (ALWAYS VISIBLE WHEN SCENARIOS EXIST) */}
         {availableWhatIfs.length > 0 && (
-          <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-sky-400 bg-slate-900/95 p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 border-t-[3px] border-t-sky-400 bg-slate-900/95 p-4">
             <div className="flex flex-col gap-0.5">
               <p className="font-mono text-xs font-bold tracking-wider text-sky-300 uppercase">
                 🔍 {t('openings.whatif.title')}
               </p>
-              <p className="text-xs text-slate-400">{t('openings.whatif.subtitle')}</p>
+              <p className="text-sm text-slate-300">{t('openings.whatif.subtitle')}</p>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {availableWhatIfs.map((scenario) => {
                 const isActive = activeWhatIf?.scenario.id === scenario.id
                 return (
@@ -786,29 +814,28 @@ function LineBoard({
                     key={scenario.id}
                     type="button"
                     onClick={() => startWhatIf(scenario)}
-                    className={`group flex items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
+                    className={`group flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                      WHATIF_CARD_ACCENT[scenario.kind]
+                    } ${
                       isActive
                         ? 'border-sky-400 bg-sky-500/15 text-white'
-                        : 'border-slate-800 bg-slate-950/70 text-slate-200 hover:border-sky-500/60 hover:bg-slate-950'
+                        : 'border-slate-800 bg-slate-950/75 text-slate-100 hover:bg-slate-950'
                     }`}
                   >
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <span
-                        className={`w-fit rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${
+                        className={`w-fit rounded-md border px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wider uppercase ${
                           WHATIF_BADGE_STYLES[scenario.kind]
                         }`}
                       >
                         {t(`openings.whatif.badge.${scenario.kind}`)}
                       </span>
-                      <span className="text-sm font-medium leading-snug">
+                      <span className="text-[15px] leading-snug font-semibold">
                         {textOf(scenario.prompt)}
                       </span>
                     </div>
-                    <span
-                      aria-hidden="true"
-                      className="mt-1 shrink-0 text-sm text-sky-400 transition-transform group-hover:translate-x-0.5"
-                    >
-                      ▶
+                    <span className="shrink-0 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition-transform group-hover:translate-x-0.5 group-hover:bg-sky-500/25">
+                      ▶ {t('openings.whatif.watchOnBoard')}
                     </span>
                   </button>
                 )
@@ -819,30 +846,24 @@ function LineBoard({
 
         {/* Off-book golden rule card (shown when no active simulation) */}
         {!activeWhatIf && (
-          <div className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
+          <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
             <p className="font-mono text-xs font-bold tracking-wider text-slate-400 uppercase">
               🧭 {t('openings.guide.offbook')}
             </p>
-            <p className="text-sm leading-relaxed text-slate-300">{textOf(guide.offbookRule)}</p>
+            <p className="text-[15px] leading-relaxed text-slate-200">
+              {textOf(guide.offbookRule)}
+            </p>
           </div>
         )}
 
-        {stepIndex > 0 && !activeWhatIf && (
-          <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 p-3 font-mono text-xs text-slate-300">
-            {steps.slice(0, stepIndex).map((s) => (
-              <span
-                key={s.index}
-                className={`rounded px-1.5 py-0.5 ${
-                  s.isUserMove
-                    ? 'bg-emerald-500/15 text-emerald-200'
-                    : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                {s.index % 2 === 0 ? `${s.index / 2 + 1}. ` : ''}
-                {s.san}
-              </span>
-            ))}
-          </div>
+        {playedHistory.length > 0 && !activeWhatIf && (
+          <MoveHistory
+            moves={playedHistory}
+            activePly={displayedPly}
+            onSelectPly={(p) => setViewPly(p >= stepIndex ? null : p)}
+            showControls
+            enableKeyboard
+          />
         )}
       </aside>
     </div>

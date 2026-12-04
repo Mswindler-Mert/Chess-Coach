@@ -28,6 +28,8 @@ export interface SparringSlip {
   playedSan: string
   playedUci: string
   bestUci: string | null
+  /** Opponent's strongest punishing move after this slip, if available. */
+  punishUci: string | null
   kind: SlipKind
   loss: number
   threat?: ThreatCapture
@@ -334,6 +336,8 @@ export function inspectUserSparringMove(params: {
   const winAfter = evalAfter ? 100 - winPercent(evalAfter.score) : winBefore
   const loss = Math.max(0, winBefore - winAfter)
 
+  const punishUci = evalAfter?.bestMove ?? null
+
   // Check if opponent now has forced mate
   if (evalAfter?.score.type === 'mate' && evalAfter.score.value > 0 && evalAfter.score.value <= 3) {
     return {
@@ -342,6 +346,7 @@ export function inspectUserSparringMove(params: {
       playedSan,
       playedUci,
       bestUci: evalBefore?.bestMove ?? null,
+      punishUci,
       kind: 'walked-into-mate',
       loss: Math.max(loss, 35),
       matchesHabit: true,
@@ -367,6 +372,7 @@ export function inspectUserSparringMove(params: {
       playedSan,
       playedUci,
       bestUci: evalBefore?.bestMove ?? null,
+      punishUci,
       kind: 'hung-piece',
       loss,
       threat,
@@ -375,8 +381,8 @@ export function inspectUserSparringMove(params: {
   }
 
   // Check if opponent's best reply is a fork
-  if (evalAfter?.bestMove && loss >= 16) {
-    const replyApplied = tryUciMove(fenAfter, evalAfter.bestMove)
+  if (punishUci && loss >= 16) {
+    const replyApplied = tryUciMove(fenAfter, punishUci)
     if (replyApplied && forkTargets(replyApplied.fenAfter, replyApplied.move.to).length >= 2) {
       return {
         ply,
@@ -384,6 +390,7 @@ export function inspectUserSparringMove(params: {
         playedSan,
         playedUci,
         bestUci: evalBefore?.bestMove ?? null,
+        punishUci,
         kind: 'walked-into-fork',
         loss,
         matchesHabit: true,
@@ -391,13 +398,14 @@ export function inspectUserSparringMove(params: {
     }
   }
 
-  if (loss >= 22) {
+  if (loss >= 18) {
     return {
       ply,
       moveNumber: Math.ceil(ply / 2),
       playedSan,
       playedUci,
       bestUci: evalBefore?.bestMove ?? null,
+      punishUci,
       kind: 'big-loss',
       loss,
       matchesHabit: false,
