@@ -64,4 +64,10 @@ describe('planAnalysisQueue', () => {
     const queue = planAnalysisQueue([...games, sparringGame], new Set(), ALL, NOW, sparringGame.id)
     expect(queue[0]?.id).toBe('sparring-test-1')
   })
+
+  it('queues a requested game outside the filter when forcePriority is true', () => {
+    const bullet = games.find((g) => g.timeClass === 'bullet')!
+    const queue = planAnalysisQueue(games, new Set(), ALL, NOW, bullet.id, true)
+    expect(queue[0]?.id).toBe(bullet.id)
+  })
 })

@@ -804,6 +804,20 @@ export const tr = {
   'rivals.compare.puzzleRush': 'Puzzle Rush Rekoru',
   'rivals.compare.unavailable': 'Bu kıyaslama Chess.com hesapları için kullanılabilir.',
 
+  'import.title': 'Chess.com Maç Köprüsü',
+  'import.loading': 'Maç alınıyor ve analiz hazırlanıyor…',
+  'import.needsUsername':
+    'Bu maçın PGN verisi gönderilmedi. Chess.com arşivinden çekebilmem için kullanıcı adını gir:',
+  'import.usernameLabel': 'Chess.com kullanıcı adı',
+  'import.usernamePlaceholder': 'ör. mswindler07',
+  'import.submit': 'Maçı Getir ve Analiz Et',
+  'import.notFound':
+    '@{username} hesabının son arşivlerinde #{gameId} maçı henüz görünmüyor. Maç az önce bittiyse Chess.com genel API’sinin güncellenmesi birkaç saniye sürebilir.',
+  'import.retry': 'Tekrar Dene',
+  'import.error': 'Maç içe aktarılamadı: {message}',
+  'import.backHome': 'Ana sayfaya dön',
+  'viewer.importedBadge': '🔗 Chess.com Eklentisinden Aktarıldı',
+
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const
 

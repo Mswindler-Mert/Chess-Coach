@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Chess-Coach — Chess.com Analiz Köprüsü",
+  "short_name": "Chess-Coach",
+  "version": "1.0.0",
+  "description": "Bitmiş Chess.com maçlarını tek tıkla Chess-Coach Stockfish analizine gönderir. Canlı maçlara kesinlikle dokunmaz (Fair Play %100 güvenli).",
+  "permissions": ["activeTab", "storage"],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Chess-Coach ile Analiz Et",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/*"],
+      "js": ["shared.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

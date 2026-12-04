@@ -46,6 +46,7 @@ export class AnalysisRunner {
   private readonly listeners = new Set<() => void>()
   private controller: AbortController | null = null
   private priorityId: string | undefined
+  private forcedPriorityId: string | undefined
   /** Bumped on every start/pause; a loop from an older generation stops by itself. */
   private generation = 0
   /** Games whose PGN could not be replayed; skipped until the page reloads. */
@@ -71,9 +72,12 @@ export class AnalysisRunner {
   }
 
   /** Starts (or keeps) analysing `username`'s games. `priorityId` is analysed first. */
-  start(username: string, priorityId?: string): void {
+  start(username: string, priorityId?: string, options?: { force?: boolean }): void {
     this.userPaused = false
-    if (priorityId) this.priorityId = priorityId
+    if (priorityId) {
+      this.priorityId = priorityId
+      if (options?.force) this.forcedPriorityId = priorityId
+    }
     if (this.state.status === 'running' && this.state.username === username) {
       // Drop the game in progress so the requested one starts now.
       if (priorityId && this.state.current?.gameId !== priorityId) this.controller?.abort()
@@ -101,6 +105,7 @@ export class AnalysisRunner {
     this.userPaused = true
     this.generation++
     this.priorityId = undefined
+    this.forcedPriorityId = undefined
     this.controller?.abort()
     if (this.state.status === 'running') this.set({ status: 'idle', current: null, remaining: 0 })
   }
@@ -119,11 +124,23 @@ export class AnalysisRunner {
         ])
         if (!isCurrent()) return
         for (const id of this.skipped) analyzed.add(id)
-        const queue = planAnalysisQueue(games, analyzed, filter, Date.now(), this.priorityId)
+        const forcePriority =
+          this.priorityId !== undefined && this.priorityId === this.forcedPriorityId
+        const queue = planAnalysisQueue(
+          games,
+          analyzed,
+          filter,
+          Date.now(),
+          this.priorityId,
+          forcePriority,
+        )
         const game = queue[0]
         this.set({ remaining: queue.length })
         if (!game) break
-        if (game.id === this.priorityId) this.priorityId = undefined
+        if (game.id === this.priorityId) {
+          this.priorityId = undefined
+          this.forcedPriorityId = undefined
+        }
 
         let replay: Replay
         try {

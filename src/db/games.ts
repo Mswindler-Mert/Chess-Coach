@@ -10,6 +10,7 @@ import {
   type DateRange,
   type GameFilter,
 } from '../core/games/filter'
+import { extractChessComGameInfo, IMPORTED_GAME_PREFIX } from '../core/games/importPgn'
 import { normalizeGame, type Game, type TimeClass } from '../core/games/model'
 import { db, type ChessCoachDb } from './schema'
 
@@ -23,10 +24,30 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
       const games = rawGames
         .map((raw) => normalizeGame(raw, username))
         .filter((g): g is Game => g !== null)
-      await database.transaction('rw', database.games, database.archives, async () => {
-        await database.games.bulkPut(games)
-        await database.archives.put({ username, url, fetchedAt, rawGameCount: rawGames.length })
-      })
+      await database.transaction(
+        'rw',
+        database.games,
+        database.archives,
+        database.analyses,
+        async () => {
+          // Reconcile any games imported earlier via the browser extension (`chesscom-<id>`).
+          for (const g of games) {
+            const info = extractChessComGameInfo(g.url)
+            if (!info) continue
+            const tempId = `${IMPORTED_GAME_PREFIX}${info.gameId}`
+            const existingTemp = await database.games.get(tempId)
+            if (!existingTemp) continue
+            const existingAnalysis = await database.analyses.get(tempId)
+            if (existingAnalysis && !(await database.analyses.get(g.id))) {
+              await database.analyses.put({ ...existingAnalysis, gameId: g.id })
+            }
+            if (existingAnalysis) await database.analyses.delete(tempId)
+            await database.games.delete(tempId)
+          }
+          await database.games.bulkPut(games)
+          await database.archives.put({ username, url, fetchedAt, rawGameCount: rawGames.length })
+        },
+      )
     },
   }
 }
@@ -105,6 +126,25 @@ export function listGames(username: string): Promise<Game[]> {
 
 export function getGame(id: string): Promise<Game | undefined> {
   return db.games.get(id)
+}
+
+/**
+ * Looks up a game in IndexedDB by its Chess.com numeric id (either an imported `chesscom-<id>`
+ * record or a synced game whose `url` ends with `/<id>`).
+ */
+export async function findGameByChessComId(
+  gameId: string,
+  username?: string,
+): Promise<Game | undefined> {
+  const direct = await db.games.get(gameId)
+  if (direct) return direct
+  const imported = await db.games.get(`${IMPORTED_GAME_PREFIX}${gameId}`)
+  if (imported) return imported
+
+  const candidates = username
+    ? await db.games.where('username').equals(username.toLowerCase()).toArray()
+    : await db.games.toArray()
+  return candidates.find((g) => extractChessComGameInfo(g.url)?.gameId === gameId)
 }
 
 /** Saves a finished Sparring Arena match into IndexedDB so it can be reviewed and analysed. */

@@ -91,7 +91,7 @@ export const SECTION_STYLES: Record<Section, SectionStyle> = {
 }
 
 export function activeSection(route: Route): Section | null {
-  if (route.name === 'home') return null
+  if (route.name === 'home' || route.name === 'import') return null
   if (route.name === 'game') return 'games'
   return route.name
 }

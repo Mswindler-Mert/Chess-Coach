@@ -17,21 +17,51 @@ const OpeningsPage = lazyPage(() => import('./pages/OpeningsPage').then((m) => m
 const HangingPage = lazyPage(() => import('./pages/HangingPage').then((m) => m.HangingPage))
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage').then((m) => m.DashboardPage))
 const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
+const ImportPage = lazyPage(() => import('./pages/ImportPage').then((m) => m.ImportPage))
 
 export default function App() {
   const route = useRoute()
-  const routeUsername = 'username' in route ? route.username : null
+  const routeUsername = route.name !== 'import' && 'username' in route ? route.username : null
 
   useEffect(() => {
+    // Allow deep links arriving via `?gameId=...` / `?pgn=...` search params to route to `#/import`.
+    if (route.name === 'home' && window.location.search) {
+      const searchParams = new URLSearchParams(window.location.search)
+      if (
+        searchParams.has('gameId') ||
+        searchParams.has('pgn') ||
+        searchParams.has('tcn') ||
+        searchParams.has('url')
+      ) {
+        window.location.hash = `#/import?${searchParams.toString()}`
+        return
+      }
+    }
+    if (route.name === 'import') return
     startBackgroundWork(routeUsername)
     // Runs once per app start (guarded inside), with the user on screen at that moment.
-  }, [routeUsername])
+  }, [route.name, routeUsername])
 
   if (!routeUsername) {
     return (
       <div className="min-h-dvh text-slate-100">
         <main className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 sm:py-10">
-          <HomePage />
+          {route.name === 'import' ? (
+            <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
+              <ImportPage
+                gameId={route.gameId}
+                url={route.url}
+                username={route.username}
+                pgn={route.pgn}
+                tcn={route.tcn}
+                headers={route.headers}
+                timestamps={route.timestamps}
+                analyze={route.analyze}
+              />
+            </Suspense>
+          ) : (
+            <HomePage />
+          )}
           <footer className="text-xs text-slate-500">
             {t('footer.license', { name: t('app.title') })}
           </footer>
@@ -67,10 +97,11 @@ export default function App() {
             {route.name === 'games' && <GamesPage key={route.username} username={route.username} />}
             {route.name === 'game' && (
               <GamePage
-                key={`${route.id}:${route.ply ?? 0}`}
+                key={`${route.id}:${route.ply ?? 0}:${route.analyze ? 1 : 0}`}
                 username={route.username}
                 id={route.id}
                 initialPly={route.ply ?? 0}
+                autoAnalyze={Boolean(route.analyze)}
               />
             )}
             {route.name === 'puzzles' && (

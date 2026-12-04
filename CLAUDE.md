@@ -699,3 +699,24 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     (`Tekrar zamanı` / `1g` / `3g` / `7g+`) özetler ve her bulmacaya kutu rozeti basar.
   - `RivalsPage`, Chess.com `/stats` uç noktasından (`fetchPlayerStats`) kullanıcı ile rakibin Blitz,
     Rapid, Bulmaca (Tactics) reytingini ve Puzzle Rush rekorunu yan yana kıyaslar.
+
+### Chess.com → Chess-Coach Tarayıcı Eklentisi & URL Köprüsü (2026-12-05)
+- **Manifest V3 Eklentisi (`extension/`):** `manifest.json`, `shared.js`, `content.js`, `popup.html`,
+  `popup.css`, `popup.js`, `icons/` (`scripts/make-extension-icons.ps1`) ve `extension/README.md`.
+- **Fair Play %100 Güvenlik Mimarisi (`evaluateGamePageSafety`, `isFinishedCallbackPayload`):**
+  - Eklenti içinde hiçbir satranç motoru, değerlendirme çubuğu veya hamle önerisi bulunmaz.
+  - Ekranda aktif oyun kontrolü (`resign`, `abort`, `draw` butonları) görünürse `live-active` durumuna
+    geçer; yüzen buton gizlenir, popup butonu kilitlenir ve veri çekimi reddedilir.
+  - Yalnızca bitmiş (`Result: 1-0 | 0-1 | 1/2-1/2`, `isFinished === true`) standart satranç maçlarında
+    sayfanın sağ altında `♞ Chess-Coach'ta Analiz Et` butonu ve popup aksiyonu etkinleşir.
+- **Veri Aktarımı & Chess-Coach Köprüsü (`src/core/games/tcn.ts`, `src/core/games/importPgn.ts`, `src/db/importGame.ts`, `src/ui/pages/ImportPage.tsx`):**
+  - Eklenti bitmiş maçtan `gameId`, `url`, `username` ve (mümkünse) `tcn` + `timestamps` + `headers`
+    veya DOM PGN verisini `#/import?...` hash rotasına taşır; `#` parçası sunucuya gitmediği için
+    GitHub Pages ve localhost'ta boyut/yönlendirme sorunu olmaz.
+  - `ImportPage` (`#/import?...` veya `?gameId=...` deep link) IndexedDB'de maçı arar; yoksa TCN/PGN'den
+    `chesscom-<id>` kaydını anında oluşturur (veya PGN gelmediyse Chess.com Public API son arşivlerinden
+    sırayla çeker) ve `#/u/:user/game/:id?analyze=1` rotasına yönlendirir.
+  - `GamePage` (`autoAnalyze`) + `planAnalysisQueue(..., forcePriority)` aktarılan maçı mevcut
+    tempo/tarih filtresinden bağımsız olarak Stockfish kuyruğunun en önüne alıp hemen analiz eder.
+  - `createSyncStore.saveMonth` (`src/db/games.ts`), daha sonra resmi arşiv senkronizasyonu çalıştığında
+    `chesscom-<id>` geçici kaydını (ve varsa analizini) resmi `raw.uuid` kaydına birleştirir; çift kayıt oluşmaz.

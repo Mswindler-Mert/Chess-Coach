@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chess-Coach Köprüsü</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">♞</span>
+          <div>
+            <h1>Chess-Coach</h1>
+            <p class="subtitle">Chess.com Analiz Köprüsü</p>
+          </div>
+        </div>
+        <span class="fairplay-pill" title="Canlı maçlara dokunmaz, sayfaya motor enjekte etmez">
+          🛡️ Fair Play %100
+        </span>
+      </header>
+
+      <section id="status-card" class="card">
+        <p id="status-title" class="status-title">Sayfa kontrol ediliyor…</p>
+        <p id="status-desc" class="status-desc"></p>
+        <p id="game-meta" class="game-meta" hidden></p>
+        <button id="analyze-btn" type="button" class="primary-btn" disabled>
+          ♟️ Chess-Coach'ta Analiz Et
+        </button>
+      </section>
+
+      <details class="settings">
+        <summary>⚙️ Bağlantı Ayarları</summary>
+        <div class="settings-body">
+          <label class="field">
+            <span>Chess-Coach Adresi</span>
+            <select id="preset-select">
+              <option value="https://mswindler-mert.github.io/Chess-Coach/">
+                Canlı Site (GitHub Pages)
+              </option>
+              <option value="http://localhost:5173/Chess-Coach/">
+                Yerel Geliştirme (localhost:5173)
+              </option>
+              <option value="custom">Özel URL…</option>
+            </select>
+          </label>
+
+          <label id="custom-url-field" class="field" hidden>
+            <span>Özel URL</span>
+            <input
+              id="custom-url-input"
+              type="url"
+              placeholder="https://mswindler-mert.github.io/Chess-Coach/"
+            />
+          </label>
+
+          <label class="field">
+            <span>Chess.com Kullanıcı Adı (isteğe bağlı)</span>
+            <input id="username-input" type="text" placeholder="Otomatik algılanır" />
+          </label>
+
+          <p id="saved-hint" class="saved-hint" hidden>Kaydedildi ✓</p>
+        </div>
+      </details>
+    </main>
+
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

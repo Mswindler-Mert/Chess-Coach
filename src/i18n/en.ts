@@ -812,5 +812,19 @@ export const en: Record<MessageKey, string> = {
   'rivals.compare.unavailable':
     'Side-by-side /stats comparison is available for Chess.com accounts.',
 
+  'import.title': 'Chess.com Game Bridge',
+  'import.loading': 'Importing game and preparing Stockfish analysis…',
+  'import.needsUsername':
+    'No PGN was included with this link. Enter your Chess.com username to fetch it from your archive:',
+  'import.usernameLabel': 'Chess.com username',
+  'import.usernamePlaceholder': 'e.g. mswindler07',
+  'import.submit': 'Fetch & Analyze Game',
+  'import.notFound':
+    'Game #{gameId} was not found in @{username}’s recent archives yet. If the game just ended, Chess.com’s public API may take a few seconds to publish it.',
+  'import.retry': 'Retry',
+  'import.error': 'Could not import game: {message}',
+  'import.backHome': 'Back to home',
+  'viewer.importedBadge': '🔗 Imported from Chess.com Extension',
+
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

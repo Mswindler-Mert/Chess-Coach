@@ -11,6 +11,7 @@ import { keyMoments } from '../../core/analysis/review'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
 import { buildReplay, clocksAt, fenAt, formatClock, type Replay } from '../../core/games/replay'
 import { gameSource } from '../../core/api/source'
+import { isImportedGameId } from '../../core/games/importPgn'
 import { isSparringGameId } from '../../core/rivals/saveSparring'
 import { getAnalysis } from '../../db/analyses'
 import { filterByDateRange, type GameFilter } from '../../core/games/filter'
@@ -43,11 +44,14 @@ export function GamePage({
   username,
   id,
   initialPly = 0,
+  autoAnalyze = false,
 }: {
   username: string
   id: string
   /** Half-move to show first, e.g. the mistake a puzzle came from. */
   initialPly?: number
+  /** Immediately start Stockfish analysis when opened from the browser extension bridge. */
+  autoAnalyze?: boolean
 }) {
   const [game, setGame] = useState<Game | null | undefined>(undefined)
 
@@ -79,12 +83,20 @@ export function GamePage({
   return (
     <div className="flex flex-col gap-4">
       {back}
-      <Viewer game={game} initialPly={initialPly} />
+      <Viewer game={game} initialPly={initialPly} autoAnalyze={autoAnalyze} />
     </div>
   )
 }
 
-function Viewer({ game, initialPly }: { game: Game; initialPly: number }) {
+function Viewer({
+  game,
+  initialPly,
+  autoAnalyze,
+}: {
+  game: Game
+  initialPly: number
+  autoAnalyze: boolean
+}) {
   const replay = useMemo<Replay | null>(() => {
     try {
       return buildReplay(game.pgn)
@@ -103,7 +115,15 @@ function Viewer({ game, initialPly }: { game: Game; initialPly: number }) {
   if (!replay) return <p className="text-rose-400">{t('viewer.parseError')}</p>
   // Ignore an analysis that does not match the moves (should not happen, but never mislabel).
   const matching = analysis && analysis.moves.length === replay.moves.length ? analysis : null
-  return <ReplayView game={game} replay={replay} analysis={matching} initialPly={initialPly} />
+  return (
+    <ReplayView
+      game={game}
+      replay={replay}
+      analysis={matching}
+      initialPly={initialPly}
+      autoAnalyze={autoAnalyze}
+    />
+  )
 }
 
 function ReplayView({
@@ -111,11 +131,13 @@ function ReplayView({
   replay,
   analysis,
   initialPly,
+  autoAnalyze,
 }: {
   game: Game
   replay: Replay
   analysis: AnalysisRecord | null
   initialPly: number
+  autoAnalyze: boolean
 }) {
   const total = replay.moves.length
   const boardColors = useBoardColors()
@@ -303,14 +325,21 @@ function ReplayView({
             </div>
           ) : (
             game.url && (
-              <a
-                href={game.url}
-                target="_blank"
-                rel="noreferrer"
-                className="self-start text-emerald-400 hover:underline"
-              >
-                {t(`viewer.open.${gameSource(game.id)}`)} ↗
-              </a>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <a
+                  href={game.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="self-start text-emerald-400 hover:underline"
+                >
+                  {t(`viewer.open.${gameSource(game.id)}`)} ↗
+                </a>
+                {isImportedGameId(game.id) && (
+                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                    {t('viewer.importedBadge')}
+                  </span>
+                )}
+              </div>
             )
           )}
         </div>
@@ -334,7 +363,7 @@ function ReplayView({
             />
           </>
         ) : (
-          <AnalyzePrompt game={game} />
+          <AnalyzePrompt game={game} autoAnalyze={autoAnalyze} />
         )}
         <MoveHistory
           moves={moveHistoryItems}
@@ -622,25 +651,27 @@ function KeyMoments({
   )
 }
 
-function AnalyzePrompt({ game }: { game: Game }) {
+function AnalyzePrompt({ game, autoAnalyze }: { game: Game; autoAnalyze: boolean }) {
   const runner = useAnalysisRunner()
   const [filter, setFilter] = useState<GameFilter | null>(null)
   const [now] = useState(() => Date.now())
   const isSparring = isSparringGameId(game.id)
+  const isImported = isImportedGameId(game.id)
 
   useEffect(() => {
     void getGameFilter().then(setFilter)
-    if (isSparring) {
-      analysisRunner.start(game.username, game.id)
+    if (isSparring || autoAnalyze) {
+      analysisRunner.start(game.username, game.id, { force: autoAnalyze })
     }
-  }, [game.id, game.username, isSparring])
+  }, [game.id, game.username, isSparring, autoAnalyze])
 
   const current = runner.status === 'running' ? runner.current : null
   const isRunning = current?.gameId === game.id
-  // Analysis only covers games matching the shared filter (sparring matches are always eligible).
-  const tempoOk = isSparring || (filter?.timeClasses.includes(game.timeClass) ?? false)
+  // Analysis only covers games matching the shared filter (sparring and extension-imported games can bypass).
+  const bypassFilter = isSparring || isImported || autoAnalyze
+  const tempoOk = bypassFilter || (filter?.timeClasses.includes(game.timeClass) ?? false)
   const rangeOk =
-    isSparring || (filter ? filterByDateRange([game], filter.dateRange, now).length > 0 : false)
+    bypassFilter || (filter ? filterByDateRange([game], filter.dateRange, now).length > 0 : false)
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">
@@ -658,7 +689,9 @@ function AnalyzePrompt({ game }: { game: Game }) {
             (tempoOk && rangeOk ? (
               <button
                 type="button"
-                onClick={() => analysisRunner.start(game.username, game.id)}
+                onClick={() =>
+                  analysisRunner.start(game.username, game.id, { force: bypassFilter })
+                }
                 className="min-h-10 self-start rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
               >
                 {t('viewer.analysis.analyze')}

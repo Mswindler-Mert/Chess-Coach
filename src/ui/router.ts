@@ -14,7 +14,18 @@ export type Route =
       fen?: string
       color?: Color
     }
-  | { name: 'game'; username: string; id: string; ply?: number }
+  | { name: 'game'; username: string; id: string; ply?: number; analyze?: boolean }
+  | {
+      name: 'import'
+      gameId?: string
+      url?: string
+      username?: string
+      pgn?: string
+      tcn?: string
+      headers?: string
+      timestamps?: string
+      analyze?: boolean
+    }
   /** `focus` preselects a puzzle filter, e.g. a phase ("endgame") from the dashboard. */
   | { name: 'puzzles'; username: string; focus?: string }
   | { name: 'dashboard'; username: string }
@@ -33,12 +44,40 @@ export function parseRoute(hash: string): Route {
     .split('/')
     .filter(Boolean)
     .map((p) => decodeURIComponent(p))
+  if (parts[0] === 'import') {
+    const params = new URLSearchParams(queryStr)
+    const gameId = params.get('gameId')?.trim() || undefined
+    const url = params.get('url')?.trim() || undefined
+    const username = params.get('username')?.trim() || undefined
+    const pgn = params.get('pgn')?.trim() || undefined
+    const tcn = params.get('tcn')?.trim() || undefined
+    const headers = params.get('headers')?.trim() || undefined
+    const timestamps = params.get('timestamps')?.trim() || undefined
+    const analyze = params.get('analyze') !== '0'
+    return {
+      name: 'import',
+      ...(gameId ? { gameId } : {}),
+      ...(url ? { url } : {}),
+      ...(username ? { username } : {}),
+      ...(pgn ? { pgn } : {}),
+      ...(tcn ? { tcn } : {}),
+      ...(headers ? { headers } : {}),
+      ...(timestamps ? { timestamps } : {}),
+      analyze,
+    }
+  }
   if (parts[0] === 'u' && parts[1]) {
     if (parts[2] === 'game' && parts[3]) {
       const ply = Number(parts[4])
-      return Number.isInteger(ply) && ply > 0
-        ? { name: 'game', username: parts[1], id: parts[3], ply }
-        : { name: 'game', username: parts[1], id: parts[3] }
+      const params = new URLSearchParams(queryStr)
+      const analyze = params.get('analyze') === '1'
+      return {
+        name: 'game',
+        username: parts[1],
+        id: parts[3],
+        ...(Number.isInteger(ply) && ply > 0 ? { ply } : {}),
+        ...(analyze ? { analyze: true } : {}),
+      }
     }
     if (parts[2] === 'puzzles') {
       return parts[3]
@@ -104,10 +143,25 @@ export function routeHref(route: Route): string {
       const q = params.toString()
       return q ? `${base}?${q}` : base
     }
-    case 'game':
-      return `#/u/${encodeURIComponent(route.username)}/game/${encodeURIComponent(route.id)}${
+    case 'game': {
+      const base = `#/u/${encodeURIComponent(route.username)}/game/${encodeURIComponent(route.id)}${
         route.ply ? `/${route.ply}` : ''
       }`
+      return route.analyze ? `${base}?analyze=1` : base
+    }
+    case 'import': {
+      const params = new URLSearchParams()
+      if (route.gameId) params.set('gameId', route.gameId)
+      if (route.url) params.set('url', route.url)
+      if (route.username) params.set('username', route.username)
+      if (route.pgn) params.set('pgn', route.pgn)
+      if (route.tcn) params.set('tcn', route.tcn)
+      if (route.headers) params.set('headers', route.headers)
+      if (route.timestamps) params.set('timestamps', route.timestamps)
+      if (route.analyze === false) params.set('analyze', '0')
+      const q = params.toString()
+      return q ? `#/import?${q}` : '#/import'
+    }
     case 'puzzles':
       return `#/u/${encodeURIComponent(route.username)}/puzzles${
         route.focus ? `/${encodeURIComponent(route.focus)}` : ''
