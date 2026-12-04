@@ -1,4 +1,4 @@
-import type { ArchivesResponse, MonthResponse, RawGame } from './types'
+import type { ArchivesResponse, MonthResponse, RawGame, RawPlayerStats } from './types'
 
 const API_BASE = 'https://api.chess.com/pub'
 
@@ -69,4 +69,36 @@ export async function fetchArchives(username: string, deps: HttpDeps): Promise<s
 export async function fetchMonth(archiveUrl: string, deps: HttpDeps): Promise<RawGame[]> {
   const data = await fetchJson<MonthResponse>(archiveUrl, deps)
   return data.games
+}
+
+export interface PlayerStatsSummary {
+  username: string
+  blitz: number | null
+  rapid: number | null
+  tacticsHighest: number | null
+  puzzleRushBest: number | null
+}
+
+export function statsUrl(username: string): string {
+  return `${API_BASE}/player/${encodeURIComponent(username.trim().toLowerCase())}/stats`
+}
+
+/** Extracts Blitz/Rapid rating, Tactics high score, and Puzzle Rush record from Chess.com `/stats`. */
+export function parsePlayerStats(username: string, raw: RawPlayerStats): PlayerStatsSummary {
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return {
+    username: username.trim(),
+    blitz: num(raw.chess_blitz?.last?.rating),
+    rapid: num(raw.chess_rapid?.last?.rating),
+    tacticsHighest: num(raw.tactics?.highest?.rating),
+    puzzleRushBest: num(raw.puzzle_rush?.best?.score),
+  }
+}
+
+export async function fetchPlayerStats(
+  username: string,
+  deps: HttpDeps = defaultHttpDeps,
+): Promise<PlayerStatsSummary> {
+  const raw = await fetchJson<RawPlayerStats>(statsUrl(username), deps)
+  return parsePlayerStats(username, raw)
 }

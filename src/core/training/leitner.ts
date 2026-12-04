@@ -86,3 +86,42 @@ export function planPuzzles<T extends Schedulable>(
     waiting,
   }
 }
+
+export interface LeitnerSummary {
+  total: number
+  /** Due now + never attempted yet. */
+  dueOrFresh: number
+  /** Waiting in Box 1 (next review in 1 day). */
+  day1: number
+  /** Waiting in Box 2 (next review in 3 days). */
+  day3: number
+  /** Waiting in Boxes 3–5 (next review in 7–30 days). */
+  day7Plus: number
+}
+
+/** Counts how many puzzles sit in the 1-day, 3-day, and 7-day+ spaced-repetition buckets. */
+export function summarizeLeitner<T extends Schedulable>(
+  puzzles: readonly T[],
+  progress: ReadonlyMap<string, PuzzleProgress>,
+  now: number,
+): LeitnerSummary {
+  let dueOrFresh = 0
+  let day1 = 0
+  let day3 = 0
+  let day7Plus = 0
+
+  for (const puzzle of puzzles) {
+    const p = progress.get(puzzle.id)
+    if (!p || p.dueAt <= now) {
+      dueOrFresh++
+    } else if (p.box <= 1) {
+      day1++
+    } else if (p.box === 2) {
+      day3++
+    } else {
+      day7Plus++
+    }
+  }
+
+  return { total: puzzles.length, dueOrFresh, day1, day3, day7Plus }
+}

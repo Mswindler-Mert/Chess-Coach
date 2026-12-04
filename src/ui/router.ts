@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
+import type { Color } from '../core/games/model'
 
 // Hash routes work on GitHub Pages without any server-side fallback.
 export type Route =
   | { name: 'home' }
   | { name: 'overview'; username: string }
   | { name: 'games'; username: string }
-  | { name: 'rivals'; username: string; rival?: string }
+  | {
+      name: 'rivals'
+      username: string
+      rival?: string
+      tab?: 'scout' | 'nemesis' | 'clone'
+      fen?: string
+      color?: Color
+    }
   | { name: 'game'; username: string; id: string; ply?: number }
   /** `focus` preselects a puzzle filter, e.g. a phase ("endgame") from the dashboard. */
   | { name: 'puzzles'; username: string; focus?: string }
@@ -17,8 +25,11 @@ export type Route =
   | { name: 'endgames'; username: string; lesson?: string }
 
 export function parseRoute(hash: string): Route {
-  const parts = hash
-    .replace(/^#\/?/, '')
+  const clean = hash.replace(/^#\/?/, '')
+  const qIndex = clean.indexOf('?')
+  const pathStr = qIndex >= 0 ? clean.slice(0, qIndex) : clean
+  const queryStr = qIndex >= 0 ? clean.slice(qIndex + 1) : ''
+  const parts = pathStr
     .split('/')
     .filter(Boolean)
     .map((p) => decodeURIComponent(p))
@@ -36,9 +47,24 @@ export function parseRoute(hash: string): Route {
     }
     if (parts[2] === 'games') return { name: 'games', username: parts[1] }
     if (parts[2] === 'rivals') {
-      return parts[3]
-        ? { name: 'rivals', username: parts[1], rival: parts[3] }
-        : { name: 'rivals', username: parts[1] }
+      const params = new URLSearchParams(queryStr)
+      const tabParam = params.get('tab')
+      const tab =
+        tabParam === 'scout' || tabParam === 'nemesis' || tabParam === 'clone'
+          ? tabParam
+          : undefined
+      const fen = params.get('fen') || undefined
+      const colorParam = params.get('color')
+      const color: Color | undefined =
+        colorParam === 'white' || colorParam === 'black' ? colorParam : undefined
+      return {
+        name: 'rivals',
+        username: parts[1],
+        ...(parts[3] ? { rival: parts[3] } : {}),
+        ...(tab ? { tab } : {}),
+        ...(fen ? { fen } : {}),
+        ...(color ? { color } : {}),
+      }
     }
     if (parts[2] === 'dashboard') return { name: 'dashboard', username: parts[1] }
     if (parts[2] === 'openings') {
@@ -67,10 +93,17 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}`
     case 'games':
       return `#/u/${encodeURIComponent(route.username)}/games`
-    case 'rivals':
-      return `#/u/${encodeURIComponent(route.username)}/rivals${
+    case 'rivals': {
+      const base = `#/u/${encodeURIComponent(route.username)}/rivals${
         route.rival ? `/${encodeURIComponent(route.rival)}` : ''
       }`
+      const params = new URLSearchParams()
+      if (route.tab) params.set('tab', route.tab)
+      if (route.fen) params.set('fen', route.fen)
+      if (route.color) params.set('color', route.color)
+      const q = params.toString()
+      return q ? `${base}?${q}` : base
+    }
     case 'game':
       return `#/u/${encodeURIComponent(route.username)}/game/${encodeURIComponent(route.id)}${
         route.ply ? `/${route.ply}` : ''

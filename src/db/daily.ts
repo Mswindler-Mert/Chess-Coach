@@ -5,9 +5,14 @@ import { applyGameFilter, type GameFilter } from '../core/games/filter'
 import { buildReplay } from '../core/games/replay'
 import {
   addActivity,
+  addCategoryActivity,
   buildDailyPlan,
   streakOf,
+  todayCategoryProgress,
   type ActivityLog,
+  type DailyBreakdownLog,
+  type DailyCategory,
+  type DailyProgressSummary,
   type PlanItem,
   type Streak,
 } from '../core/training/daily'
@@ -20,10 +25,18 @@ import { listPuzzleProgress } from './puzzles'
 import { db } from './schema'
 
 const LOG_KEY = 'activityLog'
+const BREAKDOWN_KEY = 'dailyBreakdown'
 
 export async function getActivityLog(): Promise<ActivityLog> {
   const record = await db.settings.get(LOG_KEY)
   return record?.value && typeof record.value === 'object' ? (record.value as ActivityLog) : {}
+}
+
+export async function getDailyBreakdown(): Promise<DailyBreakdownLog> {
+  const record = await db.settings.get(BREAKDOWN_KEY)
+  return record?.value && typeof record.value === 'object'
+    ? (record.value as DailyBreakdownLog)
+    : {}
 }
 
 /** Counts one finished exercise (puzzle, hanging-piece drill, endgame attempt) for today. */
@@ -34,9 +47,23 @@ export async function recordActivity(): Promise<void> {
   })
 }
 
+/** Counts one finished exercise toward both the daily total and its category goal (puzzles / openings / sparring). */
+export async function recordCategoryActivity(category: DailyCategory): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const now = new Date()
+    const [log, breakdown] = await Promise.all([getActivityLog(), getDailyBreakdown()])
+    await db.settings.put({ key: LOG_KEY, value: addActivity(log, now) })
+    await db.settings.put({
+      key: BREAKDOWN_KEY,
+      value: addCategoryActivity(breakdown, now, category),
+    })
+  })
+}
+
 export interface DailyData {
   plan: PlanItem[]
   streak: Streak
+  breakdown: DailyProgressSummary
 }
 
 /**
@@ -49,12 +76,13 @@ export async function loadDailyPlan(
   /** The filter on screen, when the caller has it; otherwise the saved one. */
   shownFilter?: GameFilter,
 ): Promise<DailyData> {
-  const [all, filter, progress, endgames, log] = await Promise.all([
+  const [all, filter, progress, endgames, log, breakdown] = await Promise.all([
     listGames(username),
     shownFilter ?? getGameFilter(),
     listPuzzleProgress(username),
     getEndgameProgress(),
     getActivityLog(),
+    getDailyBreakdown(),
   ])
   const games = applyGameFilter(all, filter, now)
   const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
@@ -88,5 +116,6 @@ export async function loadDailyPlan(
       lastGame,
     }),
     streak: streakOf(log, new Date(now)),
+    breakdown: todayCategoryProgress(breakdown, new Date(now)),
   }
 }

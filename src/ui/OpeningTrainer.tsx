@@ -16,7 +16,7 @@ import {
   type WhatIfScenario,
   type WhatIfStep,
 } from '../core/openings/guides'
-import { recordActivity } from '../db/daily'
+import { recordCategoryActivity } from '../db/daily'
 import { getOpeningProgress, markOpeningLineDone, type OpeningProgress } from '../db/openings'
 import { getLanguage, t } from '../i18n'
 import { ProgressBar } from './analysis'
@@ -76,7 +76,7 @@ export function OpeningTrainer({
   async function onLineComplete(key: string) {
     const updated = await markOpeningLineDone(key)
     setProgress(updated)
-    await recordActivity()
+    await recordCategoryActivity('openings')
   }
 
   if (selected) {

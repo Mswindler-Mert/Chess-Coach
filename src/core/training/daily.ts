@@ -95,3 +95,66 @@ export function buildDailyPlan(input: PlanInput): PlanItem[] {
   if (input.lastGame) items.push({ kind: 'review', ...input.lastGame })
   return items
 }
+
+export type DailyCategory = 'puzzles' | 'openings' | 'sparring'
+
+export type DailyCounts = Record<DailyCategory, number>
+export type DailyBreakdownLog = Record<string, DailyCounts>
+
+export const DAILY_CATEGORY_GOALS: DailyCounts = {
+  puzzles: 5,
+  openings: 1,
+  sparring: 1,
+}
+
+const emptyCounts = (): DailyCounts => ({ puzzles: 0, openings: 0, sparring: 0 })
+
+/** Records one completed exercise in a specific daily category, pruning old days. */
+export function addCategoryActivity(
+  log: DailyBreakdownLog,
+  today: Date,
+  category: DailyCategory,
+  count = 1,
+): DailyBreakdownLog {
+  const cutoff = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - LOG_DAYS))
+  const next: DailyBreakdownLog = {}
+  for (const [day, entry] of Object.entries(log)) {
+    if (day >= cutoff && entry) next[day] = { ...entry }
+  }
+  const key = dayKey(today)
+  const cur = next[key] ?? emptyCounts()
+  cur[category] = (cur[category] ?? 0) + count
+  next[key] = cur
+  return next
+}
+
+export interface DailyProgressSummary {
+  counts: DailyCounts
+  goals: DailyCounts
+  /** Overall share across puzzles + openings + sparring (0–1, each category capped at its goal). */
+  share: number
+  allDone: boolean
+}
+
+export function todayCategoryProgress(
+  log: DailyBreakdownLog,
+  today: Date,
+  goals: DailyCounts = DAILY_CATEGORY_GOALS,
+): DailyProgressSummary {
+  const counts = log[dayKey(today)] ?? emptyCounts()
+  const totalGoal = goals.puzzles + goals.openings + goals.sparring
+  const cappedDone =
+    Math.min(counts.puzzles, goals.puzzles) +
+    Math.min(counts.openings, goals.openings) +
+    Math.min(counts.sparring, goals.sparring)
+  const share = totalGoal > 0 ? Math.min(1, cappedDone / totalGoal) : 0
+  return {
+    counts,
+    goals,
+    share,
+    allDone:
+      counts.puzzles >= goals.puzzles &&
+      counts.openings >= goals.openings &&
+      counts.sparring >= goals.sparring,
+  }
+}

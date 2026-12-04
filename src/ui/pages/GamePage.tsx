@@ -11,6 +11,7 @@ import { keyMoments } from '../../core/analysis/review'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
 import { buildReplay, clocksAt, fenAt, formatClock, type Replay } from '../../core/games/replay'
 import { gameSource } from '../../core/api/source'
+import { isSparringGameId } from '../../core/rivals/saveSparring'
 import { getAnalysis } from '../../db/analyses'
 import { filterByDateRange, type GameFilter } from '../../core/games/filter'
 import { getGame, getGameFilter } from '../../db/games'
@@ -288,14 +289,30 @@ function ReplayView({
             {formatDateTime(game.endTime)}
           </p>
           {game.opening && <p className="text-slate-300">{game.opening.name}</p>}
-          <a
-            href={game.url}
-            target="_blank"
-            rel="noreferrer"
-            className="self-start text-emerald-400 hover:underline"
-          >
-            {t(`viewer.open.${gameSource(game.id)}`)} ↗
-          </a>
+          {isSparringGameId(game.id) ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <span className="rounded-md bg-fuchsia-500/20 px-2 py-0.5 text-xs font-semibold text-fuchsia-200">
+                {t('viewer.sparringBadge')}
+              </span>
+              <a
+                href={routeHref({ name: 'rivals', username: game.username })}
+                className="text-xs font-medium text-fuchsia-300 hover:underline"
+              >
+                {t('viewer.backToRivals')} →
+              </a>
+            </div>
+          ) : (
+            game.url && (
+              <a
+                href={game.url}
+                target="_blank"
+                rel="noreferrer"
+                className="self-start text-emerald-400 hover:underline"
+              >
+                {t(`viewer.open.${gameSource(game.id)}`)} ↗
+              </a>
+            )
+          )}
         </div>
         {analysis && review ? (
           <>
@@ -307,7 +324,14 @@ function ReplayView({
               motifs={review.motifs}
               accuracy={review.accuracy}
             />
-            <KeyMoments game={game} analysis={analysis} motifs={review.motifs} go={go} ply={ply} />
+            <KeyMoments
+              game={game}
+              replay={replay}
+              analysis={analysis}
+              motifs={review.motifs}
+              go={go}
+              ply={ply}
+            />
           </>
         ) : (
           <AnalyzePrompt game={game} />
@@ -465,9 +489,21 @@ function MoveInsight({
             ✓ {formatBestReason(coaching.best.move, coaching.best.reason)}
           </p>
           {move?.color === game.userColor && (
-            <p className="border-t border-slate-800/80 pt-1.5 text-xs text-amber-200/90">
-              💡 {formatCoachTip(coaching)}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+              <p className="text-xs text-amber-200/90">💡 {formatCoachTip(coaching)}</p>
+              <a
+                href={routeHref({
+                  name: 'rivals',
+                  username: game.username,
+                  tab: 'nemesis',
+                  fen: fenAt(replay, ply - 1),
+                  color: game.userColor,
+                })}
+                className="shrink-0 rounded-lg border border-fuchsia-500/50 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-semibold text-fuchsia-200 hover:bg-fuchsia-500/25"
+              >
+                {t('viewer.review.sparFromHere')}
+              </a>
+            </div>
           )}
         </div>
       ) : (
@@ -512,15 +548,17 @@ function MoveInsight({
   )
 }
 
-/** The user's biggest mistakes of the game, each a button that jumps to the move. */
+/** The user's biggest mistakes of the game, each a button that jumps to the move plus a 1-click sparring shortcut. */
 function KeyMoments({
   game,
+  replay,
   analysis,
   motifs,
   ply,
   go,
 }: {
   game: Game
+  replay: Replay
   analysis: AnalysisRecord
   motifs: Motif[][]
   ply: number
@@ -533,20 +571,25 @@ function KeyMoments({
       {moments.length === 0 ? (
         <p className="text-slate-400">{t('viewer.review.noKeyMoments')}</p>
       ) : (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-2">
           {moments.map((m) => {
             const motif = motifs[m.ply - 1]?.[0]
             return (
-              <li key={m.ply}>
+              <li
+                key={m.ply}
+                className={`flex flex-col gap-1.5 rounded-xl border p-2 ${
+                  ply === m.ply
+                    ? 'border-slate-600 bg-slate-800/80'
+                    : 'border-slate-800/80 bg-slate-950/40'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => go(m.ply)}
                   aria-pressed={ply === m.ply}
-                  className={`flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-800 ${
-                    ply === m.ply ? 'bg-slate-800' : ''
-                  }`}
+                  className="flex w-full flex-wrap items-baseline gap-x-2 text-left hover:text-white"
                 >
-                  <span className="font-mono">
+                  <span className="font-mono font-semibold">
                     {Math.ceil(m.ply / 2)}
                     {m.color === 'white' ? '.' : '…'} {m.san}
                     <span className={MOVE_CLASS_TEXT[m.moveClass]}>
@@ -558,6 +601,18 @@ function KeyMoments({
                   </span>
                   {motif && <span className="text-xs text-amber-200">{t(`motif.${motif}`)}</span>}
                 </button>
+                <a
+                  href={routeHref({
+                    name: 'rivals',
+                    username: game.username,
+                    tab: 'nemesis',
+                    fen: fenAt(replay, m.ply - 1),
+                    color: m.color,
+                  })}
+                  className="self-start rounded-lg border border-fuchsia-500/45 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-semibold text-fuchsia-200 transition-colors hover:border-fuchsia-400 hover:bg-fuchsia-500/25"
+                >
+                  {t('viewer.review.sparFromHere')}
+                </a>
               </li>
             )
           })}
@@ -571,15 +626,21 @@ function AnalyzePrompt({ game }: { game: Game }) {
   const runner = useAnalysisRunner()
   const [filter, setFilter] = useState<GameFilter | null>(null)
   const [now] = useState(() => Date.now())
+  const isSparring = isSparringGameId(game.id)
+
   useEffect(() => {
     void getGameFilter().then(setFilter)
-  }, [])
+    if (isSparring) {
+      analysisRunner.start(game.username, game.id)
+    }
+  }, [game.id, game.username, isSparring])
 
   const current = runner.status === 'running' ? runner.current : null
   const isRunning = current?.gameId === game.id
-  // Analysis only covers games matching the shared filter, so explain which part excludes this one.
-  const tempoOk = filter?.timeClasses.includes(game.timeClass) ?? false
-  const rangeOk = filter ? filterByDateRange([game], filter.dateRange, now).length > 0 : false
+  // Analysis only covers games matching the shared filter (sparring matches are always eligible).
+  const tempoOk = isSparring || (filter?.timeClasses.includes(game.timeClass) ?? false)
+  const rangeOk =
+    isSparring || (filter ? filterByDateRange([game], filter.dateRange, now).length > 0 : false)
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm">

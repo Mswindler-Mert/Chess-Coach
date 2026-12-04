@@ -107,6 +107,11 @@ export function getGame(id: string): Promise<Game | undefined> {
   return db.games.get(id)
 }
 
+/** Saves a finished Sparring Arena match into IndexedDB so it can be reviewed and analysed. */
+export async function saveSparringGame(game: Game): Promise<void> {
+  await db.games.put(game)
+}
+
 export async function lastSyncedAt(username: string): Promise<number | null> {
   const records = await db.archives.where('username').equals(username).toArray()
   return records.length ? Math.max(...records.map((r) => r.fetchedAt)) : null

@@ -100,9 +100,12 @@ export default function App() {
             )}
             {route.name === 'rivals' && (
               <RivalsPage
-                key={`${route.username}:${route.rival ?? ''}`}
+                key={`${route.username}:${route.rival ?? ''}:${route.tab ?? ''}:${route.fen ?? ''}`}
                 username={route.username}
                 initialRival={route.rival}
+                initialTab={route.tab}
+                initialFen={route.fen}
+                initialColor={route.color}
               />
             )}
             {route.name === 'dashboard' && (

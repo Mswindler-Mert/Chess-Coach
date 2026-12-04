@@ -677,3 +677,25 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   (Klon & Zayıflık Avcısı) büyük hata/boşa koyma anında oyun durur; `SparringSlip.punishUci` ile
   rakibin cezalandırma hamlesi gösterilir ve 3 butonlu Koç Uyarı Kartı açılır (`↩ Geri Al ve Kendin
   Bul`, `💡 En İyi Hamleyi Göster` — tahtada yeşil okla önizleme, `▶ Yine de Devam Et`).
+
+### Gelişim ve Antrenman Döngüsü — v2.5 (2026-12-05)
+- **Sparring Maçlarını Kaydetme & Tam Analize Gönderme (`src/core/rivals/saveSparring.ts`, `src/db/games.ts`, `src/ui/SparringArena.tsx`, `src/ui/pages/GamePage.tsx`):**
+  Bitirilen Klon ve Zayıflık Avcısı maçları `sparring-` ön ekli kimliklerle IndexedDB (`db.games`)
+  tablosuna kaydedilir; özel başlangıç FEN'i varsa `[SetUp "1"]` / `[FEN "..."]` PGN etiketleriyle
+  ve saat seçildiyse `{[%clk ...]}` yorumlarıyla saklanır. `planAnalysisQueue` ve `loadPuzzles`
+  sparring maçlarını tarih/tempo filtresinden muaf tutar. Maç sonu karnesindeki `📊 Tam Analizde Aç`
+  düğmesi maçı `GamePage`'de açar; analiz yoksa Stockfish tam analizi otomatik başlar.
+- **Kritik Hatadan Senaryo Kurtarma (`GamePage.tsx`, `src/ui/router.ts`, `RivalsPage.tsx`, `SparringArena.tsx`):**
+  `GamePage`'deki `KeyMoments` ve `MoveInsight` kartlarındaki `⚡ Bu Pozisyondan Botu Yen` düğmesi
+  `?tab=sparring&fen=...&color=...` rota parametreleriyle `SparringArena`'yı hatanın hemen
+  öncesindeki FEN pozisyonundan başlatır.
+- **Sparring Saat / Tempo & Zaman Sıkışması Analizi (`src/core/rivals/sparring.ts`, `SparringArena.tsx`):**
+  Üst çubuğa **Süresiz / 5+0 / 3+2** saat seçici eklendi. Süre dolunca maç sonuçlanır ve
+  `< 45 sn` (`TIME_TROUBLE_SECONDS = 45`) altında yapılan hatalar maç sonu karnesinde ayrı sayılır.
+- **Günlük İlerleme, Leitner Aralıklı Tekrar & Arkadaş Reyting/Bulmaca Kıyaslama (`src/core/training/daily.ts`, `src/db/daily.ts`, `src/core/training/leitner.ts`, `src/core/api/chesscom.ts`, `OverviewPage.tsx`, `PuzzlePage.tsx`, `RivalsPage.tsx`):**
+  - `OverviewPage` günlük hedefi kategori bazlı (`puzzles`: 5, `openings`: 1, `sparring`: 1)
+    olarak **Alıştırma İlerlemesi** kartında gösterir.
+  - `PuzzlePage`, kullanıcının kendi maçlarından çıkan bulmacalarda Leitner kutu dağılımını
+    (`Tekrar zamanı` / `1g` / `3g` / `7g+`) özetler ve her bulmacaya kutu rozeti basar.
+  - `RivalsPage`, Chess.com `/stats` uç noktasından (`fetchPlayerStats`) kullanıcı ile rakibin Blitz,
+    Rapid, Bulmaca (Tactics) reytingini ve Puzzle Rush rekorunu yan yana kıyaslar.

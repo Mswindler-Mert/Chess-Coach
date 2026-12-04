@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { fetchPlayerStats, type PlayerStatsSummary } from '../../core/api/chesscom'
 import { fetchScoutGames } from '../../core/api/scoutFetch'
-import { SITE_NAMES, SOURCES, sourceOf, type Source } from '../../core/api/source'
+import { accountName, SITE_NAMES, SOURCES, sourceOf, type Source } from '../../core/api/source'
 import { normalizeUsername } from '../../core/api/username'
-import type { Game } from '../../core/games/model'
+import type { Color, Game } from '../../core/games/model'
 import {
   analyzeHeadToHead,
   listFrequentRivals,
@@ -17,7 +18,7 @@ import {
 } from '../../core/rivals/scout'
 import { loadRivalsData, type RivalsLocalData } from '../../db/rivals'
 import { formatPercent, t } from '../../i18n'
-import { routeHref } from '../router'
+import { navigate, routeHref } from '../router'
 import { SparringArena } from '../SparringArena'
 
 type Tab = 'scout' | 'nemesis' | 'clone'
@@ -27,27 +28,62 @@ const PIECE_ICONS: Record<string, string> = { q: '♛', r: '♜', b: '♝', n: '
 export function RivalsPage({
   username: rawUsername,
   initialRival,
+  initialTab,
+  initialFen,
+  initialColor,
 }: {
   username: string
   initialRival?: string
+  initialTab?: Tab
+  initialFen?: string
+  initialColor?: Color
 }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <Rivals username={username} initialRival={initialRival} />
+  return (
+    <Rivals
+      username={username}
+      initialRival={initialRival}
+      initialTab={initialTab}
+      initialFen={initialFen}
+      initialColor={initialColor}
+    />
+  )
 }
 
-function Rivals({ username, initialRival }: { username: string; initialRival?: string }) {
+function Rivals({
+  username,
+  initialRival,
+  initialTab,
+  initialFen,
+  initialColor,
+}: {
+  username: string
+  initialRival?: string
+  initialTab?: Tab
+  initialFen?: string
+  initialColor?: Color
+}) {
   const [data, setData] = useState<RivalsLocalData | null>(null)
-  const [tab, setTab] = useState<Tab>('scout')
+  const [tab, setTab] = useState<Tab>(initialTab ?? (initialFen ? 'nemesis' : 'scout'))
   const [site, setSite] = useState<Source>(sourceOf(username))
   const [input, setInput] = useState('')
   const [scout, setScout] = useState<ScoutProfile | null>(null)
   const [rivalName, setRivalName] = useState<string | null>(null)
+  const [rivalSite, setRivalSite] = useState<Source>(sourceOf(username))
+  const [myStats, setMyStats] = useState<PlayerStatsSummary | null>(null)
+  const [rivalStats, setRivalStats] = useState<PlayerStatsSummary | null>(null)
+  const [statsLoading, setStatsLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
     void loadRivalsData(username).then(setData)
+    if (sourceOf(username) === 'chesscom') {
+      void fetchPlayerStats(accountName(username))
+        .then(setMyStats)
+        .catch(() => setMyStats(null))
+    }
   }, [username])
 
   const frequent = useMemo(() => (data ? listFrequentRivals(data.games, 2) : []), [data])
@@ -56,6 +92,16 @@ function Rivals({ username, initialRival }: { username: string; initialRival?: s
     setLoading(true)
     setNotFound(false)
     setRivalName(name)
+    setRivalSite(source)
+    setRivalStats(null)
+    if (source === 'chesscom') {
+      setStatsLoading(true)
+      void fetchPlayerStats(name)
+        .then(setRivalStats)
+        .catch(() => setRivalStats(null))
+        .finally(() => setStatsLoading(false))
+    }
+
     let profile: ScoutProfile | null = null
     try {
       const games = await fetchScoutGames(source, name)
@@ -178,6 +224,10 @@ function Rivals({ username, initialRival }: { username: string; initialRival?: s
               scout={scout}
               h2h={h2h}
               plan={plan}
+              myStats={myStats}
+              rivalStats={rivalStats}
+              rivalSite={rivalSite}
+              statsLoading={statsLoading}
               onClone={() => setTab('clone')}
             />
           )}
@@ -186,18 +236,26 @@ function Rivals({ username, initialRival }: { username: string; initialRival?: s
 
       {tab === 'nemesis' && (
         <SparringArena
+          username={username}
           mode="nemesis"
           scout={null}
           diagnosis={data.userDiagnosis}
+          initialFen={initialFen}
+          initialColor={initialColor}
+          onClearScenario={() => navigate({ name: 'rivals', username, tab: 'nemesis' })}
           onGoToScout={() => setTab('scout')}
         />
       )}
 
       {tab === 'clone' && (
         <SparringArena
+          username={username}
           mode="clone"
           scout={scout}
           diagnosis={data.userDiagnosis}
+          initialFen={initialFen}
+          initialColor={initialColor}
+          onClearScenario={() => navigate({ name: 'rivals', username, tab: 'clone' })}
           onGoToScout={() => setTab('scout')}
         />
       )}
@@ -283,12 +341,20 @@ function ScoutReport({
   scout,
   h2h,
   plan,
+  myStats,
+  rivalStats,
+  rivalSite,
+  statsLoading,
   onClone,
 }: {
   username: string
   scout: ScoutProfile
   h2h: HeadToHeadReport | null
   plan: ReturnType<typeof buildBattlePlan>
+  myStats: PlayerStatsSummary | null
+  rivalStats: PlayerStatsSummary | null
+  rivalSite: Source
+  statsLoading: boolean
   onClone: () => void
 }) {
   return (
@@ -321,6 +387,16 @@ function ScoutReport({
           )}
         </div>
       </section>
+
+      {/* Chess.com Strength & Puzzle Comparison */}
+      <StatsCompareCard
+        myName={accountName(username)}
+        rivalName={scout.username}
+        myStats={myStats}
+        rivalStats={rivalStats}
+        loading={statsLoading}
+        canCompare={sourceOf(username) === 'chesscom' || rivalSite === 'chesscom'}
+      />
 
       {/* Match plan */}
       {plan.length > 0 && (
@@ -493,6 +569,96 @@ function ScoutReport({
         )}
       </div>
     </div>
+  )
+}
+
+function StatsCompareCard({
+  myName,
+  rivalName,
+  myStats,
+  rivalStats,
+  loading,
+  canCompare,
+}: {
+  myName: string
+  rivalName: string
+  myStats: PlayerStatsSummary | null
+  rivalStats: PlayerStatsSummary | null
+  loading: boolean
+  canCompare: boolean
+}) {
+  const rows: {
+    key: 'blitz' | 'rapid' | 'tactics' | 'puzzleRush'
+    mine: number | null
+    theirs: number | null
+  }[] = [
+    { key: 'blitz', mine: myStats?.blitz ?? null, theirs: rivalStats?.blitz ?? null },
+    { key: 'rapid', mine: myStats?.rapid ?? null, theirs: rivalStats?.rapid ?? null },
+    {
+      key: 'tactics',
+      mine: myStats?.tacticsHighest ?? null,
+      theirs: rivalStats?.tacticsHighest ?? null,
+    },
+    {
+      key: 'puzzleRush',
+      mine: myStats?.puzzleRushBest ?? null,
+      theirs: rivalStats?.puzzleRushBest ?? null,
+    },
+  ]
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 border-t-[3px] border-t-emerald-400 bg-slate-900/95 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-bold text-slate-100">🧩 {t('rivals.compare.title')}</h3>
+        {loading && <span className="text-xs text-slate-400">{t('rivals.compare.loading')}</span>}
+      </div>
+      {!canCompare ? (
+        <p className="text-xs text-slate-400">{t('rivals.compare.unavailable')}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-800 text-xs text-slate-400">
+                <th className="py-2 pr-3 font-semibold">{t('rivals.compare.metric')}</th>
+                <th className="px-3 py-2 font-semibold text-emerald-300">
+                  {t('rivals.compare.you', { name: myName })}
+                </th>
+                <th className="py-2 pl-3 font-semibold text-fuchsia-300">
+                  {t('rivals.compare.rival', { name: rivalName })}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70">
+              {rows.map((row) => {
+                const iLead = row.mine !== null && row.theirs !== null && row.mine > row.theirs
+                const theyLead = row.mine !== null && row.theirs !== null && row.theirs > row.mine
+                return (
+                  <tr key={row.key}>
+                    <td className="py-2 pr-3 font-medium text-slate-200">
+                      {t(`rivals.compare.${row.key}`)}
+                    </td>
+                    <td
+                      className={`px-3 py-2 font-mono tabular-nums ${
+                        iLead ? 'font-bold text-emerald-300' : 'text-slate-300'
+                      }`}
+                    >
+                      {row.mine !== null ? row.mine : '—'}
+                    </td>
+                    <td
+                      className={`py-2 pl-3 font-mono tabular-nums ${
+                        theyLead ? 'font-bold text-fuchsia-300' : 'text-slate-300'
+                      }`}
+                    >
+                      {row.theirs !== null ? row.theirs : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }
 

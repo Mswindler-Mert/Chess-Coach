@@ -33,3 +33,10 @@ export interface ArchivesResponse {
 export interface MonthResponse {
   games: RawGame[]
 }
+
+export interface RawPlayerStats {
+  chess_blitz?: { last?: { rating?: number }; best?: { rating?: number } }
+  chess_rapid?: { last?: { rating?: number }; best?: { rating?: number } }
+  tactics?: { highest?: { rating?: number }; lowest?: { rating?: number } }
+  puzzle_rush?: { best?: { score?: number; total_attempts?: number } }
+}

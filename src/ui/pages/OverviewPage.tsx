@@ -176,6 +176,76 @@ function OverviewCockpit({ username }: { username: string }) {
                 ? t('overview.goalReachedShort')
                 : t('overview.remaining', { left: leftToday })}
             </p>
+
+            {/* Daily Training Loop Progress Bar (Puzzles + Openings + Sparring) */}
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono font-bold tracking-wider text-slate-300 uppercase">
+                  {t('overview.dailyProgress.title')}
+                </span>
+                <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+                  {daily.breakdown.allDone
+                    ? `✓ ${t('overview.dailyProgress.complete')}`
+                    : formatPercent(daily.breakdown.share)}
+                </span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300"
+                  style={{ width: `${Math.max(4, Math.round(daily.breakdown.share * 100))}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-0.5 text-xs">
+                <a
+                  href={routeHref({ name: 'puzzles', username })}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 transition-colors hover:border-orange-400/60"
+                >
+                  <span className="text-slate-300">{t('overview.dailyProgress.puzzles')}</span>
+                  <span
+                    className={`font-mono font-bold tabular-nums ${
+                      daily.breakdown.counts.puzzles >= daily.breakdown.goals.puzzles
+                        ? 'text-emerald-300'
+                        : 'text-orange-300'
+                    }`}
+                  >
+                    {Math.min(daily.breakdown.counts.puzzles, daily.breakdown.goals.puzzles)}/
+                    {daily.breakdown.goals.puzzles}
+                  </span>
+                </a>
+                <a
+                  href={routeHref({ name: 'openings', username })}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 transition-colors hover:border-teal-400/60"
+                >
+                  <span className="text-slate-300">{t('overview.dailyProgress.openings')}</span>
+                  <span
+                    className={`font-mono font-bold tabular-nums ${
+                      daily.breakdown.counts.openings >= daily.breakdown.goals.openings
+                        ? 'text-emerald-300'
+                        : 'text-teal-300'
+                    }`}
+                  >
+                    {Math.min(daily.breakdown.counts.openings, daily.breakdown.goals.openings)}/
+                    {daily.breakdown.goals.openings}
+                  </span>
+                </a>
+                <a
+                  href={routeHref({ name: 'rivals', username, tab: 'nemesis' })}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 transition-colors hover:border-fuchsia-400/60"
+                >
+                  <span className="text-slate-300">{t('overview.dailyProgress.sparring')}</span>
+                  <span
+                    className={`font-mono font-bold tabular-nums ${
+                      daily.breakdown.counts.sparring >= daily.breakdown.goals.sparring
+                        ? 'text-emerald-300'
+                        : 'text-fuchsia-300'
+                    }`}
+                  >
+                    {Math.min(daily.breakdown.counts.sparring, daily.breakdown.goals.sparring)}/
+                    {daily.breakdown.goals.sparring}
+                  </span>
+                </a>
+              </div>
+            </div>
           </div>
 
           {/* Inner focus guidance box */}

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { addActivity, buildDailyPlan, dayKey, LOG_DAYS, streakOf, type ActivityLog } from './daily'
+import {
+  addActivity,
+  addCategoryActivity,
+  buildDailyPlan,
+  dayKey,
+  LOG_DAYS,
+  streakOf,
+  todayCategoryProgress,
+  type ActivityLog,
+  type DailyBreakdownLog,
+} from './daily'
 
 // Local dates at noon, so the tests do not depend on the machine's time zone.
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12)
@@ -86,5 +96,24 @@ describe('buildDailyPlan', () => {
       lastGame: null,
     })
     expect(plan).toEqual([])
+  })
+})
+
+describe('todayCategoryProgress', () => {
+  it('tracks puzzles, openings, and sparring goals independently', () => {
+    let log: DailyBreakdownLog = {}
+    log = addCategoryActivity(log, TODAY, 'puzzles', 3)
+    log = addCategoryActivity(log, TODAY, 'openings', 1)
+    const partial = todayCategoryProgress(log, TODAY)
+    expect(partial.counts).toEqual({ puzzles: 3, openings: 1, sparring: 0 })
+    expect(partial.allDone).toBe(false)
+    // 3 + 1 + 0 = 4 out of 7 goal units
+    expect(partial.share).toBeCloseTo(4 / 7, 3)
+
+    log = addCategoryActivity(log, TODAY, 'puzzles', 4)
+    log = addCategoryActivity(log, TODAY, 'sparring', 1)
+    const done = todayCategoryProgress(log, TODAY)
+    expect(done.allDone).toBe(true)
+    expect(done.share).toBe(1)
   })
 })

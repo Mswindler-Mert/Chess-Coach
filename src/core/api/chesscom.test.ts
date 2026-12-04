@@ -5,6 +5,8 @@ import {
   ChessComError,
   fetchArchives,
   fetchMonth,
+  fetchPlayerStats,
+  parsePlayerStats,
   RATE_LIMIT_BASE_DELAY_MS,
   RATE_LIMIT_RETRIES,
   type HttpDeps,
@@ -77,5 +79,37 @@ describe('fetchMonth', () => {
     const d = deps(Array.from({ length: RATE_LIMIT_RETRIES + 1 }, () => jsonResponse({}, 429)))
     await expect(fetchMonth('x/games/2026/11', d)).rejects.toMatchObject({ kind: 'rate-limited' })
     expect(d.waits).toHaveLength(RATE_LIMIT_RETRIES)
+  })
+})
+
+describe('fetchPlayerStats', () => {
+  it('extracts blitz, rapid, tactics rating, and puzzle rush best cleanly', async () => {
+    const d = deps([
+      jsonResponse({
+        chess_blitz: { last: { rating: 615 } },
+        chess_rapid: { last: { rating: 740 } },
+        tactics: { highest: { rating: 1420 } },
+        puzzle_rush: { best: { score: 22 } },
+      }),
+    ])
+    const stats = await fetchPlayerStats('Ahmet', d)
+    expect(stats).toEqual({
+      username: 'Ahmet',
+      blitz: 615,
+      rapid: 740,
+      tacticsHighest: 1420,
+      puzzleRushBest: 22,
+    })
+    expect(d.urls[0]).toBe('https://api.chess.com/pub/player/ahmet/stats')
+  })
+
+  it('handles missing stats fields as null', () => {
+    expect(parsePlayerStats('newbie', {})).toEqual({
+      username: 'newbie',
+      blitz: null,
+      rapid: null,
+      tacticsHighest: null,
+      puzzleRushBest: null,
+    })
   })
 })

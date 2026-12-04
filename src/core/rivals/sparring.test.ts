@@ -127,6 +127,7 @@ describe('inspectUserSparringMove', () => {
       evalBefore: { score: { type: 'cp', value: 30 }, bestMove: 'e4d5', pv: ['e4d5'], depth: 10 },
       evalAfter: { score: { type: 'cp', value: 320 }, bestMove: 'd5c4', pv: ['d5c4'], depth: 10 },
       diagnosis: null,
+      remainingSeconds: 32,
     })
 
     expect(slip).not.toBeNull()
@@ -134,5 +135,6 @@ describe('inspectUserSparringMove', () => {
     expect(slip?.threat?.targetPiece).toBe('b')
     expect(slip?.bestUci).toBe('e4d5')
     expect(slip?.punishUci).toBe('d5c4')
+    expect(slip?.inTimeTrouble).toBe(true)
   })
 })

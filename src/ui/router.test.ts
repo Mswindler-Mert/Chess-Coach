@@ -8,6 +8,13 @@ describe('router', () => {
     { name: 'games', username: 'mswindler07' },
     { name: 'rivals', username: 'mswindler07' },
     { name: 'rivals', username: 'mswindler07', rival: 'ahmet' },
+    {
+      name: 'rivals',
+      username: 'mswindler07',
+      tab: 'nemesis',
+      fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3',
+      color: 'white',
+    },
     { name: 'game', username: 'mswindler07', id: 'abc' },
     { name: 'game', username: 'mswindler07', id: 'abc', ply: 17 },
     { name: 'puzzles', username: 'mswindler07' },

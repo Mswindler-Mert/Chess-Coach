@@ -3,7 +3,7 @@ import { cheapestCapturer, hangingPieces, type ThreatCapture } from '../analysis
 import { forkTargets, lineTactics } from '../analysis/tactics'
 import type { PositionEval, Score } from '../analysis/types'
 import { winPercent } from '../analysis/winPercent'
-import type { Color } from '../games/model'
+import type { Color, TimeClass } from '../games/model'
 import type { HungPieceType, PlayerDiagnosis, ReplyKey } from '../stats/diagnosis'
 import { bookFenKey, type ScoutProfile } from './scout'
 
@@ -22,6 +22,19 @@ export interface BotMoveDecision {
 
 export type SlipKind = 'hung-piece' | 'walked-into-fork' | 'walked-into-mate' | 'big-loss'
 
+export type SparringTempo = 'unlimited' | '5+0' | '3+2'
+
+export const TIME_TROUBLE_SECONDS = 45
+
+export const TEMPO_CONFIGS: Record<
+  SparringTempo,
+  { initialMs: number; incrementMs: number; timeClass: TimeClass; timeControl: string }
+> = {
+  unlimited: { initialMs: 0, incrementMs: 0, timeClass: 'rapid', timeControl: '-' },
+  '5+0': { initialMs: 300_000, incrementMs: 0, timeClass: 'blitz', timeControl: '300' },
+  '3+2': { initialMs: 180_000, incrementMs: 2_000, timeClass: 'blitz', timeControl: '180+2' },
+}
+
 export interface SparringSlip {
   ply: number
   moveNumber: number
@@ -34,6 +47,8 @@ export interface SparringSlip {
   loss: number
   threat?: ThreatCapture
   matchesHabit: boolean
+  remainingSeconds?: number
+  inTimeTrouble?: boolean
 }
 
 function scoreToCp(score: Score): number {
@@ -316,6 +331,7 @@ export function inspectUserSparringMove(params: {
   evalBefore: PositionEval | null
   evalAfter: PositionEval | null
   diagnosis: PlayerDiagnosis | null
+  remainingSeconds?: number | null
 }): SparringSlip | null {
   const {
     ply,
@@ -327,6 +343,7 @@ export function inspectUserSparringMove(params: {
     evalBefore,
     evalAfter,
     diagnosis,
+    remainingSeconds,
   } = params
 
   if (evalBefore?.bestMove === playedUci) return null
@@ -335,8 +352,11 @@ export function inspectUserSparringMove(params: {
   const winBefore = evalBefore ? winPercent(evalBefore.score) : 50
   const winAfter = evalAfter ? 100 - winPercent(evalAfter.score) : winBefore
   const loss = Math.max(0, winBefore - winAfter)
-
   const punishUci = evalAfter?.bestMove ?? null
+  const inTimeTrouble =
+    typeof remainingSeconds === 'number' && remainingSeconds < TIME_TROUBLE_SECONDS
+  const clockFields =
+    typeof remainingSeconds === 'number' ? { remainingSeconds, inTimeTrouble } : {}
 
   // Check if opponent now has forced mate
   if (evalAfter?.score.type === 'mate' && evalAfter.score.value > 0 && evalAfter.score.value <= 3) {
@@ -350,6 +370,7 @@ export function inspectUserSparringMove(params: {
       kind: 'walked-into-mate',
       loss: Math.max(loss, 35),
       matchesHabit: true,
+      ...clockFields,
     }
   }
 
@@ -377,6 +398,7 @@ export function inspectUserSparringMove(params: {
       loss,
       threat,
       matchesHabit: matchesPiece,
+      ...clockFields,
     }
   }
 
@@ -394,6 +416,7 @@ export function inspectUserSparringMove(params: {
         kind: 'walked-into-fork',
         loss,
         matchesHabit: true,
+        ...clockFields,
       }
     }
   }
@@ -409,6 +432,7 @@ export function inspectUserSparringMove(params: {
       kind: 'big-loss',
       loss,
       matchesHabit: false,
+      ...clockFields,
     }
   }
 

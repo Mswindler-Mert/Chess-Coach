@@ -53,4 +53,15 @@ describe('planAnalysisQueue', () => {
     const recent = planAnalysisQueue(games, new Set(), { ...ALL, dateRange: '90d' }, NOW, old?.id)
     expect(recent.some((g) => g.id === old?.id)).toBe(false)
   })
+
+  it('always queues saved sparring games regardless of filter', () => {
+    const sparringGame: Game = {
+      ...games[0]!,
+      id: 'sparring-test-1',
+      timeClass: 'daily',
+      endTime: 1,
+    }
+    const queue = planAnalysisQueue([...games, sparringGame], new Set(), ALL, NOW, sparringGame.id)
+    expect(queue[0]?.id).toBe('sparring-test-1')
+  })
 })

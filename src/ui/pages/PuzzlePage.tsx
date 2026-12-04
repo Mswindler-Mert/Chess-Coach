@@ -7,6 +7,7 @@ import {
   intervalDays,
   planPuzzles,
   recordAttempt,
+  summarizeLeitner,
   type PuzzleProgress,
 } from '../../core/training/leitner'
 import {
@@ -25,7 +26,7 @@ import {
   savePuzzleProgress,
   type PuzzleSet,
 } from '../../db/puzzles'
-import { recordActivity } from '../../db/daily'
+import { recordCategoryActivity } from '../../db/daily'
 import { judgeAttempt } from '../../engine/judge'
 import { t } from '../../i18n'
 import { explainMistake, type MistakeCoaching } from '../../core/analysis/coachExplain'
@@ -106,9 +107,17 @@ function PuzzleTrainer({
     )
   }, [username, now])
 
+  const filteredPuzzles = useMemo(
+    () => (set ? filterPuzzles(set.puzzles, filter) : []),
+    [set, filter],
+  )
   const plan = useMemo(
-    () => (set && progress ? planPuzzles(filterPuzzles(set.puzzles, filter), progress, now) : null),
-    [set, progress, filter, now],
+    () => (set && progress ? planPuzzles(filteredPuzzles, progress, now) : null),
+    [set, progress, filteredPuzzles, now],
+  )
+  const srSummary = useMemo(
+    () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
+    [set, progress, filteredPuzzles, now],
   )
   // Keep showing the puzzle just answered until the user asks for the next one.
   const current =
@@ -116,7 +125,7 @@ function PuzzleTrainer({
 
   function onAnswered(puzzle: Puzzle, correct: boolean) {
     playSound(correct ? 'correct' : 'wrong')
-    void recordActivity()
+    void recordCategoryActivity('puzzles')
     setCurrentId(puzzle.id)
     setSession((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }))
     const next = recordAttempt(
@@ -156,17 +165,38 @@ function PuzzleTrainer({
     )
   }
 
-  const filtered = filterPuzzles(set.puzzles, filter).length
+  const filtered = filteredPuzzles.length
 
   return (
     <div className="flex flex-col gap-4">
       {back}
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('puzzles.title')}</h1>
-        <p className="text-sm text-slate-400">
-          {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
-          {session.total > 0 && ` · ${t('puzzles.session', session)}`}
-        </p>
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-2xl font-bold">{t('puzzles.title')}</h1>
+          <p className="text-sm text-slate-400">
+            {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
+            {session.total > 0 && ` · ${t('puzzles.session', session)}`}
+          </p>
+        </div>
+        {srSummary && srSummary.total > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
+            <span className="font-mono font-bold tracking-wider text-slate-400 uppercase">
+              📦 {t('puzzles.sr.title')}
+            </span>
+            <span className="rounded-md bg-orange-500/20 px-2 py-0.5 font-mono font-semibold text-orange-200">
+              {t('puzzles.sr.due', { count: srSummary.dueOrFresh })}
+            </span>
+            <span className="rounded-md bg-sky-500/20 px-2 py-0.5 font-mono font-semibold text-sky-200">
+              {t('puzzles.sr.box1', { count: srSummary.day1 })}
+            </span>
+            <span className="rounded-md bg-teal-500/20 px-2 py-0.5 font-mono font-semibold text-teal-200">
+              {t('puzzles.sr.box3', { count: srSummary.day3 })}
+            </span>
+            <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono font-semibold text-emerald-200">
+              {t('puzzles.sr.box7', { count: srSummary.day7Plus })}
+            </span>
+          </div>
+        )}
       </header>
 
       {filter.opponent && filter.opponent !== 'all' && (
@@ -191,7 +221,9 @@ function PuzzleTrainer({
           key={current.id}
           puzzle={current}
           username={username}
+          progressRecord={progress?.get(current.id)}
           answeredBox={currentId === current.id ? progress?.get(current.id)?.box : undefined}
+          now={now}
           onAnswered={onAnswered}
           onNext={onNext}
         />
@@ -301,14 +333,18 @@ function Filters({
 function PuzzleBoard({
   puzzle,
   username,
+  progressRecord,
   answeredBox,
+  now,
   onAnswered,
   onNext,
 }: {
   puzzle: Puzzle
   username: string
+  progressRecord?: PuzzleProgress
   /** Leitner box after the answer, once answered. */
   answeredBox: number | undefined
+  now: number
   onAnswered: (puzzle: Puzzle, correct: boolean) => void
   onNext: () => void
 }) {
@@ -628,15 +664,24 @@ function PuzzleBoard({
         <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-base font-semibold text-white">{t('puzzles.prompt')}</p>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-              <span
-                aria-hidden="true"
-                className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
-                  puzzle.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
-                }`}
-              />
-              {t('coach.turnYours', { color: t(`color.${puzzle.color}`) })}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
+                {!progressRecord
+                  ? t('puzzles.sr.badgeFresh')
+                  : progressRecord.dueAt <= now
+                    ? t('puzzles.sr.badgeDue')
+                    : t('puzzles.sr.badgeInterval', { days: intervalDays(progressRecord.box) })}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
+                    puzzle.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
+                  }`}
+                />
+                {t('coach.turnYours', { color: t(`color.${puzzle.color}`) })}
+              </span>
+            </div>
           </div>
           <p className="text-xs text-slate-400">
             {t('puzzles.context', {

@@ -1,5 +1,6 @@
 import { applyGameFilter } from '../core/games/filter'
 import { buildReplay } from '../core/games/replay'
+import { isSparringGameId } from '../core/rivals/saveSparring'
 import type { PuzzleProgress } from '../core/training/leitner'
 import { generatePuzzles, type Puzzle } from '../core/training/puzzles'
 import { getGameFilter, listGames } from './games'
@@ -13,12 +14,14 @@ export interface PuzzleSet {
 }
 
 /**
- * Puzzles from the analysed games that match the shared filter (tempos + date range).
- * Puzzles are rebuilt from the analyses each time, so they are never out of date.
+ * Puzzles from the analysed games that match the shared filter (tempos + date range),
+ * plus any saved Sparring Arena games.
  */
 export async function loadPuzzles(username: string, now: number): Promise<PuzzleSet> {
   const [games, filter] = await Promise.all([listGames(username), getGameFilter()])
-  const eligible = applyGameFilter(games, filter, now)
+  const filtered = applyGameFilter(games, filter, now)
+  const seen = new Set(filtered.map((g) => g.id))
+  const eligible = [...filtered, ...games.filter((g) => isSparringGameId(g.id) && !seen.has(g.id))]
   const analyses = await db.analyses.bulkGet(eligible.map((g) => g.id))
   const puzzles: Puzzle[] = []
   let analyzed = 0

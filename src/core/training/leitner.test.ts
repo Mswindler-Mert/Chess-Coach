@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { intervalDays, planPuzzles, recordAttempt, type PuzzleProgress } from './leitner'
+import {
+  intervalDays,
+  planPuzzles,
+  recordAttempt,
+  summarizeLeitner,
+  type PuzzleProgress,
+} from './leitner'
 import type { Puzzle } from './puzzles'
 
 const NOW = Date.UTC(2026, 10, 21, 12)
@@ -86,5 +92,44 @@ describe('planPuzzles', () => {
   it('counts a puzzle due exactly now as due', () => {
     const plan = planPuzzles([puzzle('a', 1)], new Map([['a', progress('a', NOW)]]), NOW)
     expect(plan.due).toBe(1)
+  })
+})
+
+describe('summarizeLeitner', () => {
+  const puzzle = (id: string) => ({ id, endTime: 1, ply: 1 }) as Puzzle
+  const boxEntry = (puzzleId: string, box: number, dueAt: number): PuzzleProgress => ({
+    puzzleId,
+    username: 'u',
+    box,
+    dueAt,
+    attempts: 1,
+    correct: 1,
+    lastAttemptAt: 0,
+    lastCorrect: true,
+  })
+
+  it('groups puzzles into due/fresh, 1d, 3d, and 7d+ buckets', () => {
+    const puzzles = [
+      puzzle('fresh'),
+      puzzle('due'),
+      puzzle('b1'),
+      puzzle('b2'),
+      puzzle('b3'),
+      puzzle('b5'),
+    ]
+    const map = new Map([
+      ['due', boxEntry('due', 2, NOW - 1000)],
+      ['b1', boxEntry('b1', 1, NOW + DAY)],
+      ['b2', boxEntry('b2', 2, NOW + 3 * DAY)],
+      ['b3', boxEntry('b3', 3, NOW + 7 * DAY)],
+      ['b5', boxEntry('b5', 5, NOW + 30 * DAY)],
+    ])
+    expect(summarizeLeitner(puzzles, map, NOW)).toEqual({
+      total: 6,
+      dueOrFresh: 2,
+      day1: 1,
+      day3: 1,
+      day7Plus: 2,
+    })
   })
 })
