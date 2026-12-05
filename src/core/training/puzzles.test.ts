@@ -8,9 +8,14 @@ import {
   ALL_PUZZLES,
   attemptPosition,
   checkAnswer,
+  comparePuzzleEval,
+  EMPTY_HISTORY,
   filterPuzzles,
   generatePuzzles,
   pvToSan,
+  resolveCurrentPuzzle,
+  stepHistoryNext,
+  stepHistoryPrev,
   type Puzzle,
 } from './puzzles'
 
@@ -169,5 +174,75 @@ describe('filterPuzzles', () => {
     expect(
       filterPuzzles(withOpp, { ...ALL_PUZZLES, opponent: 'ahmetcan' }).map((p) => p.id),
     ).toEqual(['1'])
+  })
+})
+
+describe('comparePuzzleEval', () => {
+  it('returns zero diff for exact matches', () => {
+    const cmp = comparePuzzleEval(
+      { bestScore: { type: 'cp', value: 220 }, color: 'white' },
+      null,
+      true,
+    )
+    expect(cmp.bestEvalText).toBe('+2.2')
+    expect(cmp.attemptEvalText).toBe('+2.2')
+    expect(cmp.pawnsDiff).toBe(0)
+    expect(cmp.winDiff).toBe(0)
+  })
+
+  it('computes signed eval difference for alternative moves from both colors', () => {
+    // White to move: best is +2.00; after White attempt Black is -1.60 (so White is +1.60, diff -0.4).
+    const whiteCmp = comparePuzzleEval(
+      { bestScore: { type: 'cp', value: 200 }, color: 'white' },
+      { type: 'cp', value: -160 },
+      false,
+    )
+    expect(whiteCmp.bestEvalText).toBe('+2.0')
+    expect(whiteCmp.attemptEvalText).toBe('+1.6')
+    expect(whiteCmp.pawnsDiff).toBeCloseTo(-0.4, 2)
+    expect(whiteCmp.winDiff).toBeLessThan(0)
+
+    // Black to move: best is +2.00 for Black (-2.0); after Black attempt White is -1.50 (-1.5), diff -0.5.
+    const blackCmp = comparePuzzleEval(
+      { bestScore: { type: 'cp', value: 200 }, color: 'black' },
+      { type: 'cp', value: -150 },
+      false,
+    )
+    expect(blackCmp.bestEvalText).toBe('-2.0')
+    expect(blackCmp.attemptEvalText).toBe('-1.5')
+    expect(blackCmp.pawnsDiff).toBeCloseTo(-0.5, 2)
+  })
+})
+
+describe('puzzle session history navigation', () => {
+  const base = generatePuzzles(game, replay, analysis)[0] as Puzzle
+  const queue: Puzzle[] = [
+    { ...base, id: 'p1' },
+    { ...base, id: 'p2' },
+    { ...base, id: 'p3' },
+  ]
+
+  it('navigates backward and forward through solved/skipped puzzles', () => {
+    const r1 = resolveCurrentPuzzle(EMPTY_HISTORY, queue, queue)
+    expect(r1.puzzle?.id).toBe('p1')
+    expect(r1.history).toEqual({ ids: ['p1'], index: 0 })
+
+    // Advance to p2 (e.g., p1 solved or skipped)
+    const h2 = stepHistoryNext(r1.history, queue)
+    expect(h2).toEqual({ ids: ['p1', 'p2'], index: 1 })
+    expect(resolveCurrentPuzzle(h2, queue, queue).puzzle?.id).toBe('p2')
+
+    // Go back to p1
+    const back = stepHistoryPrev(h2)
+    expect(back).toEqual({ ids: ['p1', 'p2'], index: 0 })
+    expect(resolveCurrentPuzzle(back, queue, queue).puzzle?.id).toBe('p1')
+
+    // Go forward again to p2 without duplicating p2
+    const fwd = stepHistoryNext(back, queue)
+    expect(fwd).toEqual({ ids: ['p1', 'p2'], index: 1 })
+
+    // Advance to p3
+    const h3 = stepHistoryNext(fwd, queue)
+    expect(h3).toEqual({ ids: ['p1', 'p2', 'p3'], index: 2 })
   })
 })

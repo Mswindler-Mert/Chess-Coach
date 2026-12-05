@@ -179,6 +179,8 @@ export const tr = {
   'motif.missed-pin': 'Açmaz kaçtı',
   'motif.allowed-skewer': 'Şişe düşme',
   'motif.missed-skewer': 'Şiş kaçtı',
+  'motif.discovered-attack': 'Keşif saldırısı / Çifte şah',
+  'motif.overloaded-piece': 'Aşırı yüklü taş',
   'motif.missed-mate': 'Mat kaçtı',
   'motif.walked-into-mate': 'Mata düşme',
   'motif.blew-winning-position': 'Kazanılmış oyun kaçtı',
@@ -197,6 +199,10 @@ export const tr = {
     'Hamleden sonra rakip değerli bir taşına (ya da şahına) saldırıp arkasındaki taşı kazanabiliyordu.',
   'motif.desc.missed-skewer':
     'Değerli bir taşa (ya da şaha) saldırıp arkasındaki taşı kazandıran bir şiş vardı.',
+  'motif.desc.discovered-attack':
+    'Bir taşın çekilmesiyle arkasındaki taş hat açıp şaha ya da değerli bir taşa saldırdı.',
+  'motif.desc.overloaded-piece':
+    'Tek bir savunma taşı aynı anda iki kritik görevi birden üstlenip aşırı yüklendi.',
   'motif.desc.missed-mate': 'Zorlayıcı bir mat vardı ama kaçtı.',
   'motif.desc.walked-into-mate': 'Hamleden sonra rakibin zorlayıcı bir matı vardı.',
   'motif.desc.blew-winning-position': 'Kazanma şansı %80’in üstündeyken %50’nin altına düştü.',
@@ -479,6 +485,10 @@ export const tr = {
     'Şahın ya da vezirin arkasında korumasız bir taş duruyorsa o çizgiden bir an önce çık.',
   'coach.tip.missed-skewer':
     'Rakibin şahı veya veziri arkasında bir başka taşla aynı hat üzerindeyse öndekine saldırıp arkadakini kazanabilirsin.',
+  'coach.tip.discovered-attack':
+    'Aynı hat veya çaprazda rakip şaha/vezire bakan taşının önünü açtığında hem oynayan taşla hem açılan taşla çifte tehdit yaratabilirsin.',
+  'coach.tip.overloaded-piece':
+    'Bir taş aynı anda iki taşını veya mat karesini tek başına koruyorsa aşırı yüklüdür — rakip bunlardan birine saldırdığında diğeri düşer.',
   'coach.tip.missed-mate':
     'Rakip şahın kaçacak karesi azaldığında önce tüm şah çekme hamlelerini sırayla kontrol et.',
   'coach.tip.walked-into-mate':
@@ -817,6 +827,50 @@ export const tr = {
   'import.error': 'Maç içe aktarılamadı: {message}',
   'import.backHome': 'Ana sayfaya dön',
   'viewer.importedBadge': '🔗 Chess.com Eklentisinden Aktarıldı',
+
+  'puzzles.prev': 'Önceki bulmaca',
+  'puzzles.nextShort': 'Sonraki',
+  'puzzles.compare.mine': 'Benim hamlem',
+  'puzzles.compare.best': 'Motorun en iyisi',
+  'puzzles.compare.exactDiff': 'Eşit (0.0)',
+  'puzzles.compare.watchMine': 'Benim devam yolum',
+  'puzzles.compare.arrowExact': 'Yeşil ok: motorla aynı en iyi hamleyi oynadın.',
+  'puzzles.compare.arrowBoth':
+    'Mavi ok: senin hamlen · Yeşil ok: motorun en iyi önerisi. Adımlamak için ▶ bas.',
+
+  'overview.radar.kicker': '6 EKSENLİ YETENEK PROFİLİ',
+  'overview.radar.title': 'Yetenek Radarı',
+  'overview.radar.overall': 'Genel: {score}/100',
+  'overview.radar.empty':
+    'Yetenek radarını oluşturmak için en az bir analiz edilmiş oyun gerekiyor.',
+  'overview.radar.axis.opening': 'Açılış',
+  'overview.radar.axis.tactics': 'Taktik',
+  'overview.radar.axis.endgame': 'Oyun Sonu',
+  'overview.radar.axis.finishing': 'Bitiricilik',
+  'overview.radar.axis.resilience': 'Direnç',
+  'overview.radar.axis.timeManagement': 'Zaman Yönetimi',
+  'overview.delta14.kicker': 'GELİŞİM TAKİBİ',
+  'overview.delta14.title': 'Son 14 Gün vs Önceki 14 Gün',
+  'overview.delta14.games': 'Son 14 gün: {recent} maç · Önceki 14 gün: {previous} maç',
+  'overview.delta14.accuracy': 'İsabet puanı',
+  'overview.delta14.hung': 'Maç başı boşa koyulan taş',
+  'overview.delta14.winRate': 'Kazanma oranı',
+  'overview.delta14.recentLabel': 'Son 14 gün',
+  'overview.delta14.prevLabel': 'Önceki 14 gün',
+  'overview.delta14.note':
+    'Seçili tempo filtresindeki oyunlardan hesaplanır (boşa koymada eksi değer gelişimdir).',
+
+  'rivals.share.kicker': 'REKABET PAYLAŞIM KARTI',
+  'rivals.share.title': 'Kafa Kafaya Özeti Paylaş',
+  'rivals.share.downloadPng': 'PNG İndir',
+  'rivals.share.copyText': 'Özeti Kopyala',
+  'rivals.share.copied': 'Kopyalandı!',
+  'rivals.share.scoreLabel': 'Kafa Kafaya Skor',
+  'rivals.share.accuracyLabel': 'İsabet Kıyaslaması',
+  'rivals.share.mistakeLabel': 'En Sık Hata',
+  'rivals.share.noMistake': 'Belirgin hata tespit edilmedi',
+  'rivals.share.noGames': 'Henüz yerel maç kaydı yok',
+  'rivals.share.footer': 'Satranç Antrenörü · v2.6 ile oluşturuldu',
 
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const

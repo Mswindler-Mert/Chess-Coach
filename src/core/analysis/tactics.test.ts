@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { forkTargets, isForkingMove, lineTactics, moveTactics } from './tactics'
+import {
+  discoveredAttacks,
+  forkTargets,
+  isForkingMove,
+  lineTactics,
+  moveTactics,
+  overloadedPieces,
+} from './tactics'
 
 // White knight b5 can jump to c7, checking e8 and hitting the a8 rook.
 const KNIGHT_FORK = 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'
@@ -72,14 +79,89 @@ describe('lineTactics', () => {
   })
 })
 
+describe('discoveredAttacks', () => {
+  it('detects a discovered attack on an enemy queen', () => {
+    // White knight on d4 blocks d2 rook; moving Nc6 uncovers d2 rook onto d8 queen.
+    const fen = '3qk3/8/8/8/3N4/8/3R4/4K3 w - - 0 1'
+    expect(discoveredAttacks(fen, 'd4c6')).toEqual([
+      { slider: 'd2', target: 'd8', discoveredCheck: false, doubleCheck: false },
+    ])
+  })
+
+  it('detects a double check when both the moved piece and uncovered slider check the king', () => {
+    // White knight on e4 blocks e2 rook; Nf6+ checks e8 with knight and e2 rook.
+    const fen = '4k3/8/8/8/4N3/8/4R3/4K3 w - - 0 1'
+    expect(discoveredAttacks(fen, 'e4f6')).toEqual([
+      { slider: 'e2', target: 'e8', discoveredCheck: true, doubleCheck: true },
+    ])
+  })
+
+  it('does not trigger when the moving piece stays between the slider and target', () => {
+    const fen = '3qk3/8/8/8/3R4/8/3Q4/4K3 w - - 0 1'
+    expect(discoveredAttacks(fen, 'd4d5')).toEqual([])
+    expect(discoveredAttacks(fen, 'd4d3')).toEqual([])
+  })
+})
+
+describe('overloadedPieces', () => {
+  it('detects a piece that is the sole defender of two attacked pieces', () => {
+    // Black rook on c8 is the sole defender of rook on a8 (attacked by Ra1) and knight on c6 (attacked by Bb5).
+    const fen = 'r1r1k3/8/2n5/1B6/8/8/8/R3K3 w - - 0 1'
+    expect(overloadedPieces(fen, 'b')).toEqual([{ square: 'c8', piece: 'r', duties: ['a8', 'c6'] }])
+  })
+
+  it('detects a piece overloaded by defending an attacked piece and guarding back-rank mate', () => {
+    // Black queen on d7 guards e8 against Re8# and is the sole defender of bishop on d4 (attacked by Nc2).
+    const fen = '6k1/3q1ppp/8/8/3b4/8/2N5/4R1K1 w - - 0 1'
+    expect(overloadedPieces(fen, 'b')).toEqual([{ square: 'd7', piece: 'q', duties: ['d4', 'e8'] }])
+  })
+
+  it('ignores pieces that have backup defenders', () => {
+    // Adding pawn on b7 gives c6 knight a second defender, so c8 is no longer overloaded.
+    const fen = 'r1r1k3/1p6/2n5/1B6/8/8/8/R3K3 w - - 0 1'
+    expect(overloadedPieces(fen, 'b')).toEqual([])
+  })
+})
+
 describe('moveTactics', () => {
   it('describes what a move creates', () => {
-    expect(moveTactics(PIN_READY, 'd1a4')).toEqual({ fork: false, pin: true, skewer: false })
-    expect(moveTactics(SKEWER_READY, 'h1h8')).toEqual({ fork: false, pin: false, skewer: true })
-    expect(moveTactics(KNIGHT_FORK, 'b5c7')).toEqual({ fork: true, pin: false, skewer: false })
+    expect(moveTactics(PIN_READY, 'd1a4')).toEqual({
+      fork: false,
+      pin: true,
+      skewer: false,
+      discoveredAttack: false,
+      doubleCheck: false,
+    })
+    expect(moveTactics(SKEWER_READY, 'h1h8')).toEqual({
+      fork: false,
+      pin: false,
+      skewer: true,
+      discoveredAttack: false,
+      doubleCheck: false,
+    })
+    expect(moveTactics(KNIGHT_FORK, 'b5c7')).toEqual({
+      fork: true,
+      pin: false,
+      skewer: false,
+      discoveredAttack: false,
+      doubleCheck: false,
+    })
+    expect(moveTactics('4k3/8/8/8/4N3/8/4R3/4K3 w - - 0 1', 'e4f6')).toEqual({
+      fork: false,
+      pin: false,
+      skewer: false,
+      discoveredAttack: true,
+      doubleCheck: true,
+    })
   })
 
   it('returns nothing for illegal moves', () => {
-    expect(moveTactics(PIN_READY, 'd1d8')).toEqual({ fork: false, pin: false, skewer: false })
+    expect(moveTactics(PIN_READY, 'd1d8')).toEqual({
+      fork: false,
+      pin: false,
+      skewer: false,
+      discoveredAttack: false,
+      doubleCheck: false,
+    })
   })
 })

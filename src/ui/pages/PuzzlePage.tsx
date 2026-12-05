@@ -12,10 +12,15 @@ import {
 } from '../../core/training/leitner'
 import {
   ALL_PUZZLES,
+  comparePuzzleEval,
+  EMPTY_HISTORY,
   filterPuzzles,
-  type AnswerResult,
+  resolveCurrentPuzzle,
+  stepHistoryNext,
+  stepHistoryPrev,
   type Puzzle,
   type PuzzleFilter,
+  type PuzzleHistoryState,
 } from '../../core/training/puzzles'
 import { normalizeUsername } from '../../core/api/username'
 import { getAnalysisDepth } from '../../db/analyses'
@@ -27,10 +32,10 @@ import {
   type PuzzleSet,
 } from '../../db/puzzles'
 import { recordCategoryActivity } from '../../db/daily'
-import { judgeAttempt } from '../../engine/judge'
-import { t } from '../../i18n'
+import { judgeAttempt, type JudgeOutcome } from '../../engine/judge'
+import { formatNumber, t } from '../../i18n'
 import { explainMistake, type MistakeCoaching } from '../../core/analysis/coachExplain'
-import { describeMove } from '../../core/analysis/explainMove'
+import { buildLineSteps, describeMove } from '../../core/analysis/explainMove'
 import { isMotif, MOTIFS, type Motif } from '../../core/analysis/motifs'
 import { MotifChips } from '../analysis'
 import { MOVE_CLASS_TEXT } from '../analysisStyles'
@@ -53,7 +58,8 @@ const HINT_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(56, 189, 24
 const TARGET_STYLE: CSSProperties = {
   background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)',
 }
-const ARROW_GOOD = 'rgba(16, 185, 129, 0.9)'
+const ARROW_GOOD = 'rgba(16, 185, 129, 0.92)'
+const ARROW_MINE = 'rgba(56, 189, 248, 0.92)'
 const ARROW_BAD = 'rgba(244, 63, 94, 0.85)'
 
 const PHASES: (Phase | 'all')[] = ['all', 'opening', 'middlegame', 'endgame']
@@ -62,7 +68,7 @@ const COLORS: (Color | 'all')[] = ['all', 'white', 'black']
 type Answer =
   | { status: 'solving' }
   | { status: 'checking'; uci: string; san: string; fen: string }
-  | { status: 'done'; uci: string | null; san: string | null; fen: string; result: AnswerResult }
+  | { status: 'done'; uci: string | null; san: string | null; fen: string; result: JudgeOutcome }
   | { status: 'error'; message: string }
 
 export function PuzzlePage({
@@ -95,7 +101,8 @@ function PuzzleTrainer({
   const [set, setSet] = useState<PuzzleSet | null>(null)
   const [progress, setProgress] = useState<Map<string, PuzzleProgress> | null>(null)
   const [filter, setFilter] = useState<PuzzleFilter>(initialFilter)
-  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [history, setHistory] = useState<PuzzleHistoryState>(EMPTY_HISTORY)
+  const [sessionAnswers, setSessionAnswers] = useState<Map<string, Answer>>(() => new Map())
   const [session, setSession] = useState({ correct: 0, total: 0 })
 
   useEffect(() => {
@@ -119,14 +126,31 @@ function PuzzleTrainer({
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
     [set, progress, filteredPuzzles, now],
   )
-  // Keep showing the puzzle just answered until the user asks for the next one.
-  const current =
-    (currentId && set?.puzzles.find((p) => p.id === currentId)) || plan?.queue[0] || null
 
-  function onAnswered(puzzle: Puzzle, correct: boolean) {
+  const resolved = useMemo(
+    () =>
+      set && plan
+        ? resolveCurrentPuzzle(history, set.puzzles, plan.queue)
+        : { puzzle: null, history },
+    [history, set, plan],
+  )
+  const current = resolved.puzzle
+  const activeHistory = resolved.history
+  const canPrev = activeHistory.index > 0
+  const canNext = Boolean(
+    plan &&
+    ((activeHistory.index >= 0 && activeHistory.index < activeHistory.ids.length - 1) ||
+      plan.queue.some((p) => p.id !== current?.id)),
+  )
+
+  function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean) {
+    const firstAttempt = !sessionAnswers.has(puzzle.id)
+    setSessionAnswers((prev) => new Map(prev).set(puzzle.id, finalAnswer))
+    setHistory(activeHistory)
+    if (!firstAttempt) return
+
     playSound(correct ? 'correct' : 'wrong')
     void recordCategoryActivity('puzzles')
-    setCurrentId(puzzle.id)
     setSession((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }))
     const next = recordAttempt(
       progress?.get(puzzle.id),
@@ -138,13 +162,18 @@ function PuzzleTrainer({
     void savePuzzleProgress(next)
   }
 
+  function onPrev() {
+    setHistory(stepHistoryPrev(activeHistory))
+  }
+
   function onNext() {
-    setCurrentId(null)
+    if (!plan) return
+    setHistory(stepHistoryNext(activeHistory, plan.queue))
   }
 
   function onFilter(next: PuzzleFilter) {
     setFilter(next)
-    setCurrentId(null)
+    setHistory(EMPTY_HISTORY)
   }
 
   const back = (
@@ -158,7 +187,7 @@ function PuzzleTrainer({
 
   if (!set || !plan) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         {back}
         <p className="text-slate-400">{t('puzzles.loading')}</p>
       </div>
@@ -168,18 +197,18 @@ function PuzzleTrainer({
   const filtered = filteredPuzzles.length
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {back}
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-2xl font-bold">{t('puzzles.title')}</h1>
-          <p className="text-sm text-slate-400">
+      <header className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+          <h1 className="min-w-0 break-words text-2xl font-bold">{t('puzzles.title')}</h1>
+          <p className="min-w-0 break-words text-sm text-slate-400">
             {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
             {session.total > 0 && ` · ${t('puzzles.session', session)}`}
           </p>
         </div>
         {srSummary && srSummary.total > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
             <span className="font-mono font-bold tracking-wider text-slate-400 uppercase">
               📦 {t('puzzles.sr.title')}
             </span>
@@ -200,8 +229,8 @@ function PuzzleTrainer({
       </header>
 
       {filter.opponent && filter.opponent !== 'all' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-500/40 bg-fuchsia-950/25 px-4 py-2.5">
-          <span className="text-sm font-semibold text-fuchsia-200">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-500/40 bg-fuchsia-950/25 px-4 py-2.5">
+          <span className="min-w-0 break-words text-sm font-semibold text-fuchsia-200">
             {t('puzzles.opponentBanner', { opponent: filter.opponent })}
           </span>
           <button
@@ -222,9 +251,15 @@ function PuzzleTrainer({
           puzzle={current}
           username={username}
           progressRecord={progress?.get(current.id)}
-          answeredBox={currentId === current.id ? progress?.get(current.id)?.box : undefined}
+          initialAnswer={sessionAnswers.get(current.id)}
+          answeredBox={sessionAnswers.has(current.id) ? progress?.get(current.id)?.box : undefined}
           now={now}
+          canPrev={canPrev}
+          canNext={canNext}
+          historyPos={activeHistory.index >= 0 ? activeHistory.index + 1 : 1}
+          historyTotal={Math.max(1, activeHistory.ids.length)}
           onAnswered={onAnswered}
+          onPrev={onPrev}
           onNext={onNext}
         />
       ) : (
@@ -276,8 +311,8 @@ function Filters({
         : 'border-slate-700 text-slate-400 hover:border-slate-500'
     }`
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-3">
-      <fieldset className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap gap-x-6 gap-y-3">
+      <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
         <legend className="sr-only">{t('puzzles.filter.phase')}</legend>
         <span className="text-sm text-slate-400">{t('puzzles.filter.phase')}</span>
         {PHASES.map((phase) => (
@@ -292,7 +327,7 @@ function Filters({
           </button>
         ))}
       </fieldset>
-      <fieldset className="flex flex-wrap items-center gap-2">
+      <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
         <legend className="sr-only">{t('puzzles.filter.color')}</legend>
         <span className="text-sm text-slate-400">{t('puzzles.filter.color')}</span>
         {COLORS.map((color) => (
@@ -308,14 +343,14 @@ function Filters({
         ))}
       </fieldset>
       {motifs.length > 0 && (
-        <label className="flex items-center gap-2 text-sm text-slate-400">
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-slate-400">
           {t('puzzles.filter.motif')}
           <select
             value={filter.motif}
             onChange={(e) =>
               onChange({ ...filter, motif: isMotif(e.target.value) ? e.target.value : 'all' })
             }
-            className="min-h-9 rounded-lg border border-slate-700 bg-slate-950 px-2 text-slate-100"
+            className="min-h-9 min-w-0 max-w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-slate-100"
           >
             <option value="all">{t('puzzles.filter.all')}</option>
             {motifs.map((m) => (
@@ -334,26 +369,43 @@ function PuzzleBoard({
   puzzle,
   username,
   progressRecord,
+  initialAnswer,
   answeredBox,
   now,
+  canPrev,
+  canNext,
+  historyPos,
+  historyTotal,
   onAnswered,
+  onPrev,
   onNext,
 }: {
   puzzle: Puzzle
   username: string
   progressRecord?: PuzzleProgress
+  initialAnswer?: Answer
   /** Leitner box after the answer, once answered. */
   answeredBox: number | undefined
   now: number
-  onAnswered: (puzzle: Puzzle, correct: boolean) => void
+  canPrev: boolean
+  canNext: boolean
+  historyPos: number
+  historyTotal: number
+  onAnswered: (puzzle: Puzzle, answer: Answer, correct: boolean) => void
+  onPrev: () => void
   onNext: () => void
 }) {
   const boardColors = useBoardColors()
-  const [answer, setAnswer] = useState<Answer>({ status: 'solving' })
+  const [answer, setAnswer] = useState<Answer>(() => initialAnswer ?? { status: 'solving' })
   const [selected, setSelected] = useState<Square | null>(null)
   const [opponent, setOpponent] = useState<string | null>(null)
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
-  const [reviewMode, setReviewMode] = useState<'best' | 'played'>('best')
+  const [reviewMode, setReviewMode] = useState<'mine' | 'best' | 'played'>(() =>
+    initialAnswer?.status === 'done' && initialAnswer.result.correct && initialAnswer.uci
+      ? 'mine'
+      : 'best',
+  )
+  const [myStep, setMyStep] = useState(0)
   const [bestStep, setBestStep] = useState(0)
   const [refStep, setRefStep] = useState(0)
 
@@ -404,8 +456,12 @@ function PuzzleBoard({
       try {
         const depth = await getAnalysisDepth()
         const result = await judgeAttempt(puzzle, attempt.uci, attempt.fen, depth)
-        setAnswer({ status: 'done', ...attempt, result })
-        onAnswered(puzzle, result.correct)
+        const finalAnswer: Answer = { status: 'done', ...attempt, result }
+        setAnswer(finalAnswer)
+        setReviewMode(result.correct ? 'mine' : 'best')
+        setMyStep(result.correct ? 1 : 0)
+        setBestStep(0)
+        onAnswered(puzzle, finalAnswer, result.correct)
       } catch (error) {
         setAnswer({
           status: 'error',
@@ -418,14 +474,23 @@ function PuzzleBoard({
 
   function onReveal() {
     setSelected(null)
-    setAnswer({
+    const finalAnswer: Answer = {
       status: 'done',
       uci: null,
       san: null,
       fen: puzzle.fen,
-      result: { correct: false, exact: false, loss: 0 },
-    })
-    onAnswered(puzzle, false)
+      result: {
+        correct: false,
+        exact: false,
+        loss: 0,
+        attemptScore: null,
+        attemptPvUci: [],
+      },
+    }
+    setAnswer(finalAnswer)
+    setReviewMode('best')
+    setBestStep(0)
+    onAnswered(puzzle, finalAnswer, false)
   }
 
   function onSquareClick(square: string, pieceType: string | undefined) {
@@ -436,8 +501,19 @@ function PuzzleBoard({
 
   const done = answer.status === 'done' ? answer : null
   const wrong = done && !done.result.correct
+  const hasAttempt = Boolean(done?.uci)
+  const mySteps = useMemo(() => {
+    if (!done?.uci) return []
+    const line = done.result.attemptPvUci.length > 0 ? done.result.attemptPvUci : [done.uci]
+    return buildLineSteps(puzzle.fen, line, 6)
+  }, [done, puzzle.fen])
   const solSteps = coaching?.best.solutionSteps ?? []
   const refSteps = coaching?.played.refutationSteps ?? []
+  const evalCmp = useMemo(
+    () =>
+      done?.uci ? comparePuzzleEval(puzzle, done.result.attemptScore, done.result.exact) : null,
+    [done, puzzle],
+  )
 
   // Determine which board position, arrows and square highlights to show.
   let position: string
@@ -464,7 +540,26 @@ function PuzzleBoard({
         arrows = [arrow(nextStep.move.uci, ARROW_BAD)]
       }
     }
-  } else if (done && bestStep > 0 && solSteps.length > 0) {
+  } else if (done && reviewMode === 'mine' && hasAttempt && mySteps.length > 0) {
+    if (myStep === 0) {
+      position = puzzle.fen
+      arrows = [
+        ...(done.uci ? [arrow(done.uci, done.result.exact ? ARROW_GOOD : ARROW_MINE)] : []),
+        ...(!done.result.exact ? [arrow(puzzle.solution.uci, ARROW_GOOD)] : []),
+      ]
+    } else {
+      const step = mySteps[Math.min(myStep, mySteps.length) - 1]
+      position = step ? step.fenAfter : done.fen
+      if (step) {
+        squareStyles[step.move.from] = LAST_MOVE_STYLE
+        squareStyles[step.move.to] = LAST_MOVE_STYLE
+      }
+      const nextStep = mySteps[myStep]
+      if (nextStep) {
+        arrows = [arrow(nextStep.move.uci, done.result.exact ? ARROW_GOOD : ARROW_MINE)]
+      }
+    }
+  } else if (done && reviewMode === 'best' && bestStep > 0 && solSteps.length > 0) {
     const step = solSteps[Math.min(bestStep, solSteps.length) - 1]
     position = step ? step.fenAfter : puzzle.fen
     if (step) {
@@ -479,7 +574,7 @@ function PuzzleBoard({
     position =
       answer.status === 'checking'
         ? answer.fen
-        : done && done.result.correct
+        : done && done.result.correct && reviewMode !== 'best'
           ? done.fen
           : puzzle.fen
     if (wrong) {
@@ -488,7 +583,10 @@ function PuzzleBoard({
         ...(done.uci && done.uci !== puzzle.solution.uci ? [arrow(done.uci, ARROW_BAD)] : []),
       ]
     } else if (done && done.result.correct) {
-      arrows = [arrow(puzzle.solution.uci, ARROW_GOOD)]
+      arrows = [
+        arrow(puzzle.solution.uci, ARROW_GOOD),
+        ...(done.uci && !done.result.exact ? [arrow(done.uci, ARROW_MINE)] : []),
+      ]
     }
     if (solving) {
       if (hintLevel >= 2 && coaching) {
@@ -499,6 +597,15 @@ function PuzzleBoard({
         for (const square of targets) squareStyles[square] = TARGET_STYLE
       }
     }
+  }
+
+  function stepMine(next: number) {
+    const clamped = Math.max(0, Math.min(mySteps.length, next))
+    if (clamped !== myStep && clamped > 0) {
+      const s = mySteps[clamped - 1]
+      if (s) playMoveSan(s.move.san)
+    }
+    setMyStep(clamped)
   }
 
   function stepSolution(next: number) {
@@ -526,8 +633,30 @@ function PuzzleBoard({
   const moveNumber = Math.ceil(puzzle.ply / 2)
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
+    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex w-full max-w-[560px] min-w-0 flex-col gap-2.5 self-center lg:self-start">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
+          <button
+            type="button"
+            disabled={!canPrev}
+            onClick={onPrev}
+            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← {t('puzzles.prev')}
+          </button>
+          <span className="font-mono text-slate-400 tabular-nums">
+            #{historyPos}/{historyTotal}
+          </span>
+          <button
+            type="button"
+            disabled={!canNext}
+            onClick={onNext}
+            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {t('puzzles.nextShort')} →
+          </button>
+        </div>
+
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
             <Chessboard
@@ -550,9 +679,26 @@ function PuzzleBoard({
           </div>
         </div>
 
-        {done && coaching && (
-          <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-2.5">
-            <div className="grid grid-cols-2 gap-1.5">
+        {done && (
+          <div className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-900 p-3">
+            <div className="flex flex-wrap gap-1.5">
+              {hasAttempt && (
+                <button
+                  type="button"
+                  aria-pressed={reviewMode === 'mine'}
+                  onClick={() => {
+                    setReviewMode('mine')
+                    setMyStep(0)
+                  }}
+                  className={`min-h-9 flex-1 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                    reviewMode === 'mine'
+                      ? 'bg-sky-600/25 text-sky-200 ring-1 ring-sky-500/70'
+                      : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  ♟ {t('puzzles.compare.mine')}
+                </button>
+              )}
               <button
                 type="button"
                 aria-pressed={reviewMode === 'best'}
@@ -560,39 +706,117 @@ function PuzzleBoard({
                   setReviewMode('best')
                   setBestStep(0)
                 }}
-                className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${
+                className={`min-h-9 flex-1 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                   reviewMode === 'best'
                     ? 'bg-emerald-600/25 text-emerald-200 ring-1 ring-emerald-500/70'
                     : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
                 }`}
               >
-                ✓ {t('coach.viewBest')}
+                ✓ {t('puzzles.compare.best')}
               </button>
-              <button
-                type="button"
-                aria-pressed={reviewMode === 'played'}
-                onClick={() => {
-                  setReviewMode('played')
-                  setRefStep(0)
-                  playMoveSan(coaching.played.move.san)
-                }}
-                className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${
-                  reviewMode === 'played'
-                    ? 'bg-rose-600/25 text-rose-200 ring-1 ring-rose-500/70'
-                    : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
-                }`}
-              >
-                ✕ {t('coach.viewPlayed')}
-              </button>
+              {coaching && (
+                <button
+                  type="button"
+                  aria-pressed={reviewMode === 'played'}
+                  onClick={() => {
+                    setReviewMode('played')
+                    setRefStep(0)
+                    playMoveSan(coaching.played.move.san)
+                  }}
+                  className={`min-h-9 flex-1 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                    reviewMode === 'played'
+                      ? 'bg-rose-600/25 text-rose-200 ring-1 ring-rose-500/70'
+                      : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  ✕ {t('coach.viewPlayed')}
+                </button>
+              )}
             </div>
-            {reviewMode === 'best' && solSteps.length > 1 && (
+
+            {hasAttempt && evalCmp && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-950/70 px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-sky-300">
+                    {t('puzzles.compare.mine')}:{' '}
+                    <strong className="font-mono">{evalCmp.attemptEvalText}</strong>
+                  </span>
+                  <span className="text-emerald-300">
+                    {t('puzzles.compare.best')}:{' '}
+                    <strong className="font-mono">{evalCmp.bestEvalText}</strong>
+                  </span>
+                </div>
+                <span
+                  className={`rounded-md px-2 py-0.5 font-mono font-semibold ${
+                    done.result.exact
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : done.result.correct
+                        ? 'bg-sky-500/20 text-sky-200'
+                        : 'bg-rose-500/20 text-rose-200'
+                  }`}
+                >
+                  {done.result.exact
+                    ? t('puzzles.compare.exactDiff')
+                    : evalCmp.pawnsDiff !== null
+                      ? `${evalCmp.pawnsDiff >= 0 ? '+' : ''}${formatNumber(evalCmp.pawnsDiff, 1)} (${Math.round(evalCmp.winDiff)}%)`
+                      : `${Math.round(evalCmp.winDiff)}%`}
+                </span>
+              </div>
+            )}
+
+            {reviewMode === 'mine' && mySteps.length > 0 && (
               <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 text-xs font-medium text-slate-300">
+                    {t('puzzles.compare.watchMine')} (
+                    {t('coach.step', { step: myStep, total: mySteps.length })})
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={myStep === 0}
+                      onClick={() => stepMine(myStep - 1)}
+                      className="min-h-8 rounded-md bg-slate-800 px-3 text-xs font-semibold hover:bg-slate-700 disabled:opacity-40"
+                    >
+                      ◀
+                    </button>
+                    <button
+                      type="button"
+                      disabled={myStep >= mySteps.length}
+                      onClick={() => stepMine(myStep + 1)}
+                      className="min-h-8 rounded-md bg-sky-600/85 px-3 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-40"
+                    >
+                      ▶
+                    </button>
+                  </div>
+                </div>
+                {myStep === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    {done.result.exact
+                      ? t('puzzles.compare.arrowExact')
+                      : t('puzzles.compare.arrowBoth')}
+                  </p>
+                ) : (
+                  mySteps[myStep - 1] && (
+                    <p className="break-words text-xs text-slate-300">
+                      {myStep}. {formatMoveBadge(mySteps[myStep - 1]!.move)}{' '}
+                      <span className="text-slate-400">
+                        ({formatMoveAction(mySteps[myStep - 1]!.move)})
+                      </span>
+                    </p>
+                  )
+                )}
+              </div>
+            )}
+
+            {reviewMode === 'best' && solSteps.length > 0 && (
+              <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 text-xs font-medium text-slate-300">
                     {t('coach.watchBest')} (
                     {t('coach.step', { step: bestStep, total: solSteps.length })})
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       disabled={bestStep === 0}
@@ -612,7 +836,7 @@ function PuzzleBoard({
                   </div>
                 </div>
                 {bestStep > 0 && solSteps[bestStep - 1] && (
-                  <p className="text-xs text-slate-300">
+                  <p className="break-words text-xs text-slate-300">
                     {bestStep}. {formatMoveBadge(solSteps[bestStep - 1]!.move)}{' '}
                     <span className="text-slate-400">
                       ({formatMoveAction(solSteps[bestStep - 1]!.move)})
@@ -621,14 +845,15 @@ function PuzzleBoard({
                 )}
               </div>
             )}
-            {reviewMode === 'played' && refSteps.length > 0 && (
+
+            {reviewMode === 'played' && coaching && refSteps.length > 0 && (
               <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 text-xs font-medium text-slate-300">
                     {t('coach.watchLine')} (
                     {t('coach.step', { step: refStep, total: refSteps.length })})
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       disabled={refStep === 0}
@@ -647,7 +872,7 @@ function PuzzleBoard({
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="break-words text-xs text-slate-400">
                   {refStep === 0 && coaching.played.enemyReply
                     ? formatEnemyReply(coaching.played.enemyReply)
                     : refStep > 0 && refSteps[refStep - 1]
@@ -661,29 +886,33 @@ function PuzzleBoard({
       </div>
 
       <aside className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-base font-semibold text-white">{t('puzzles.prompt')}</p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
+        <div className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 break-words text-base font-semibold text-white">
+              {t('puzzles.prompt')}
+            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="max-w-full rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
                 {!progressRecord
                   ? t('puzzles.sr.badgeFresh')
                   : progressRecord.dueAt <= now
                     ? t('puzzles.sr.badgeDue')
                     : t('puzzles.sr.badgeInterval', { days: intervalDays(progressRecord.box) })}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-medium text-slate-200">
                 <span
                   aria-hidden="true"
-                  className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
+                  className={`inline-block size-2.5 shrink-0 rounded-sm border border-slate-400 ${
                     puzzle.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
                   }`}
                 />
-                {t('coach.turnYours', { color: t(`color.${puzzle.color}`) })}
+                <span className="truncate">
+                  {t('coach.turnYours', { color: t(`color.${puzzle.color}`) })}
+                </span>
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="min-w-0 break-words text-xs text-slate-400">
             {t('puzzles.context', {
               date: formatDate(puzzle.endTime),
               opponent: opponent ?? '…',
@@ -698,9 +927,9 @@ function PuzzleBoard({
         </div>
 
         {solving && hintLevel >= 1 && coaching && (
-          <div className="flex flex-col gap-1.5 rounded-xl border border-sky-700/60 bg-sky-950/30 p-3 text-sm">
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-sky-700/60 bg-sky-950/30 p-3 text-sm">
             <p className="font-semibold text-sky-300">💡 {t('coach.howToThink')}</p>
-            <p className="text-slate-200">{formatCoachTip(coaching)}</p>
+            <p className="break-words text-slate-200">{formatCoachTip(coaching)}</p>
             {hintLevel >= 2 && (
               <p className="text-xs font-medium text-sky-300">{t('coach.hintPieceMsg')}</p>
             )}
@@ -728,13 +957,23 @@ function PuzzleBoard({
               {t('puzzles.reveal')}
             </button>
           )}
+          {canPrev && (
+            <button
+              type="button"
+              onClick={onPrev}
+              className="min-h-11 rounded-lg border border-slate-700 px-4 font-medium text-slate-200 hover:border-slate-500"
+            >
+              ← {t('puzzles.prev')}
+            </button>
+          )}
           {(done || answer.status === 'error') && (
             <button
               type="button"
+              disabled={!canNext}
               onClick={onNext}
-              className="min-h-11 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+              className="min-h-11 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
             >
-              {t('puzzles.next')}
+              {t('puzzles.next')} →
             </button>
           )}
           {done && (
@@ -784,30 +1023,30 @@ function Feedback({
   const bestBadge = coaching ? formatMoveBadge(coaching.best.move) : puzzle.solution.san
 
   return (
-    <div role="status" className="flex flex-col gap-3">
+    <div role="status" className="flex min-w-0 flex-col gap-3">
       <div
-        className={`flex flex-col gap-2 rounded-2xl border border-t-[3px] p-4 ${
+        className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-t-[3px] p-4 ${
           result.correct
             ? 'border-emerald-700/70 border-t-emerald-400 bg-emerald-950/35'
             : 'border-rose-800/70 border-t-rose-400 bg-rose-950/30'
         }`}
       >
         {result.correct ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-lg font-bold text-emerald-300">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <p className="min-w-0 break-words text-lg font-bold text-emerald-300">
               {result.exact
                 ? t('puzzles.correct', { move: attemptBadge })
                 : t('puzzles.correctAlt', { move: attemptBadge, best: bestBadge })}
             </p>
             {san && (
-              <span className="rounded-md bg-slate-950/60 px-2 py-0.5 font-mono text-xs text-slate-400">
+              <span className="shrink-0 rounded-md bg-slate-950/60 px-2 py-0.5 font-mono text-xs text-slate-400">
                 {san}
               </span>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-1.5">
-            <p className="text-lg font-bold text-rose-300">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="min-w-0 break-words text-lg font-bold text-rose-300">
               {san ? t('puzzles.wrong', { move: attemptBadge }) : t('puzzles.revealed')}
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -819,7 +1058,7 @@ function Feedback({
           </div>
         )}
         {coaching && (
-          <p className="border-t border-slate-800/80 pt-2 text-[15px] leading-relaxed text-slate-100">
+          <p className="break-words border-t border-slate-800/80 pt-2 text-[15px] leading-relaxed text-slate-100">
             {formatBestReason(coaching.best.move, coaching.best.reason)}
           </p>
         )}
@@ -827,16 +1066,16 @@ function Feedback({
 
       {coaching ? (
         <>
-          <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-rose-400 bg-slate-900/95 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-rose-400 bg-slate-900/95 p-4">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-xs font-bold tracking-wider text-rose-300 uppercase">
                 ✕ {t('coach.whyBad')}
               </p>
-              <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-200">
+              <span className="max-w-full rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-200">
                 {formatMoveBadge(coaching.played.move)}
               </span>
             </div>
-            <p className="text-[15px] leading-relaxed text-slate-200">
+            <p className="break-words text-[15px] leading-relaxed text-slate-200">
               {formatPlayedReason(coaching)}
             </p>
             <p className="text-xs text-slate-400">
@@ -848,11 +1087,13 @@ function Feedback({
             </p>
           </div>
 
-          <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-amber-400 bg-amber-950/20 p-4">
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-amber-400 bg-amber-950/20 p-4">
             <p className="font-mono text-xs font-bold tracking-wider text-amber-300 uppercase">
               💡 {t('coach.howToThink')}
             </p>
-            <p className="text-[15px] leading-relaxed text-slate-100">{formatCoachTip(coaching)}</p>
+            <p className="break-words text-[15px] leading-relaxed text-slate-100">
+              {formatCoachTip(coaching)}
+            </p>
           </div>
         </>
       ) : (

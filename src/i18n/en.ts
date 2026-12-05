@@ -187,6 +187,8 @@ export const en: Record<MessageKey, string> = {
   'motif.missed-pin': 'Missed pin',
   'motif.allowed-skewer': 'Walked into a skewer',
   'motif.missed-skewer': 'Missed skewer',
+  'motif.discovered-attack': 'Discovered attack / Double check',
+  'motif.overloaded-piece': 'Overloaded piece',
   'motif.missed-mate': 'Missed mate',
   'motif.walked-into-mate': 'Walked into mate',
   'motif.blew-winning-position': 'Threw away a win',
@@ -204,6 +206,10 @@ export const en: Record<MessageKey, string> = {
     'After this move the opponent could attack a valuable piece (or the king) and win the piece behind it.',
   'motif.desc.missed-skewer':
     'You could have attacked a valuable piece (or the king) and won the piece behind it.',
+  'motif.desc.discovered-attack':
+    'Moving a piece uncovered a hidden slider behind it to attack the king or a valuable piece.',
+  'motif.desc.overloaded-piece':
+    'A single defender was overloaded trying to guard two critical targets at once.',
   'motif.desc.missed-mate': 'There was a forced mate, but it slipped away.',
   'motif.desc.walked-into-mate': 'After this move the opponent had a forced mate.',
   'motif.desc.blew-winning-position': 'The winning chances dropped from over 80% to under 50%.',
@@ -486,6 +492,10 @@ export const en: Record<MessageKey, string> = {
     'If your king or queen stands in front of an undefended piece on a line, step off that line.',
   'coach.tip.missed-skewer':
     'When the enemy king or queen is lined up in front of another piece, attack the front one to win the piece behind.',
+  'coach.tip.discovered-attack':
+    'When a piece blocks your bishop, rook, or queen aimed at the enemy king or queen, moving it away can unleash a double threat.',
+  'coach.tip.overloaded-piece':
+    'If one piece is the sole defender of two targets or a mate square, it is overloaded — attacking one target wins the other.',
   'coach.tip.missed-mate':
     'When the enemy king has few escape squares, check every possible checking move first.',
   'coach.tip.walked-into-mate':
@@ -825,6 +835,49 @@ export const en: Record<MessageKey, string> = {
   'import.error': 'Could not import game: {message}',
   'import.backHome': 'Back to home',
   'viewer.importedBadge': '🔗 Imported from Chess.com Extension',
+
+  'puzzles.prev': 'Previous puzzle',
+  'puzzles.nextShort': 'Next',
+  'puzzles.compare.mine': 'My move',
+  'puzzles.compare.best': 'Engine best',
+  'puzzles.compare.exactDiff': 'Equal (0.0)',
+  'puzzles.compare.watchMine': 'My continuation',
+  'puzzles.compare.arrowExact': 'Green arrow: you matched the engine’s best move.',
+  'puzzles.compare.arrowBoth':
+    'Blue arrow: your move · Green arrow: engine’s best move. Press ▶ to step through.',
+
+  'overview.radar.kicker': '6-AXIS SKILL PROFILE',
+  'overview.radar.title': 'Skill Radar',
+  'overview.radar.overall': 'Overall: {score}/100',
+  'overview.radar.empty': 'At least one analysed game is needed to build your skill radar.',
+  'overview.radar.axis.opening': 'Opening',
+  'overview.radar.axis.tactics': 'Tactics',
+  'overview.radar.axis.endgame': 'Endgame',
+  'overview.radar.axis.finishing': 'Finishing',
+  'overview.radar.axis.resilience': 'Resilience',
+  'overview.radar.axis.timeManagement': 'Time Management',
+  'overview.delta14.kicker': 'PROGRESS TRACKER',
+  'overview.delta14.title': 'Last 14 Days vs Previous 14 Days',
+  'overview.delta14.games': 'Last 14 days: {recent} games · Previous 14 days: {previous} games',
+  'overview.delta14.accuracy': 'Accuracy score',
+  'overview.delta14.hung': 'Hung pieces per game',
+  'overview.delta14.winRate': 'Win rate',
+  'overview.delta14.recentLabel': 'Last 14 days',
+  'overview.delta14.prevLabel': 'Previous 14 days',
+  'overview.delta14.note':
+    'Calculated from games matching the active time control filter (negative hung-piece delta is improvement).',
+
+  'rivals.share.kicker': 'RIVALRY SHARE CARD',
+  'rivals.share.title': 'Share Head-to-Head Summary',
+  'rivals.share.downloadPng': 'Download PNG',
+  'rivals.share.copyText': 'Copy Summary',
+  'rivals.share.copied': 'Copied!',
+  'rivals.share.scoreLabel': 'Head-to-Head Score',
+  'rivals.share.accuracyLabel': 'Accuracy Comparison',
+  'rivals.share.mistakeLabel': 'Most Frequent Mistake',
+  'rivals.share.noMistake': 'No standout mistake recorded',
+  'rivals.share.noGames': 'No local games played yet',
+  'rivals.share.footer': 'Chess Coach · Generated with v2.6',
 
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

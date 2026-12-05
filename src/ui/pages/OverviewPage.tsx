@@ -4,6 +4,7 @@ import { applyGameFilter } from '../../core/games/filter'
 import { opponentOf, type Game } from '../../core/games/model'
 import { summarize, type DashboardSummary } from '../../core/stats/dashboard'
 import type { PlayerDiagnosis } from '../../core/stats/diagnosis'
+import type { FourteenDayComparison, SkillRadarReport } from '../../core/stats/skills'
 import { DAILY_GOAL, type ActivityLog, type PlanItem } from '../../core/training/daily'
 import { buildHeatmap, type HeatLevel } from '../../core/training/heatmap'
 import { listAnalysisSummaries, type AnalysisSummary } from '../../db/analyses'
@@ -18,12 +19,15 @@ import { autoAnalyzeAfterSync } from '../background'
 import { DiagnosisCard } from '../DiagnosisCard'
 import { formatDate, outcomeStyles, timeClassLabel } from '../format'
 import { routeHref, type Route } from '../router'
+import { SkillRadarSection } from '../SkillRadarSection'
 
 interface OverviewBundle {
   daily: DailyData
   log: ActivityLog
   dashboard: DashboardSummary
   diagnosis: PlayerDiagnosis
+  skills: SkillRadarReport
+  fourteenDays: FourteenDayComparison
   recentGames: Game[]
   summaries: Map<string, AnalysisSummary>
   pendingPuzzles: number
@@ -68,6 +72,8 @@ function OverviewCockpit({ username }: { username: string }) {
         log,
         dashboard,
         diagnosis: dashData.diagnosis,
+        skills: dashData.skills,
+        fourteenDays: dashData.fourteenDays,
         recentGames: visible.slice(0, 5),
         summaries,
         pendingPuzzles,
@@ -102,7 +108,16 @@ function OverviewCockpit({ username }: { username: string }) {
     return <p className="text-slate-400">{t('app.loading')}</p>
   }
 
-  const { daily, dashboard, diagnosis, recentGames, summaries, pendingPuzzles } = bundle
+  const {
+    daily,
+    dashboard,
+    diagnosis,
+    skills,
+    fourteenDays,
+    recentGames,
+    summaries,
+    pendingPuzzles,
+  } = bundle
   const { streak, plan } = daily
   const doneToday = streak.today
   const goalPct = Math.min(1, doneToday / DAILY_GOAL)
@@ -361,7 +376,10 @@ function OverviewCockpit({ username }: { username: string }) {
         </a>
       </section>
 
-      {/* Row 2.5: Personal Diagnosis Report ("Where Are You Breaking Down?") */}
+      {/* Row 2.5: 6-Axis Skill Radar + 14-Day Comparison */}
+      <SkillRadarSection skills={skills} fourteenDays={fourteenDays} />
+
+      {/* Row 2.8: Personal Diagnosis Report ("Where Are You Breaking Down?") */}
       <DiagnosisCard username={username} diagnosis={diagnosis} />
 
       {/* Row 3: "Don't Break the Chain" Activity Heatmap */}

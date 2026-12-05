@@ -161,6 +161,56 @@ describe('motifsForMove', () => {
     expect(result).toEqual(['missed-skewer'])
   })
 
+  it('finds a missed discovered attack / double check', () => {
+    // White plays Kf1 instead of e4f6++ (double check that wins the g8 rook on the next move).
+    const fen = '4k1r1/8/8/8/4N3/8/4R3/4K3 w - - 0 1'
+    const result = motifsForMove(
+      ctx({
+        move: move({ uci: 'e1f1', san: 'Kf1' }),
+        fenBefore: fen,
+        before: pos(cp(700), ['e4f6', 'e8d8', 'f6g8', 'd8c7'], 'e4f6'),
+      }),
+    )
+    expect(result).toContain('discovered-attack')
+  })
+
+  it('finds an allowed discovered attack', () => {
+    const fen = '4k3/8/8/8/4N3/8/4R3/4K3 w - - 0 1'
+    const result = motifsForMove(
+      ctx({
+        move: move({ color: 'black', moveClass: 'blunder' }),
+        fenAfter: fen,
+        after: pos(mate(2), ['e4f6', 'e8d8']),
+      }),
+    )
+    expect(result).toContain('discovered-attack')
+  })
+
+  it('finds a missed overloaded piece tactic', () => {
+    // Black rook c8 defends a8 rook and c6 knight; White missed Rxa8 Qxa8 Bxc6.
+    const fen = 'r1r5/6k1/2n5/1B6/8/8/8/R3K3 w - - 0 1'
+    const result = motifsForMove(
+      ctx({
+        move: move({ uci: 'e1e2', san: 'Ke2' }),
+        fenBefore: fen,
+        before: pos(cp(350), ['a1a8', 'c8a8', 'b5c6', 'g7f6'], 'a1a8'),
+      }),
+    )
+    expect(result).toContain('overloaded-piece')
+  })
+
+  it('finds when the mover leaves their own piece overloaded', () => {
+    const fen = 'r1r5/6k1/2n5/1B6/8/8/8/R3K3 w - - 0 1'
+    const result = motifsForMove(
+      ctx({
+        move: move({ color: 'black', moveClass: 'blunder' }),
+        fenAfter: fen,
+        after: pos(cp(350), ['a1a8', 'c8a8', 'b5c6', 'g7f6']),
+      }),
+    )
+    expect(result).toEqual(['hanging-piece', 'overloaded-piece'])
+  })
+
   it('finds a missed mate and walking into mate', () => {
     expect(motifsForMove(ctx({ before: pos(mate(2), ['h5f7']), after: pos(cp(-300)) }))).toContain(
       'missed-mate',

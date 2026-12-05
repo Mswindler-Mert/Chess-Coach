@@ -84,4 +84,32 @@ describe('explainMistake', () => {
     })
     expect(coaching?.played.reason).toEqual({ kind: 'missed-tactic' })
   })
+
+  it('explains discovered attack / double check and overloaded piece motifs', () => {
+    const fenDouble = '4k3/8/8/8/4N3/8/4R3/4K3 w - - 0 1'
+    const c1 = explainMistake({
+      fen: fenDouble,
+      color: 'white',
+      playedUci: 'e1f1',
+      bestUci: 'e4f6',
+      bestPv: ['e4f6', 'e8d8'],
+      afterPlayedPv: ['e8d7'],
+      motifs: ['discovered-attack'],
+    })
+    expect(c1?.best.reason).toEqual({ kind: 'discovered-attack', doubleCheck: true })
+    expect(c1?.tip).toBe('discovered-attack')
+
+    const fenOverload = 'r1r1k3/8/2n5/1B6/8/8/8/R3K3 w - - 0 1'
+    const c2 = explainMistake({
+      fen: fenOverload,
+      color: 'white',
+      playedUci: 'e1e2',
+      bestUci: 'a1a8',
+      bestPv: ['a1a8', 'c8a8', 'b5c6'],
+      afterPlayedPv: ['e8e7'],
+      motifs: ['overloaded-piece'],
+    })
+    expect(c2?.best.reason).toEqual({ kind: 'overloaded-piece' })
+    expect(c2?.tip).toBe('overloaded-piece')
+  })
 })

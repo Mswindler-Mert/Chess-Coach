@@ -134,7 +134,7 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - [x] **M6 – Açılış modülü**
 - [x] **M7 – Oyun sonu modülü**
 - [x] **M8 – PWA ve mobil cilalama:** Kurulabilir uygulama, dokunmatik tahta, çevrimdışı çalışma
-- [ ] **Sonra:** (ayrıntılı plan: ROADMAP.md) ~~Lichess desteği~~ (yapıldı, R6), ~~İngilizce arayüz~~ (yapıldı), Capacitor ile Android uygulaması, motif tespitinin genişletilmesi (çatal, açmaz ve şiş yapıldı; sıradaki fikirler: çifte saldırı, aşırı yüklü taş)
+- [ ] **Sonra:** (ayrıntılı plan: ROADMAP.md) ~~Lichess desteği~~ (yapıldı, R6), ~~İngilizce arayüz~~ (yapıldı), Capacitor ile Android uygulaması, ~~motif tespitinin genişletilmesi~~ (çatal, açmaz, şiş, keşif saldırısı/çifte şah ve aşırı yüklü taş yapıldı)
 
 ## Çalışma Kuralları (Claude Code için)
 
@@ -720,3 +720,32 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     tempo/tarih filtresinden bağımsız olarak Stockfish kuyruğunun en önüne alıp hemen analiz eder.
   - `createSyncStore.saveMonth` (`src/db/games.ts`), daha sonra resmi arşiv senkronizasyonu çalıştığında
     `chesscom-<id>` geçici kaydını (ve varsa analizini) resmi `raw.uuid` kaydına birleştirir; çift kayıt oluşmaz.
+
+### Bulmaca Kıyaslama, 2 Yeni Taktik Motifi, Yetenek Radarı & Paylaşım Kartı — v2.6 (2026-12-05)
+- **Bulmaca Deneyimi Yükseltme (`src/core/training/puzzles.ts`, `src/engine/judge.ts`, `src/ui/pages/PuzzlePage.tsx`):**
+  - **Oturum İçi Önceki / Sonraki Gezinme (`resolveCurrentPuzzle`, `stepHistoryPrev`, `stepHistoryNext`):**
+    Çözülen veya atlanan bulmacalar oturum geçmişinde ve `sessionAnswers` haritasında tutulur;
+    `← Önceki bulmaca` / `Sonraki →` düğmeleriyle önceki bulmacalara çözüm ve koç kartı korunarak dönülebilir.
+  - **Devam Yolu & Motorla Kıyaslama (`comparePuzzleEval`, `JudgeOutcome`):** `judgeAttempt` artık
+    kullanıcının alternatif hamlesi için `attemptScore` ve 6 yarım hamlelik `attemptPvUci` döner.
+    Çözüm sonrası tahta altında `"Benim hamlem"` ve `"Motorun en iyisi"` sekmeleri puan farkını
+    (`cp` + kazanma şansı farkı) gösterir ve devam yolunu oklarla tahtada `◀ ▶` adım adım oynatır.
+  - **Taşma Düzeltmesi:** Üst başlık, motif seçici (`select`) ve soru kartındaki rozet/metinler
+    `min-w-0`, `flex-wrap`, `break-words` ve `max-w-full` ile dar ekranlarda taşmadan sarılır.
+- **Eksik 2 Taktik Motifi (`src/core/analysis/tactics.ts`, `motifs.ts`, `coachExplain.ts`, `moveText.ts`):**
+  - `discoveredAttacks(fen, uci)`: Bir taşın çekilmesiyle arkasındaki dost fil/kale/vezirin rakip şaha
+    (keşif şahı / `doubleCheck`: çifte şah) veya değerli/korumasız taşa hat açmasını tespit eder.
+  - `overloadedPieces(fen, defenderColor)`: Tek bir taşın aynı anda en az 2 kritik görevi (saldırı
+    altındaki taşlar ve `isMateGuardSquare` ile arka koridor mat koruması) tek başına üstlenmesini bulur.
+  - `MOTIFS` sırasına `discovered-attack` ve `overloaded-piece` eklendi; bulmaca motif filtresi,
+    panel dağılımları, koç açıklamaları ve `tr.ts` / `en.ts` çevirileriyle bütünleştirildi.
+- **6'lı Yetenek Radarı & 14 Günlük Gelişim Kıyaslaması (`src/core/stats/skills.ts`, `src/db/dashboard.ts`, `src/ui/SkillRadarSection.tsx`, `OverviewPage.tsx`):**
+  - `computeSkillRadar`: Açılış, Taktik, Oyun Sonu, Bitiricilik, Direnç ve Zaman Yönetimi
+    eksenlerini 0–100 aralığında hesaplar ve temiz SVG altıgen radar grafiğiyle gösterir.
+  - `compareFourteenDays`: Son 14 gün vs önceki 14 gün için isabet puanı, maç başı boşa koyulan taş
+    ve kazanma oranı farklarını renkli delta rozetleriyle karşılaştırır.
+- **Rekabet Paylaşım Kartı (`src/core/rivals/headToHead.ts`, `src/core/rivals/shareCard.ts`, `src/ui/rivalShare.ts`, `RivalsPage.tsx`):**
+  - `analyzeHeadToHead` artık iki tarafın ortalama isabetini (`myAccuracy`, `rivalAccuracy`) hesaplar.
+  - `RivalShareCard`: kafa kafaya skor, en sık yapılan hata ve isabet kıyaslamasını tek tıkla
+    HTML5 Canvas 2D üzerinden PNG olarak indirir (`chess-coach-vs-<rakip>.png`) veya metin özeti olarak kopyalar.
+- **Sürüm (`src/ui/Nav.tsx`):** Sol üst sürüm etiketi `v2.6` yapıldı.

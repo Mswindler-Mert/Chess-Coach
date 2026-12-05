@@ -3,7 +3,7 @@ import type { Color } from '../games/model'
 import { buildLineSteps, describeMove, type LineStep, type MoveDetails } from './explainMove'
 import { cheapestCapturer, hangingPieces, staticExchange, type ThreatCapture } from './hanging'
 import type { Motif } from './motifs'
-import { forkTargets } from './tactics'
+import { forkTargets, moveTactics, overloadedPieces } from './tactics'
 
 export type BestReason =
   | { kind: 'checkmate' }
@@ -13,6 +13,8 @@ export type BestReason =
   | { kind: 'fork'; targetCount: number }
   | { kind: 'pin' }
   | { kind: 'skewer' }
+  | { kind: 'discovered-attack'; doubleCheck: boolean }
+  | { kind: 'overloaded-piece' }
   | { kind: 'saves-piece'; piece: PieceSymbol; from: string }
   | { kind: 'castle' }
   | { kind: 'capture' }
@@ -27,6 +29,8 @@ export type PlayedReason =
   | { kind: 'allowed-fork' }
   | { kind: 'allowed-pin' }
   | { kind: 'allowed-skewer' }
+  | { kind: 'allowed-discovered-attack' }
+  | { kind: 'overloaded-piece' }
   | { kind: 'missed-free-piece'; targetSquare: string; targetPiece: PieceSymbol }
   | { kind: 'missed-tactic' }
   | { kind: 'missed-mate' }
@@ -81,7 +85,7 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
   const solutionSteps = buildLineSteps(
     input.fen,
     input.bestPv && input.bestPv.length > 0 ? input.bestPv : [input.bestUci],
-    4,
+    6,
   )
   const refutationSteps = buildLineSteps(playedMove.fenAfter, input.afterPlayedPv, 4)
   const enemyReply = refutationSteps[0]?.move ?? null
@@ -101,6 +105,7 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
     input.color,
     enemy,
     motifs,
+    input.afterPlayedPv,
   )
 
   const tip: CoachTipKey =
@@ -135,6 +140,17 @@ function classifyBestReason(
   }
   if (motifs.includes('missed-pin')) return { kind: 'pin' }
   if (motifs.includes('missed-skewer')) return { kind: 'skewer' }
+  const bestTactics = moveTactics(fenBefore, best.uci)
+  if (motifs.includes('discovered-attack') && bestTactics.discoveredAttack) {
+    return { kind: 'discovered-attack', doubleCheck: bestTactics.doubleCheck }
+  }
+  if (motifs.includes('overloaded-piece')) {
+    const enemySide = enemy === 'white' ? 'w' : 'b'
+    const overloaded = overloadedPieces(fenBefore, enemySide)
+    if (overloaded.some((o) => o.square === best.to || o.duties.includes(best.to))) {
+      return { kind: 'overloaded-piece' }
+    }
+  }
   if (best.captured) {
     const see = staticExchange(fenBefore, best.to, color)
     // Only call it a "free capture" when static exchange on that square genuinely wins material!
@@ -195,11 +211,25 @@ function classifyPlayedReason(
   color: Color,
   enemy: Color,
   motifs: readonly Motif[],
+  afterPlayedPv: readonly string[],
 ): PlayedReason {
   if (motifs.includes('walked-into-mate')) return { kind: 'walked-into-mate' }
   if (motifs.includes('allowed-fork')) return { kind: 'allowed-fork' }
   if (motifs.includes('allowed-pin')) return { kind: 'allowed-pin' }
   if (motifs.includes('allowed-skewer')) return { kind: 'allowed-skewer' }
+  if (
+    motifs.includes('discovered-attack') &&
+    afterPlayedPv[0] &&
+    moveTactics(played.fenAfter, afterPlayedPv[0]).discoveredAttack
+  ) {
+    return { kind: 'allowed-discovered-attack' }
+  }
+  if (
+    motifs.includes('overloaded-piece') &&
+    overloadedPieces(played.fenAfter, color === 'white' ? 'w' : 'b').length > 0
+  ) {
+    return { kind: 'overloaded-piece' }
+  }
   if (motifs.includes('hanging-piece')) {
     const hanging = hangingPieces(played.fenAfter, color)
     const square = hanging.includes(played.to) ? played.to : hanging[0]

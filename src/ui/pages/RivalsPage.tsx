@@ -16,8 +16,10 @@ import {
   invertGamesForRival,
   type ScoutProfile,
 } from '../../core/rivals/scout'
+import { buildRivalShareText, type RivalShareData } from '../../core/rivals/shareCard'
 import { loadRivalsData, type RivalsLocalData } from '../../db/rivals'
-import { formatPercent, t } from '../../i18n'
+import { formatNumber, formatPercent, t } from '../../i18n'
+import { downloadRivalSharePng } from '../rivalShare'
 import { navigate, routeHref } from '../router'
 import { SparringArena } from '../SparringArena'
 
@@ -398,6 +400,9 @@ function ScoutReport({
         canCompare={sourceOf(username) === 'chesscom' || rivalSite === 'chesscom'}
       />
 
+      {/* Head-to-Head Share Card (PNG & Copy Summary) */}
+      <RivalShareCard myName={accountName(username)} scout={scout} h2h={h2h} />
+
       {/* Match plan */}
       {plan.length > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 border-t-[3px] border-t-amber-400 bg-slate-900/95 p-5">
@@ -569,6 +574,156 @@ function ScoutReport({
         )}
       </div>
     </div>
+  )
+}
+
+function RivalShareCard({
+  myName,
+  scout,
+  h2h,
+}: {
+  myName: string
+  scout: ScoutProfile
+  h2h: HeadToHeadReport | null
+}) {
+  const [copied, setCopied] = useState(false)
+
+  const topErrorLabel = h2h?.topMotifs[0]
+    ? `${t(`motif.${h2h.topMotifs[0].motif}`)} (${h2h.topMotifs[0].count})`
+    : h2h?.diagnosis.worstPiece
+      ? `${t(`diagnosis.piece.${h2h.diagnosis.worstPiece}`)} (${h2h.diagnosis.hungPieces[0]?.count ?? 0})`
+      : scout.weaknesses[0]
+        ? t(`rivals.weakness.${scout.weaknesses[0]}`)
+        : t('rivals.share.noMistake')
+
+  const shareData: RivalShareData = {
+    myName,
+    rivalName: scout.username,
+    rivalRating: scout.avgRating,
+    archetypeLabel: t(`rivals.archetype.${scout.archetype}`),
+    wins: h2h?.wins ?? 0,
+    draws: h2h?.draws ?? 0,
+    losses: h2h?.losses ?? 0,
+    games: h2h?.games ?? 0,
+    myAccuracy: h2h?.myAccuracy ?? null,
+    rivalAccuracy: h2h?.rivalAccuracy ?? null,
+    topErrorLabel,
+  }
+
+  async function onCopy() {
+    const scoreText =
+      shareData.games > 0
+        ? t('rivals.frequent.record', {
+            wins: shareData.wins,
+            draws: shareData.draws,
+            losses: shareData.losses,
+            games: shareData.games,
+          })
+        : t('rivals.share.noGames')
+    const accText =
+      shareData.myAccuracy !== null && shareData.rivalAccuracy !== null
+        ? `${t('rivals.share.accuracyLabel')}: ${formatNumber(shareData.myAccuracy, 1)}% vs ${formatNumber(shareData.rivalAccuracy, 1)}%`
+        : ''
+    const text = buildRivalShareText(shareData, {
+      header: `♞ ${t('app.title')}: @${shareData.myName} vs @${shareData.rivalName} (~${shareData.rivalRating})`,
+      scoreLine: `⚔️ ${t('rivals.share.scoreLabel')}: ${scoreText}`,
+      accuracyLine: accText ? `🎯 ${accText}` : '',
+      mistakeLine: `⚠️ ${t('rivals.share.mistakeLabel')}: ${shareData.topErrorLabel}`,
+      footer: t('rivals.share.footer'),
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const area = document.createElement('textarea')
+      area.value = text
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      document.execCommand('copy')
+      document.body.removeChild(area)
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-fuchsia-500/35 bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950/30 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-mono text-[10px] font-semibold tracking-wider text-fuchsia-400 uppercase">
+            {t('rivals.share.kicker')}
+          </p>
+          <h3 className="text-base font-bold text-slate-100">📣 {t('rivals.share.title')}</h3>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => downloadRivalSharePng(shareData)}
+            className="min-h-9 rounded-xl bg-fuchsia-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-fuchsia-500"
+          >
+            🖼 {t('rivals.share.downloadPng')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void onCopy()}
+            className="min-h-9 rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 text-xs font-semibold text-slate-200 transition-colors hover:border-fuchsia-400 hover:text-white"
+          >
+            {copied ? `✓ ${t('rivals.share.copied')}` : `📋 ${t('rivals.share.copyText')}`}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('rivals.share.scoreLabel')}
+          </span>
+          <span className="font-mono text-2xl font-bold text-white tabular-nums">
+            {shareData.games > 0 ? `${shareData.wins} – ${shareData.losses}` : '0 – 0'}
+          </span>
+          <span className="text-xs text-slate-400">
+            {shareData.games > 0
+              ? t('rivals.frequent.record', {
+                  wins: shareData.wins,
+                  draws: shareData.draws,
+                  losses: shareData.losses,
+                  games: shareData.games,
+                })
+              : t('rivals.share.noGames')}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('rivals.share.accuracyLabel')}
+          </span>
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="truncate text-slate-300">@{shareData.myName}</span>
+            <span className="font-mono font-bold text-emerald-300 tabular-nums">
+              {shareData.myAccuracy !== null ? `${formatNumber(shareData.myAccuracy, 1)}%` : '—'}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="truncate text-slate-300">@{shareData.rivalName}</span>
+            <span className="font-mono font-bold text-fuchsia-300 tabular-nums">
+              {shareData.rivalAccuracy !== null
+                ? `${formatNumber(shareData.rivalAccuracy, 1)}%`
+                : '—'}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('rivals.share.mistakeLabel')}
+          </span>
+          <span className="break-words text-sm font-semibold text-amber-200">
+            {shareData.topErrorLabel}
+          </span>
+        </div>
+      </div>
+    </section>
   )
 }
 

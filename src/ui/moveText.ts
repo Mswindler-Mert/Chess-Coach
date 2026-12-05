@@ -257,6 +257,12 @@ export function formatBestReason(
         return `${cap(action)} pins an enemy piece to a more valuable one behind it.`
       case 'skewer':
         return `${cap(action)} skewers a valuable piece to win the piece behind it.`
+      case 'discovered-attack':
+        return reason.doubleCheck
+          ? `${cap(action)} unleashes a deadly double check (both your moved piece and the uncovered piece attack the king).`
+          : `${cap(action)} uncovers a hidden slider behind it to launch a discovered attack.`
+      case 'overloaded-piece':
+        return `${cap(action)} exploits an overloaded enemy defender that cannot guard two targets at once.`
       case 'saves-piece':
         return `${cap(action)} rescues your threatened ${EN_PIECES[reason.piece]} from ${reason.from}.`
       case 'castle':
@@ -291,6 +297,12 @@ export function formatBestReason(
       return `${cap(action)} rakibin taşını arkasındaki daha değerli taşa bağlıyor (açmaz).`
     case 'skewer':
       return `${cap(action)} öndeki değerli taşa saldırıp arkasındaki taşı kazandırıyor (şiş).`
+    case 'discovered-attack':
+      return reason.doubleCheck
+        ? `${cap(action)} hem oynayan taşla hem de arkasından açılan taşla çifte şah çekiyor!`
+        : `${cap(action)} önünü açtığı taşla rakibe gizli bir keşif saldırısı başlatıyor.`
+    case 'overloaded-piece':
+      return `${cap(action)} aynı anda iki işi birden yapmaya çalışan aşırı yüklü rakip taşı kırıyor.`
     case 'saves-piece':
       return `${cap(action)} ${trAtSquare(reason.from)} tehdit altındaki ${TR_PIECES[reason.piece].myAcc} güvene alıyor.`
     case 'castle':
@@ -342,6 +354,14 @@ function playedReasonDetail(
         return enemyReply
           ? `It walks into a skewer: ${formatEnemyReply(enemyReply, 'en')}`
           : 'It lets the opponent skewer your pieces.'
+      case 'allowed-discovered-attack':
+        return enemyReply
+          ? `It allows a discovered attack / double check: ${formatEnemyReply(enemyReply, 'en')}`
+          : 'It lets the opponent uncover a dangerous discovered attack.'
+      case 'overloaded-piece':
+        return enemyReply
+          ? `One of your defenders is overloaded with two duties at once: ${formatEnemyReply(enemyReply, 'en')}`
+          : 'One of your defenders is overloaded trying to protect two targets at once.'
       case 'missed-free-piece':
         return `You missed the opponent’s free ${EN_PIECES[reason.targetPiece]} on ${reason.targetSquare}.`
       case 'missed-tactic':
@@ -379,6 +399,14 @@ function playedReasonDetail(
       return enemyReply
         ? `Şişe düşmeye izin veriyor: ${formatEnemyReply(enemyReply, 'tr')}`
         : 'Rakibe şiş taktiği fırsatı veriyor.'
+    case 'allowed-discovered-attack':
+      return enemyReply
+        ? `Rakibin keşif saldırısına / çifte şaha açık kalıyor: ${formatEnemyReply(enemyReply, 'tr')}`
+        : 'Rakibe arkadaki taşının önünü açan bir keşif saldırısı fırsatı veriyor.'
+    case 'overloaded-piece':
+      return enemyReply
+        ? `Bir taşın aynı anda iki yeri birden korumaya çalışıp aşırı yükleniyor: ${formatEnemyReply(enemyReply, 'tr')}`
+        : 'Bir savunma taşın aynı anda iki görevi birden üstlenip aşırı yük altında kalıyor.'
     case 'missed-free-piece':
       return `Rakibin ${trAtSquare(reason.targetSquare)} bedava ${TR_PIECES[reason.targetPiece].theirNom} kaçtı.`
     case 'missed-tactic':

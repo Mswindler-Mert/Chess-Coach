@@ -1,8 +1,8 @@
-import { Chess } from 'chess.js'
+import { Chess, type Square } from 'chess.js'
 import type { Game } from '../games/model'
 import { fenAt, type Replay } from '../games/replay'
 import { parseTimeControl } from '../games/timeControl'
-import { moveTactics, type MoveTactics } from './tactics'
+import { moveTactics, overloadedPieces, type MoveTactics } from './tactics'
 import type { GameAnalysis, MoveAnalysis, PositionEval } from './types'
 
 /**
@@ -14,6 +14,8 @@ export const MOTIFS = [
   'allowed-fork',
   'allowed-pin',
   'allowed-skewer',
+  'discovered-attack',
+  'overloaded-piece',
   'missed-free-piece',
   'missed-fork',
   'missed-pin',
@@ -110,9 +112,34 @@ export interface MotifContext {
 function pushTactics(
   motifs: Motif[],
   tactics: MoveTactics,
-  names: Record<keyof MoveTactics, Motif>,
+  names: Record<'fork' | 'pin' | 'skewer', Motif>,
 ): void {
-  for (const kind of ['fork', 'pin', 'skewer'] as const) if (tactics[kind]) motifs.push(names[kind])
+  for (const kind of ['fork', 'pin', 'skewer'] as const) {
+    if (tactics[kind] && !motifs.includes(names[kind])) motifs.push(names[kind])
+  }
+}
+
+function addMotif(motifs: Motif[], motif: Motif): void {
+  if (!motifs.includes(motif)) motifs.push(motif)
+}
+
+function exploitsOverload(fen: string, uci: string, defenderColor: 'w' | 'b'): boolean {
+  const overloaded = overloadedPieces(fen, defenderColor)
+  if (overloaded.length === 0) return false
+  const to = uci.slice(2, 4)
+  if (overloaded.some((o) => o.square === to || o.duties.includes(to))) return true
+  try {
+    const chess = new Chess(fen)
+    const move = chess.move({
+      from: uci.slice(0, 2),
+      to,
+      promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
+    })
+    const attacker = move.color
+    return overloaded.some((o) => chess.attackers(o.square as Square, attacker).includes(move.to))
+  } catch {
+    return false
+  }
 }
 
 /** Motifs of one move, in priority order. Only inaccuracies and worse get motifs. */
@@ -120,53 +147,79 @@ export function motifsForMove(ctx: MotifContext): Motif[] {
   const { move, before, after, fenBefore, fenAfter, clock, baseSeconds } = ctx
   if (!isError(move)) return []
   const motifs: Motif[] = []
+  const moverSide = move.color === 'white' ? 'w' : 'b'
+  const enemySide = moverSide === 'w' ? 'b' : 'w'
+
+  const enemyWinsMaterial = lineMaterialChange(fenAfter, after.pv, move.color) <= -MATERIAL_SWING
+  const enemyMates = after.score.type === 'mate' && after.score.value > 0
 
   // After the move, the opponent's best line wins material…
-  if (lineMaterialChange(fenAfter, after.pv, move.color) <= -MATERIAL_SWING) {
-    motifs.push('hanging-piece')
-    // …starting with a fork, pin or skewer.
+  if (enemyWinsMaterial) {
+    addMotif(motifs, 'hanging-piece')
+    // …starting with a fork, pin, skewer, or overload exploitation.
     if (after.pv[0]) {
-      pushTactics(motifs, moveTactics(fenAfter, after.pv[0]), {
+      const tactics = moveTactics(fenAfter, after.pv[0])
+      pushTactics(motifs, tactics, {
         fork: 'allowed-fork',
         pin: 'allowed-pin',
         skewer: 'allowed-skewer',
       })
+      if (tactics.discoveredAttack) addMotif(motifs, 'discovered-attack')
+      if (exploitsOverload(fenAfter, after.pv[0], moverSide)) {
+        addMotif(motifs, 'overloaded-piece')
+      }
     }
+  } else if (enemyMates && after.pv[0] && moveTactics(fenAfter, after.pv[0]).discoveredAttack) {
+    addMotif(motifs, 'discovered-attack')
   }
+
+  const bestWinsMaterial =
+    before.bestMove !== null &&
+    before.bestMove !== move.uci &&
+    lineMaterialChange(fenBefore, before.pv, move.color) >= MATERIAL_SWING
+  const bestMates =
+    before.bestMove !== null &&
+    before.bestMove !== move.uci &&
+    before.score.type === 'mate' &&
+    before.score.value > 0
+
   // The best move captured something that stays won, and a different move was played.
-  if (
-    before.bestMove &&
-    before.bestMove !== move.uci &&
-    isCapture(fenBefore, before.bestMove) &&
-    lineMaterialChange(fenBefore, before.pv, move.color) >= MATERIAL_SWING
-  ) {
-    motifs.push('missed-free-piece')
+  if (bestWinsMaterial && before.bestMove && isCapture(fenBefore, before.bestMove)) {
+    addMotif(motifs, 'missed-free-piece')
   }
-  // The best move was a fork, pin or skewer that wins material, and a different move was played.
-  if (
-    before.bestMove &&
-    before.bestMove !== move.uci &&
-    lineMaterialChange(fenBefore, before.pv, move.color) >= MATERIAL_SWING
-  ) {
-    pushTactics(motifs, moveTactics(fenBefore, before.bestMove), {
+  // The best move was a fork, pin, skewer, discovered attack, or overload exploit.
+  if (bestWinsMaterial && before.bestMove) {
+    const tactics = moveTactics(fenBefore, before.bestMove)
+    pushTactics(motifs, tactics, {
       fork: 'missed-fork',
       pin: 'missed-pin',
       skewer: 'missed-skewer',
     })
+    if (tactics.discoveredAttack) addMotif(motifs, 'discovered-attack')
+    if (exploitsOverload(fenBefore, before.bestMove, enemySide)) {
+      addMotif(motifs, 'overloaded-piece')
+    }
+  } else if (
+    bestMates &&
+    before.bestMove &&
+    moveTactics(fenBefore, before.bestMove).discoveredAttack
+  ) {
+    addMotif(motifs, 'discovered-attack')
   }
+
   // Scores are for the side to move: `before` is the mover's, `after` the opponent's.
   const hadMate = before.score.type === 'mate' && before.score.value > 0
   const stillMates = after.score.type === 'mate' && after.score.value <= 0
-  if (hadMate && !stillMates) motifs.push('missed-mate')
+  if (hadMate && !stillMates) addMotif(motifs, 'missed-mate')
   const wasGettingMated = before.score.type === 'mate' && before.score.value < 0
-  if (!wasGettingMated && after.score.type === 'mate' && after.score.value > 0) {
-    motifs.push('walked-into-mate')
+  if (!wasGettingMated && enemyMates) {
+    addMotif(motifs, 'walked-into-mate')
   }
   if (move.winBefore >= WINNING && move.winAfter <= NOT_WINNING) {
-    motifs.push('blew-winning-position')
+    addMotif(motifs, 'blew-winning-position')
   }
   if (clock !== null && baseSeconds && clock < baseSeconds * LOW_TIME_SHARE) {
-    motifs.push('time-pressure')
+    addMotif(motifs, 'time-pressure')
   }
   return motifs.sort((a, b) => MOTIFS.indexOf(a) - MOTIFS.indexOf(b))
 }

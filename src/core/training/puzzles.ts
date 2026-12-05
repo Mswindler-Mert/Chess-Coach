@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import type { PositionRequest } from '../analysis/analyzeGame'
-import { uciToSan } from '../analysis/display'
+import { formatScore, uciToSan } from '../analysis/display'
 import { tagGame, type Motif } from '../analysis/motifs'
 import type { GameAnalysis, MoveClass, Phase, PositionEval, Score } from '../analysis/types'
 import { winPercent } from '../analysis/winPercent'
@@ -13,8 +13,9 @@ export const PUZZLE_CLASSES: readonly MoveClass[] = ['mistake', 'blunder']
 /** A move this close to the engine's best (in win%) also solves the puzzle. */
 export const ACCEPT_MARGIN = 5
 
-/** Plies of the refutation line shown after a wrong answer. */
+/** Plies of the refutation / solution continuation lines shown after an attempt. */
 const REFUTATION_PLIES = 4
+const SOLUTION_PV_PLIES = 6
 
 export interface PuzzleMove {
   uci: string
@@ -107,7 +108,7 @@ export function generatePuzzles(game: Game, replay: Replay, analysis: GameAnalys
       played: { uci: move.uci, san: move.san },
       solution: { uci: before.bestMove, san: solutionSan },
       bestScore: before.score,
-      solutionPvUci: before.pv.slice(0, REFUTATION_PLIES),
+      solutionPvUci: before.pv.slice(0, SOLUTION_PV_PLIES),
       refutation: pvToSan(fenAt(replay, move.ply), after.pv, REFUTATION_PLIES),
       refutationUci: after.pv.slice(0, REFUTATION_PLIES),
       winBefore: move.winBefore,
@@ -148,6 +149,90 @@ export function checkAnswer(
   const attempt = 100 - winPercent(afterScore)
   const loss = Math.max(0, best - attempt)
   return { correct: loss <= margin, exact: false, loss }
+}
+
+export interface EvalComparison {
+  bestEvalText: string
+  attemptEvalText: string
+  bestWin: number
+  attemptWin: number
+  /** attemptWin − bestWin (0 when exact). */
+  winDiff: number
+  /** (attemptCp − bestCp) / 100 from the mover's perspective when both are cp; null on mate. */
+  pawnsDiff: number | null
+}
+
+/** Compares the user's attempted move evaluation against the engine's best move in `puzzle`. */
+export function comparePuzzleEval(
+  puzzle: Pick<Puzzle, 'bestScore' | 'color'>,
+  attemptScore: Score | null,
+  exact: boolean,
+): EvalComparison {
+  const bestEvalText = formatScore(puzzle.bestScore, puzzle.color)
+  const bestWin = winPercent(puzzle.bestScore)
+  if (exact || !attemptScore) {
+    return {
+      bestEvalText,
+      attemptEvalText: bestEvalText,
+      bestWin,
+      attemptWin: bestWin,
+      winDiff: 0,
+      pawnsDiff: 0,
+    }
+  }
+  const enemy: Color = puzzle.color === 'white' ? 'black' : 'white'
+  const attemptEvalText = formatScore(attemptScore, enemy)
+  const attemptWin = 100 - winPercent(attemptScore)
+  const winDiff = attemptWin - bestWin
+  const pawnsDiff =
+    puzzle.bestScore.type === 'cp' && attemptScore.type === 'cp'
+      ? (-attemptScore.value - puzzle.bestScore.value) / 100
+      : null
+  return { bestEvalText, attemptEvalText, bestWin, attemptWin, winDiff, pawnsDiff }
+}
+
+export interface PuzzleHistoryState {
+  ids: string[]
+  index: number
+}
+
+export const EMPTY_HISTORY: PuzzleHistoryState = { ids: [], index: -1 }
+
+/** Ensures the session history points to a valid active puzzle from `queue`. */
+export function resolveCurrentPuzzle(
+  history: PuzzleHistoryState,
+  allPuzzles: readonly Puzzle[],
+  queue: readonly Puzzle[],
+): { puzzle: Puzzle | null; history: PuzzleHistoryState } {
+  const activeId = history.index >= 0 ? history.ids[history.index] : undefined
+  if (activeId) {
+    const found = allPuzzles.find((p) => p.id === activeId)
+    if (found) return { puzzle: found, history }
+  }
+  const first = queue[0] ?? null
+  if (!first) return { puzzle: null, history }
+  return { puzzle: first, history: { ids: [first.id], index: 0 } }
+}
+
+/** Moves one step backward in the session puzzle history. */
+export function stepHistoryPrev(history: PuzzleHistoryState): PuzzleHistoryState {
+  return history.index > 0 ? { ...history, index: history.index - 1 } : history
+}
+
+/** Moves forward in session history, or appends the next unseen puzzle from `queue`. */
+export function stepHistoryNext(
+  history: PuzzleHistoryState,
+  queue: readonly Puzzle[],
+): PuzzleHistoryState {
+  if (history.index >= 0 && history.index < history.ids.length - 1) {
+    return { ...history, index: history.index + 1 }
+  }
+  const currentId = history.index >= 0 ? history.ids[history.index] : undefined
+  const seen = new Set(history.ids)
+  const next = queue.find((p) => !seen.has(p.id)) ?? queue.find((p) => p.id !== currentId) ?? null
+  if (!next) return history
+  const ids = [...history.ids, next.id]
+  return { ids, index: ids.length - 1 }
 }
 
 export interface PuzzleFilter {

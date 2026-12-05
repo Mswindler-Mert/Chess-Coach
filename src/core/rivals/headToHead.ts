@@ -1,3 +1,4 @@
+import { gameAccuracy } from '../analysis/accuracy'
 import { tagGame, type Motif } from '../analysis/motifs'
 import type { GameAnalysis, MoveClass } from '../analysis/types'
 import { opponentOf, type Color, type Game } from '../games/model'
@@ -40,6 +41,10 @@ export interface CriticalMomentAgainstRival {
 
 export interface HeadToHeadReport extends RivalSummary {
   analyzedGames: number
+  /** Mean accuracy of the user in analysed head-to-head games; null when unavailable. */
+  myAccuracy: number | null
+  /** Mean accuracy of the rival in analysed head-to-head games; null when unavailable. */
+  rivalAccuracy: number | null
   diagnosis: PlayerDiagnosis
   topMotifs: { motif: Motif; count: number }[]
   criticalMoments: CriticalMomentAgainstRival[]
@@ -130,10 +135,17 @@ export function analyzeHeadToHead(
   const diagEntries: DiagnosisEntry[] = []
   const motifCounts = new Map<Motif, number>()
   const moments: CriticalMomentAgainstRival[] = []
+  const myAccs: number[] = []
+  const rivalAccs: number[] = []
 
   for (const game of matched) {
     const analysis = analyses.get(game.id)
     if (!analysis || analysis.moves.length === 0) continue
+
+    const acc = gameAccuracy(analysis)
+    const oppColor: Color = game.userColor === 'white' ? 'black' : 'white'
+    if (acc[game.userColor] !== null) myAccs.push(acc[game.userColor] as number)
+    if (acc[oppColor] !== null) rivalAccs.push(acc[oppColor] as number)
 
     let replay: Replay | undefined
     let motifs: Motif[][] = []
@@ -174,9 +186,14 @@ export function analyzeHeadToHead(
     .sort((a, b) => b.loss - a.loss || b.endTime - a.endTime)
     .slice(0, 5)
 
+  const mean = (list: number[]) =>
+    list.length > 0 ? list.reduce((s, v) => s + v, 0) / list.length : null
+
   return {
     ...summary,
     analyzedGames: diagEntries.length,
+    myAccuracy: mean(myAccs),
+    rivalAccuracy: mean(rivalAccs),
     diagnosis: diagnosePlayer(diagEntries),
     topMotifs,
     criticalMoments,

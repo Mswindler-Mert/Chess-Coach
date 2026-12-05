@@ -129,6 +129,8 @@ describe('analyzeHeadToHead', () => {
     expect(report).not.toBeNull()
     expect(report?.games).toBe(1)
     expect(report?.analyzedGames).toBe(1)
+    expect(report?.myAccuracy).not.toBeNull()
+    expect(report?.rivalAccuracy).not.toBeNull()
     expect(report?.diagnosis.worstPiece).toBe('b')
     expect(report?.criticalMoments[0]).toMatchObject({
       gameId: 'g1',

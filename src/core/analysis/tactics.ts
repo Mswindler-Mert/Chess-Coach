@@ -101,13 +101,204 @@ export function lineTactics(fen: string, square: string): LineTactic[] {
   return found
 }
 
+export interface DiscoveredAttack {
+  /** Square of the friendly sliding piece uncovered by the move. */
+  slider: string
+  /** Enemy piece square newly attacked by that slider. */
+  target: string
+  /** True when the uncovered slider attacks the enemy king. */
+  discoveredCheck: boolean
+  /** True when both the uncovered slider and the moved piece attack the enemy king. */
+  doubleCheck: boolean
+}
+
+function scanRay(
+  chess: Chess,
+  fromSquare: string,
+  df: number,
+  dr: number,
+): { square: string; type: string; color: string } | null {
+  const file0 = fromSquare.charCodeAt(0) - 97
+  const rank0 = Number(fromSquare[1])
+  for (let f = file0 + df, r = rank0 + dr; f >= 0 && f < 8 && r >= 1 && r <= 8; f += df, r += dr) {
+    const sq = `${String.fromCharCode(97 + f)}${r}`
+    const cell = chess.get(sq as Square)
+    if (cell) return { square: sq, type: cell.type, color: cell.color }
+  }
+  return null
+}
+
+/**
+ * Discovered attacks (including discovered checks and double checks) created by playing `uci` in
+ * `fen`: the moving piece vacates a line, uncovering a friendly bishop, rook or queen onto a
+ * worthy enemy target (king, higher-value piece, queen, or undefended minor+ piece).
+ */
+export function discoveredAttacks(fen: string, uci: string): DiscoveredAttack[] {
+  const before = load(fen)
+  const after = load(fen)
+  if (!before || !after) return []
+  let move
+  try {
+    move = after.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
+    })
+  } catch {
+    return []
+  }
+
+  const mover = move.color
+  const enemy = mover === 'w' ? 'b' : 'w'
+  const found: DiscoveredAttack[] = []
+  const directions: { df: number; dr: number; diagonal: boolean }[] = [
+    ...DIAGONALS.map(([df, dr]) => ({ df, dr, diagonal: true })),
+    ...STRAIGHTS.map(([df, dr]) => ({ df, dr, diagonal: false })),
+  ]
+
+  for (const { df, dr, diagonal } of directions) {
+    const slider = scanRay(before, move.from, -df, -dr)
+    if (!slider || slider.color !== mover) continue
+    const matchesRay = diagonal
+      ? slider.type === 'b' || slider.type === 'q'
+      : slider.type === 'r' || slider.type === 'q'
+    if (!matchesRay) continue
+
+    const target = scanRay(after, slider.square, df, dr)
+    if (!target || target.color !== enemy) continue
+
+    const tv = VALUES[target.type] ?? 0
+    const sv = VALUES[slider.type] ?? 0
+    const isKing = target.type === 'k'
+    const defended = after.isAttacked(target.square as Square, enemy)
+    const worthy = isKing || tv > sv || (tv >= 3 && !defended) || (target.type === 'q' && sv === 9)
+    if (!worthy) continue
+
+    const doubleCheck =
+      isKing && after.attackers(target.square as Square, mover).includes(move.to as Square)
+    found.push({
+      slider: slider.square,
+      target: target.square,
+      discoveredCheck: isKing,
+      doubleCheck,
+    })
+  }
+
+  return found
+}
+
+export interface OverloadedPiece {
+  square: string
+  piece: string
+  /** Attacked friendly pieces or mate-critical squares solely defended by this piece. */
+  duties: string[]
+}
+
+function isMateGuardSquare(
+  fen: string,
+  sq: string,
+  defSq: string,
+  defenderColor: 'w' | 'b',
+  enemy: 'w' | 'b',
+): boolean {
+  const test = load(fen)
+  if (!test) return false
+  const attackerSq = test.attackers(sq as Square, enemy).find((a) => {
+    const p = test.get(a)
+    return p?.type === 'r' || p?.type === 'q'
+  })
+  const attackerPiece = attackerSq ? test.get(attackerSq) : null
+  if (!attackerPiece) return false
+
+  test.remove(defSq as Square)
+  test.put({ type: attackerPiece.type, color: enemy }, sq as Square)
+  const parts = test.fen().split(' ')
+  parts[1] = defenderColor
+  parts[3] = '-'
+  const check = load(parts.join(' '))
+  return check ? check.isCheckmate() : false
+}
+
+/**
+ * Pieces of `defenderColor` in `fen` that are overloaded: they are the sole defender of two or
+ * more critical targets (attacked minor/major pieces or mate-guard squares).
+ */
+export function overloadedPieces(fen: string, defenderColor: 'w' | 'b'): OverloadedPiece[] {
+  const chess = load(fen)
+  if (!chess) return []
+  const enemy = defenderColor === 'w' ? 'b' : 'w'
+  const dutiesMap = new Map<string, { piece: string; duties: string[] }>()
+  let kingSq: string | null = null
+
+  const addDuty = (defSq: string, dutySq: string) => {
+    const defPiece = chess.get(defSq as Square)
+    if (!defPiece) return
+    const entry = dutiesMap.get(defSq) ?? { piece: defPiece.type, duties: [] }
+    if (!entry.duties.includes(dutySq)) entry.duties.push(dutySq)
+    dutiesMap.set(defSq, entry)
+  }
+
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (!cell || cell.color !== defenderColor) continue
+      if (cell.type === 'k') {
+        kingSq = cell.square
+        continue
+      }
+      if ((VALUES[cell.type] ?? 0) < 3) continue
+      if (chess.attackers(cell.square, enemy).length === 0) continue
+      const defenders = chess.attackers(cell.square, defenderColor)
+      if (defenders.length === 1 && defenders[0]) {
+        addDuty(defenders[0], cell.square)
+      }
+    }
+  }
+
+  if (kingSq) {
+    const kf = kingSq.charCodeAt(0) - 97
+    const kr = Number(kingSq[1])
+    for (let f = 0; f < 8; f++) {
+      for (let r = 1; r <= 8; r++) {
+        const sq = `${String.fromCharCode(97 + f)}${r}`
+        if (chess.get(sq as Square)) continue
+        const df = Math.abs(f - kf)
+        const dr = Math.abs(r - kr)
+        if (df !== 0 && dr !== 0 && df !== dr) continue
+        const hasHeavyAttacker = chess.attackers(sq as Square, enemy).some((a) => {
+          const p = chess.get(a)
+          return p?.type === 'r' || p?.type === 'q'
+        })
+        if (!hasHeavyAttacker) continue
+        const nonKingDefs = chess.attackers(sq as Square, defenderColor).filter((s) => s !== kingSq)
+        if (nonKingDefs.length === 1 && nonKingDefs[0]) {
+          if (isMateGuardSquare(fen, sq, nonKingDefs[0], defenderColor, enemy)) {
+            addDuty(nonKingDefs[0], sq)
+          }
+        }
+      }
+    }
+  }
+
+  return [...dutiesMap.entries()]
+    .filter(([, v]) => v.duties.length >= 2)
+    .map(([square, v]) => ({ square, piece: v.piece, duties: v.duties }))
+}
+
 export interface MoveTactics {
   fork: boolean
   pin: boolean
   skewer: boolean
+  discoveredAttack: boolean
+  doubleCheck: boolean
 }
 
-const NONE: MoveTactics = { fork: false, pin: false, skewer: false }
+const NONE: MoveTactics = {
+  fork: false,
+  pin: false,
+  skewer: false,
+  discoveredAttack: false,
+  doubleCheck: false,
+}
 
 /** The tactics created by the piece that plays `uci` in `fen`. */
 export function moveTactics(fen: string, uci: string): MoveTactics {
@@ -121,10 +312,13 @@ export function moveTactics(fen: string, uci: string): MoveTactics {
     })
     const after = chess.fen()
     const lines = lineTactics(after, move.to)
+    const discovered = discoveredAttacks(fen, uci)
     return {
       fork: forkTargets(after, move.to).length >= 2,
       pin: lines.some((l) => l.kind === 'pin'),
       skewer: lines.some((l) => l.kind === 'skewer'),
+      discoveredAttack: discovered.length > 0,
+      doubleCheck: discovered.some((d) => d.doubleCheck),
     }
   } catch {
     return NONE
