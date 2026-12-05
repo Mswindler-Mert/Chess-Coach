@@ -200,12 +200,20 @@ function PuzzleTrainer({
     <div className="flex min-w-0 flex-col gap-4">
       {back}
       <header className="flex min-w-0 flex-col gap-2">
-        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-          <h1 className="min-w-0 break-words text-2xl font-bold">{t('puzzles.title')}</h1>
-          <p className="min-w-0 break-words text-sm text-slate-400">
-            {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
-            {session.total > 0 && ` · ${t('puzzles.session', session)}`}
-          </p>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="min-w-0 break-words text-2xl font-bold">{t('puzzles.title')}</h1>
+            <p className="min-w-0 break-words text-sm text-slate-400">
+              {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
+              {session.total > 0 && ` · ${t('puzzles.session', session)}`}
+            </p>
+          </div>
+          <a
+            href={routeHref({ name: 'tactics', username })}
+            className="shrink-0 rounded-xl border border-indigo-500/50 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 transition-colors hover:border-indigo-400 hover:bg-indigo-500/25"
+          >
+            🎓 {t('nav.tactics')} →
+          </a>
         </div>
         {srSummary && srSummary.total > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">

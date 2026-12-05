@@ -1,10 +1,20 @@
 import { Chess, type Square } from 'chess.js'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { describeMove } from '../../core/analysis/explainMove'
 import { cheapestCapturer, type ThreatCapture } from '../../core/analysis/hanging'
+import type { Motif } from '../../core/analysis/motifs'
 import { normalizeUsername } from '../../core/api/username'
 import type { Color } from '../../core/games/model'
+import {
+  buildReflexOptions,
+  pickReflexDeck,
+  REFLEX_SECONDS,
+  scoreReflexAnswer,
+  type ReflexMoveChoice,
+  type ReflexQuestion,
+  type ReflexScoreState,
+} from '../../core/training/blunderHunter'
 import {
   intervalDays,
   planPuzzles,
@@ -17,13 +27,24 @@ import {
   type SquareCheck,
 } from '../../core/training/hangingDrills'
 import { recordActivity } from '../../db/daily'
-import { loadHangingDrills } from '../../db/hanging'
+import {
+  getReflexBest,
+  loadHangingDrills,
+  loadReflexQuestions,
+  saveReflexBest,
+} from '../../db/hanging'
 import { listPuzzleProgress, savePuzzleProgress } from '../../db/puzzles'
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
+import { MotifChips } from '../analysis'
 import { formatDate } from '../format'
-import { formatMoveAction, formatPlayedSentence, formatThreatSentence } from '../moveText'
+import {
+  formatMoveAction,
+  formatMoveBadge,
+  formatPlayedSentence,
+  formatThreatSentence,
+} from '../moveText'
 import { routeHref } from '../router'
-import { playSound } from '../sound'
+import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
 
 const ring = (color: string): CSSProperties => ({ boxShadow: `inset 0 0 0 4px ${color}` })
@@ -34,11 +55,78 @@ const MISSED = ring('rgba(244, 63, 94, 0.95)')
 const WRONG = ring('rgba(251, 146, 60, 0.95)')
 const ARROW_THREAT = 'rgba(244, 63, 94, 0.9)'
 const ARROW_GOOD = 'rgba(16, 185, 129, 0.9)'
+const ARROW_OPT_A = 'rgba(56, 189, 248, 0.9)'
+const ARROW_OPT_B = 'rgba(245, 158, 11, 0.9)'
+const REFLEX_DURATION_MS = REFLEX_SECONDS * 1000
 
-export function HangingPage({ username: rawUsername }: { username: string }) {
+export function HangingPage({
+  username: rawUsername,
+  initialMode = 'drills',
+}: {
+  username: string
+  initialMode?: 'drills' | 'reflex'
+}) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <HangingTrainer username={username} />
+  return <HangingWorkspace username={username} initialMode={initialMode} />
+}
+
+function HangingWorkspace({
+  username,
+  initialMode,
+}: {
+  username: string
+  initialMode: 'drills' | 'reflex'
+}) {
+  const [mode, setMode] = useState<'drills' | 'reflex'>(initialMode)
+
+  const back = (
+    <a
+      href={routeHref({ name: 'games', username })}
+      className="self-start text-sm text-emerald-400 hover:underline"
+    >
+      ← {t('nav.backToGames')}
+    </a>
+  )
+
+  return (
+    <div className="flex flex-col gap-4">
+      {back}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">
+          {mode === 'reflex' ? t('reflex.title') : t('hanging.title')}
+        </h1>
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
+          <button
+            type="button"
+            aria-pressed={mode === 'drills'}
+            onClick={() => setMode('drills')}
+            className={`min-h-9 rounded-lg px-3.5 text-sm font-medium transition-colors ${
+              mode === 'drills' ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            🎯 {t('hanging.tab.drills')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'reflex'}
+            onClick={() => setMode('reflex')}
+            className={`min-h-9 rounded-lg px-3.5 text-sm font-medium transition-colors ${
+              mode === 'reflex' ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            ⚡ {t('hanging.tab.reflex')}
+          </button>
+        </div>
+      </div>
+
+      {mode === 'drills' ? (
+        <HangingTrainer username={username} />
+      ) : (
+        <BlunderHunterMode username={username} />
+      )}
+    </div>
+  )
 }
 
 function HangingTrainer({ username }: { username: string }) {
@@ -78,29 +166,13 @@ function HangingTrainer({ username }: { username: string }) {
     void savePuzzleProgress(next)
   }
 
-  const back = (
-    <a
-      href={routeHref({ name: 'games', username })}
-      className="self-start text-sm text-emerald-400 hover:underline"
-    >
-      ← {t('nav.backToGames')}
-    </a>
-  )
-
   if (!drills || !plan) {
-    return (
-      <div className="flex flex-col gap-3">
-        {back}
-        <p className="text-slate-400">{t('hanging.loading')}</p>
-      </div>
-    )
+    return <p className="text-slate-400">{t('hanging.loading')}</p>
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {back}
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('hanging.title')}</h1>
         <p className="text-sm text-slate-400">
           {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
           {session.total > 0 && ` · ${t('puzzles.session', session)}`}
@@ -130,6 +202,460 @@ function HangingTrainer({ username }: { username: string }) {
           >
             {t('puzzles.goToGames')}
           </a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BlunderHunterMode({ username }: { username: string }) {
+  const boardColors = useBoardColors()
+  const [now] = useState(() => Date.now())
+  const [deck, setDeck] = useState<ReflexQuestion[] | null>(null)
+  const [started, setStarted] = useState(false)
+  const [index, setIndex] = useState(0)
+  const [options, setOptions] = useState<[ReflexMoveChoice, ReflexMoveChoice] | null>(null)
+  const [remainingMs, setRemainingMs] = useState(REFLEX_DURATION_MS)
+  const [outcome, setOutcome] = useState<{
+    pickedIndex: number | null
+    correct: boolean
+    timedOut: boolean
+    pointsEarned: number
+  } | null>(null)
+  const [stats, setStats] = useState<ReflexScoreState>({
+    score: 0,
+    streak: 0,
+    bestScore: 0,
+    bestStreak: 0,
+    answered: 0,
+    correctCount: 0,
+  })
+  const deadlineRef = useRef<number>(0)
+
+  useEffect(() => {
+    void Promise.all([loadReflexQuestions(username, now), getReflexBest(username)]).then(
+      ([questions, saved]) => {
+        const shuffled = pickReflexDeck(questions)
+        setDeck(shuffled)
+        setStats((s) => ({
+          ...s,
+          bestScore: saved.bestScore,
+          bestStreak: saved.bestStreak,
+        }))
+        if (shuffled[0]) setOptions(buildReflexOptions(shuffled[0]))
+      },
+    )
+  }, [username, now])
+
+  const current = deck && deck.length > 0 ? deck[index % deck.length]! : null
+
+  const submitAnswer = useCallback(
+    (pickedIndex: number | null, timedOut: boolean, msLeft: number) => {
+      if (!current || !options || outcome) return
+      const picked = pickedIndex !== null ? options[pickedIndex] : null
+      const correct = !timedOut && Boolean(picked?.isSafe)
+      const res = scoreReflexAnswer(stats, correct, msLeft)
+      setStats(res.next)
+      setOutcome({
+        pickedIndex,
+        correct,
+        timedOut,
+        pointsEarned: res.pointsEarned,
+      })
+      if (correct) {
+        playMoveSan(current.safeMove.san)
+        playSound('correct')
+      } else {
+        playSound('wrong')
+      }
+      void recordActivity()
+      if (res.next.bestScore > stats.bestScore || res.next.bestStreak > stats.bestStreak) {
+        void saveReflexBest(username, {
+          bestScore: res.next.bestScore,
+          bestStreak: res.next.bestStreak,
+        })
+      }
+    },
+    [current, options, outcome, stats, username],
+  )
+
+  useEffect(() => {
+    if (!started || !current || outcome) return
+    deadlineRef.current = Date.now() + REFLEX_DURATION_MS
+    const id = window.setInterval(() => {
+      const left = Math.max(0, deadlineRef.current - Date.now())
+      setRemainingMs(left)
+      if (left <= 0) {
+        window.clearInterval(id)
+        submitAnswer(null, true, 0)
+      }
+    }, 50)
+    return () => window.clearInterval(id)
+  }, [started, current, outcome, submitAnswer])
+
+  const startOrNextRound = useCallback(
+    (resetSession = false) => {
+      if (!deck || deck.length === 0) return
+      const nextList = resetSession ? pickReflexDeck(deck) : deck
+      if (resetSession) setDeck(nextList)
+      const nextIdx = resetSession ? 0 : index + 1
+      const nextQ = nextList[nextIdx % nextList.length]!
+      if (resetSession) {
+        setStats((s) => ({
+          ...s,
+          score: 0,
+          streak: 0,
+          answered: 0,
+          correctCount: 0,
+        }))
+      }
+      setIndex(nextIdx)
+      setOptions(buildReflexOptions(nextQ))
+      setOutcome(null)
+      setRemainingMs(REFLEX_DURATION_MS)
+      setStarted(true)
+    },
+    [deck, index],
+  )
+
+  useEffect(() => {
+    if (!started) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey) return
+      if (!outcome) {
+        if (e.key === '1') {
+          e.preventDefault()
+          submitAnswer(0, false, remainingMs)
+        } else if (e.key === '2') {
+          e.preventDefault()
+          submitAnswer(1, false, remainingMs)
+        }
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        startOrNextRound(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [started, outcome, remainingMs, submitAnswer, startOrNextRound])
+
+  const optDetails = useMemo(() => {
+    if (!current || !options) return null
+    return [
+      describeMove(current.fen, options[0].uci),
+      describeMove(current.fen, options[1].uci),
+    ] as const
+  }, [current, options])
+
+  const badAfterReason = useMemo(() => {
+    if (!current) return null
+    const badMove = describeMove(current.fen, current.badMove.uci)
+    if (!badMove) return null
+    const enemy: Color = current.color === 'white' ? 'black' : 'white'
+    const cap = cheapestCapturer(badMove.fenAfter, badMove.to, enemy)
+    return cap ? formatThreatSentence(cap, 'own') : null
+  }, [current])
+
+  if (!deck) {
+    return <p className="text-slate-400">{t('hanging.loading')}</p>
+  }
+
+  if (deck.length === 0 || !current || !options) {
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-slate-300">
+        <p>{t('reflex.empty')}</p>
+        <a
+          href={routeHref({ name: 'games', username })}
+          className="self-start text-emerald-400 hover:underline"
+        >
+          {t('puzzles.goToGames')}
+        </a>
+      </div>
+    )
+  }
+
+  const secondsLeft = remainingMs / 1000
+  const timerPct = Math.max(0, Math.min(100, (remainingMs / REFLEX_DURATION_MS) * 100))
+  const timerBarColor =
+    secondsLeft <= 3 ? 'bg-rose-500' : secondsLeft <= 5.5 ? 'bg-amber-400' : 'bg-emerald-500'
+
+  const arrows = !started
+    ? []
+    : outcome
+      ? [
+          {
+            startSquare: current.safeMove.uci.slice(0, 2),
+            endSquare: current.safeMove.uci.slice(2, 4),
+            color: ARROW_GOOD,
+          },
+          {
+            startSquare: current.badMove.uci.slice(0, 2),
+            endSquare: current.badMove.uci.slice(2, 4),
+            color: ARROW_THREAT,
+          },
+        ]
+      : [
+          {
+            startSquare: options[0].uci.slice(0, 2),
+            endSquare: options[0].uci.slice(2, 4),
+            color: ARROW_OPT_A,
+          },
+          {
+            startSquare: options[1].uci.slice(0, 2),
+            endSquare: options[1].uci.slice(2, 4),
+            color: ARROW_OPT_B,
+          },
+        ]
+
+  const squareStyles: Record<string, CSSProperties> = {}
+  if (outcome && outcome.pickedIndex !== null) {
+    const picked = options[outcome.pickedIndex]!
+    const color = outcome.correct ? FOUND : MISSED
+    squareStyles[picked.uci.slice(0, 2)] = color
+    squareStyles[picked.uci.slice(2, 4)] = color
+  }
+
+  function handleBoardSquareClick(square: string) {
+    if (!started || outcome || !options) return
+    const matches = options
+      .map((o, idx) => ({ o, idx }))
+      .filter(({ o }) => o.uci.slice(2, 4) === square)
+    if (matches.length === 1) {
+      submitAnswer(matches[0]!.idx, false, remainingMs)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-slate-400">{t('reflex.intro')}</p>
+
+      {/* Score & streak HUD */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
+          <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('reflex.score')}
+          </p>
+          <p className="font-mono text-xl font-bold text-emerald-300 tabular-nums">{stats.score}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
+          <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('reflex.streak')}
+          </p>
+          <p className="font-mono text-xl font-bold text-amber-300 tabular-nums">
+            {stats.streak > 0 ? `🔥 ${stats.streak}` : '0'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
+          <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('reflex.bestScore')}
+          </p>
+          <p className="font-mono text-xl font-bold text-slate-100 tabular-nums">
+            {stats.bestScore}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
+          <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            {t('reflex.bestStreak')}
+          </p>
+          <p className="font-mono text-xl font-bold text-slate-100 tabular-nums">
+            {stats.bestStreak}
+          </p>
+        </div>
+      </div>
+
+      {!started ? (
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-rose-500/40 bg-slate-900/95 p-5">
+          <p className="text-base font-semibold text-white">{t('reflex.readyTitle')}</p>
+          <p className="text-sm text-slate-300">
+            {t('reflex.readyBody', { count: deck.length, seconds: REFLEX_SECONDS })}
+          </p>
+          <button
+            type="button"
+            onClick={() => startOrNextRound(true)}
+            className="min-h-11 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white transition-colors hover:bg-rose-500"
+          >
+            ⚡ {t('reflex.start')}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
+            {/* 10s countdown bar */}
+            <div className="flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-3">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-300">{t('reflex.timerLabel')}</span>
+                <span
+                  className={`font-mono text-base font-bold tabular-nums ${
+                    secondsLeft <= 3 ? 'animate-pulse text-rose-400' : 'text-slate-100'
+                  }`}
+                >
+                  {formatNumber(secondsLeft, 1)}s
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-[width] duration-75 ${timerBarColor}`}
+                  style={{ width: `${timerPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="club-board-frame w-full">
+              <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
+                <Chessboard
+                  options={{
+                    id: 'reflex-board',
+                    position: current.fen,
+                    boardOrientation: current.color,
+                    allowDragging: false,
+                    allowDrawingArrows: false,
+                    onSquareClick: ({ square }) => handleBoardSquareClick(square),
+                    arrows,
+                    squareStyles,
+                    ...boardColors,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <aside className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-semibold text-slate-100">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
+                      current.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
+                    }`}
+                  />
+                  {t('coach.youAre', { color: t(`color.${current.color}`) })}
+                </span>
+                <span className="font-mono text-xs text-slate-400 tabular-nums">
+                  {t('reflex.moveNum', { move: Math.ceil(current.ply / 2) })} ·{' '}
+                  {formatDate(current.endTime)}
+                </span>
+              </div>
+              <p className="text-base font-bold text-white">{t('reflex.prompt')}</p>
+              <p className="text-xs text-slate-400">{t('reflex.shortcutHint')}</p>
+            </div>
+
+            {/* 2 candidate move cards */}
+            <div className="flex flex-col gap-2.5">
+              {options.map((opt, idx) => {
+                const details = optDetails?.[idx] ?? null
+                const isOptA = idx === 0
+                const pickedThis = outcome?.pickedIndex === idx
+                let cardClass = isOptA
+                  ? 'border-sky-500/50 bg-sky-950/30 hover:border-sky-400 hover:bg-sky-950/50'
+                  : 'border-amber-500/50 bg-amber-950/30 hover:border-amber-400 hover:bg-amber-950/50'
+                if (outcome) {
+                  if (opt.isSafe) {
+                    cardClass = 'border-emerald-500 bg-emerald-950/45 text-emerald-100'
+                  } else if (pickedThis) {
+                    cardClass = 'border-rose-500 bg-rose-950/45 text-rose-100'
+                  } else {
+                    cardClass = 'border-slate-800 bg-slate-900/50 text-slate-400 opacity-75'
+                  }
+                }
+                return (
+                  <button
+                    key={`${current.id}:${opt.uci}`}
+                    type="button"
+                    disabled={outcome !== null}
+                    onClick={() => submitAnswer(idx, false, remainingMs)}
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors disabled:cursor-default ${cardClass}`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`grid size-8 shrink-0 place-items-center rounded-lg font-mono text-sm font-extrabold ${
+                          outcome
+                            ? opt.isSafe
+                              ? 'bg-emerald-500 text-slate-950'
+                              : pickedThis
+                                ? 'bg-rose-500 text-white'
+                                : 'bg-slate-800 text-slate-400'
+                            : isOptA
+                              ? 'bg-sky-500 text-slate-950'
+                              : 'bg-amber-400 text-slate-950'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-base font-bold text-white">
+                          {details ? formatMoveBadge(details) : opt.san}{' '}
+                          <span className="font-mono text-xs font-normal text-slate-400">
+                            ({opt.san})
+                          </span>
+                        </p>
+                        {details && (
+                          <p className="truncate text-xs text-slate-300">
+                            {formatMoveAction(details)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {outcome && (
+                      <span className="shrink-0 text-xs font-bold">
+                        {opt.isSafe ? `✓ ${t('reflex.safeTag')}` : `✕ ${t('reflex.blunderTag')}`}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {outcome && (
+              <div
+                role="status"
+                className={`flex flex-col gap-2 rounded-xl border p-3.5 ${
+                  outcome.correct
+                    ? 'border-emerald-600/70 bg-emerald-950/35'
+                    : 'border-rose-700/70 bg-rose-950/35'
+                }`}
+              >
+                <p
+                  className={`text-base font-bold ${
+                    outcome.correct ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {outcome.timedOut
+                    ? `⏱ ${t('reflex.timeout')}`
+                    : outcome.correct
+                      ? `✓ ${t('reflex.correct', { points: outcome.pointsEarned })}`
+                      : `✕ ${t('reflex.wrong')}`}
+                </p>
+                {badAfterReason && <p className="text-slate-200">{badAfterReason}</p>}
+                {current.motifs.length > 0 && <MotifChips motifs={current.motifs as Motif[]} />}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {outcome && (
+                <button
+                  type="button"
+                  onClick={() => startOrNextRound(false)}
+                  className="min-h-11 rounded-xl bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+                >
+                  {t('reflex.next')} →
+                </button>
+              )}
+              <a
+                href={routeHref({ name: 'game', username, id: current.gameId, ply: current.ply })}
+                className="grid min-h-11 place-items-center rounded-xl border border-slate-700 px-4 text-slate-200 hover:border-slate-500"
+              >
+                {t('puzzles.viewGame')}
+              </a>
+              <button
+                type="button"
+                onClick={() => startOrNextRound(true)}
+                className="min-h-11 rounded-xl border border-slate-700 px-4 text-slate-300 hover:border-slate-500"
+              >
+                ↺ {t('reflex.reset')}
+              </button>
+            </div>
+          </aside>
         </div>
       )}
     </div>

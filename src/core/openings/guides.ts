@@ -57,6 +57,8 @@ export interface OpeningLine {
   title: BilingualText
   /** Short cue: "When the opponent plays 3... Bc5" */
   when: BilingualText
+  /** Optional custom starting FEN (used for middlegame tactical mini-lessons). */
+  startFen?: string
   moves: readonly GuideMove[]
 }
 
@@ -2694,7 +2696,7 @@ export const OPENING_GUIDES: readonly OpeningGuide[] = [
 export function buildOpeningSteps(guide: OpeningGuide, lineId: string): OpeningStep[] {
   const line = guide.lines.find((l) => l.id === lineId)
   if (!line) return []
-  const chess = new Chess()
+  const chess = line.startFen ? new Chess(line.startFen) : new Chess()
   const steps: OpeningStep[] = []
   line.moves.forEach((entry, index) => {
     const fenBefore = chess.fen()

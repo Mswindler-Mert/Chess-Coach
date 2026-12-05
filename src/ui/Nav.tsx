@@ -1,8 +1,9 @@
 ﻿import { useEffect, useState, useSyncExternalStore } from 'react'
 import { OPENING_GUIDES } from '../core/openings/guides'
+import { TACTIC_LESSONS } from '../core/openings/tacticLessons'
 import { loadDailyPlan } from '../db/daily'
 import { getGameFilter } from '../db/games'
-import { getOpeningProgress } from '../db/openings'
+import { getGuideProgress, getOpeningProgress, TACTIC_PROGRESS_KEY } from '../db/openings'
 import { analysisRunner } from '../engine/runner'
 import { t, type MessageKey } from '../i18n'
 import { AnalysisBadge } from './analysis'
@@ -101,6 +102,19 @@ const ITEMS: readonly NavItem[] = [
     ),
   },
   {
+    id: 'tactics',
+    label: 'nav.tactics',
+    icon: (c) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M12 3 3 8l9 5 9-5-9-5Zm-6 7.5v5.2a8 8 0 0 0 12 0v-5.2"
+        />
+      </svg>
+    ),
+  },
+  {
     id: 'endgames',
     label: 'nav.endgames',
     icon: (c) => (
@@ -183,6 +197,8 @@ interface SidebarCounts {
   hanging: number
   openingsDone: number
   openingsTotal: number
+  tacticsDone: number
+  tacticsTotal: number
 }
 
 function useSidebarCounts(username: string): SidebarCounts {
@@ -191,23 +207,32 @@ function useSidebarCounts(username: string): SidebarCounts {
     hanging: 0,
     openingsDone: 0,
     openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
+    tacticsDone: 0,
+    tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
   })
 
   useEffect(() => {
     let active = true
     const load = async () => {
       try {
-        const [filter, opProg] = await Promise.all([getGameFilter(), getOpeningProgress()])
+        const [filter, opProg, tacProg] = await Promise.all([
+          getGameFilter(),
+          getOpeningProgress(),
+          getGuideProgress(TACTIC_PROGRESS_KEY),
+        ])
         const daily = await loadDailyPlan(username, Date.now(), filter)
         if (!active) return
         const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
         const hangingItem = daily.plan.find((i) => i.kind === 'hanging')
         const openingsDone = Object.values(opProg).filter(Boolean).length
+        const tacticsDone = Object.values(tacProg).filter(Boolean).length
         setCounts({
           puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
           hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
           openingsDone,
           openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
+          tacticsDone,
+          tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
         })
       } catch {
         // Ignore transient db errors in sidebar badges.
@@ -260,7 +285,7 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
             <span className="truncate font-mono text-sm font-bold tracking-wider uppercase">
               {t('app.title')}
             </span>
-            <span className="font-mono text-[11px] text-emerald-400/90">v2.6</span>
+            <span className="font-mono text-[11px] text-emerald-400/90">v2.7</span>
           </div>
         </a>
         <button
@@ -333,7 +358,9 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
                 ? String(counts.hanging)
                 : item.id === 'openings' && counts.openingsDone < counts.openingsTotal
                   ? `${counts.openingsDone}/${counts.openingsTotal}`
-                  : null
+                  : item.id === 'tactics' && counts.tacticsDone < counts.tacticsTotal
+                    ? `${counts.tacticsDone}/${counts.tacticsTotal}`
+                    : null
           return (
             <a
               key={item.id}

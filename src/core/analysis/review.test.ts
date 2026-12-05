@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyMoments } from './review'
+import { keyMoments, nextCriticalPly, prevCriticalPly } from './review'
 import type { MoveAnalysis, MoveClass } from './types'
 
 const move = (ply: number, color: 'white' | 'black', loss: number, moveClass: MoveClass) =>
@@ -36,5 +36,25 @@ describe('keyMoments', () => {
 
   it('respects the limit', () => {
     expect(keyMoments(moves, 'white', 1).map((m) => m.ply)).toEqual([9])
+  })
+})
+
+describe('critical ply navigation', () => {
+  const moments = [{ ply: 12 }, { ply: 24 }, { ply: 38 }]
+
+  it('finds the next critical ply strictly after currentPly', () => {
+    expect(nextCriticalPly(moments, 0)).toBe(12)
+    expect(nextCriticalPly(moments, 12)).toBe(24)
+    expect(nextCriticalPly(moments, 25)).toBe(38)
+    expect(nextCriticalPly(moments, 38)).toBeNull()
+    expect(nextCriticalPly([], 0)).toBeNull()
+  })
+
+  it('finds the previous critical ply strictly before currentPly', () => {
+    expect(prevCriticalPly(moments, 45)).toBe(38)
+    expect(prevCriticalPly(moments, 38)).toBe(24)
+    expect(prevCriticalPly(moments, 13)).toBe(12)
+    expect(prevCriticalPly(moments, 12)).toBeNull()
+    expect(prevCriticalPly(moments, 0)).toBeNull()
   })
 })

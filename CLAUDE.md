@@ -749,3 +749,32 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - `RivalShareCard`: kafa kafaya skor, en sık yapılan hata ve isabet kıyaslamasını tek tıkla
     HTML5 Canvas 2D üzerinden PNG olarak indirir (`chess-coach-vs-<rakip>.png`) veya metin özeti olarak kopyalar.
 - **Sürüm (`src/ui/Nav.tsx`):** Sol üst sürüm etiketi `v2.6` yapıldı.
+
+### Maç İncelemede PV Önizleme, Kritik Hamle Animasyonu, Boşa Koyma Avcısı & Orta Oyun Mini Dersleri — v2.7 (2026-12-05)
+- **Maç İncelemede "Devamını Gör" (`src/ui/pages/GamePage.tsx`):**
+  - `MoveInsight` içindeki "Bu pozisyonda en iyisi" satırının yanına `▶ Devamını Gör` düğmesi eklendi.
+  - Mevcut maç `ply` değerinden sapmadan (`pvPreview` yerel önizleme durumu) motorun 4–6 yarım
+    hamlelik PV devam yolunu yeşil (kullanıcı) ve mavi (rakip) oklarla, `◀ ▶`, `▶ Otomatik Oynat`
+    ve tıklanabilir hamle çipleriyle tahtada oynatır; üstte/altta `↩ Maça Dön` düğmesiyle tek
+    tıkla maça döner (`Escape` / `←` / `→` destekli).
+- **Kritik Hamleye Otomatik İlerle (`src/core/analysis/review.ts`, `src/ui/pages/GamePage.tsx`):**
+  - `nextCriticalPly` ve `prevCriticalPly` saf yardımcıları eklendi (`review.test.ts` ile testli).
+  - Tahta altı kontrollerin altına `⏮ Önceki Kritik` ve `⏭ Sonraki Kritik Hamle` düğmeleri
+    eklendi; aradaki hamleleri ~270 ms aralıklarla sesli ve animasyonlu şekilde oynatıp kritik
+    hamlede durur, herhangi bir tuşa veya gezinme düğmesine basıldığında anında kesilir.
+- **Refleks Testi — "Boşa Koyma Avcısı" (`src/core/training/blunderHunter.ts`, `src/db/hanging.ts`, `src/ui/pages/HangingPage.tsx`):**
+  - `generateReflexQuestions`, `buildReflexOptions`, `pickReflexDeck` ve `scoreReflexAnswer` saf
+    fonksiyonları eklendi (`blunderHunter.test.ts` ile testli).
+  - `HangingPage` üstüne `🎯 Tahtada Bul` / `⚡ Boşa Koyma Avcısı` sekmesi (ve `#/u/:user/hanging/reflex`
+    rotası) eklendi. Kullanıcının kendi hata/blunder pozisyonlarından 2 aday hamleyi (güvenli
+    hamle vs oyundaki hata) tahtada oklarla gösterip 10 saniye geri sayımla seçtirir; skor,
+    seri (`streak`) ve kalıcı en iyi skor/seri (`settings.reflexBest:<user>`) tutar.
+- **Orta Oyun "Tahtada Gör" Taktik Mini Dersleri (`src/core/openings/tacticLessons.ts`, `src/ui/OpeningTrainer.tsx`, `src/ui/pages/TacticsPage.tsx`, `src/ui/Nav.tsx`):**
+  - `OpeningLine.startFen` ve genelleştirilmiş `OpeningTrainer` ile 4 etkileşimli orta oyun dersi
+    eklendi: **Çatal Tuzağından Kaçış**, **Arka Koridor Matı**, **Açmazdaki Taşa Saldırı**,
+    **Şah-Alış-Tehdit Kontrol Listesi** (her biri 2 senaryo + "Ya Farklı Oynanırsa?" dalları,
+    `tacticLessons.test.ts` ile `chess.js` yasal hamle doğrulamalı).
+  - `#/u/:user/tactics` rotası, sol menü `Orta Oyun` sekmesi ve `Bulmaca`/`Açılış` sayfalarından
+    doğrudan erişim eklendi; ilerleme `settings.tacticProgress` içinde saklanır.
+- **i18n & Sürüm (`src/i18n/tr.ts`, `src/i18n/en.ts`, `src/ui/Nav.tsx`):** Tüm yeni metinler
+  Türkçe ve İngilizce sözlüklere eklendi; sol üst sürüm etiketi `v2.7` yapıldı.

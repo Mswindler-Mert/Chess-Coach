@@ -5,21 +5,35 @@ import { checkPrinciples, type PrincipleWarning } from '../core/openings/princip
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
 
-const OPENING_PROGRESS_KEY = 'openingProgress'
+export const OPENING_PROGRESS_KEY = 'openingProgress'
+export const TACTIC_PROGRESS_KEY = 'tacticProgress'
 
 export type OpeningProgress = Record<string, boolean>
 
-export async function getOpeningProgress(): Promise<OpeningProgress> {
-  const row = await db.settings.get(OPENING_PROGRESS_KEY)
+export async function getGuideProgress(
+  storageKey = OPENING_PROGRESS_KEY,
+): Promise<OpeningProgress> {
+  const row = await db.settings.get(storageKey)
   if (!row || typeof row.value !== 'object' || row.value === null) return {}
   return row.value as OpeningProgress
 }
 
-export async function markOpeningLineDone(lineKey: string): Promise<OpeningProgress> {
-  const current = await getOpeningProgress()
+export async function markGuideLineDone(
+  lineKey: string,
+  storageKey = OPENING_PROGRESS_KEY,
+): Promise<OpeningProgress> {
+  const current = await getGuideProgress(storageKey)
   const next = { ...current, [lineKey]: true }
-  await db.settings.put({ key: OPENING_PROGRESS_KEY, value: next })
+  await db.settings.put({ key: storageKey, value: next })
   return next
+}
+
+export function getOpeningProgress(): Promise<OpeningProgress> {
+  return getGuideProgress(OPENING_PROGRESS_KEY)
+}
+
+export function markOpeningLineDone(lineKey: string): Promise<OpeningProgress> {
+  return markGuideLineDone(lineKey, OPENING_PROGRESS_KEY)
 }
 
 export interface OpeningsData {

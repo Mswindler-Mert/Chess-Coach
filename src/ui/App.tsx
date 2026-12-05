@@ -14,6 +14,7 @@ const GamePage = lazyPage(() => import('./pages/GamePage').then((m) => m.GamePag
 const PuzzlePage = lazyPage(() => import('./pages/PuzzlePage').then((m) => m.PuzzlePage))
 const EndgamesPage = lazyPage(() => import('./pages/EndgamesPage').then((m) => m.EndgamesPage))
 const OpeningsPage = lazyPage(() => import('./pages/OpeningsPage').then((m) => m.OpeningsPage))
+const TacticsPage = lazyPage(() => import('./pages/TacticsPage').then((m) => m.TacticsPage))
 const HangingPage = lazyPage(() => import('./pages/HangingPage').then((m) => m.HangingPage))
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage').then((m) => m.DashboardPage))
 const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
@@ -119,7 +120,19 @@ export default function App() {
               />
             )}
             {route.name === 'hanging' && (
-              <HangingPage key={route.username} username={route.username} />
+              <HangingPage
+                key={`${route.username}:${route.mode ?? 'drills'}`}
+                username={route.username}
+                initialMode={route.mode ?? 'drills'}
+              />
+            )}
+            {route.name === 'tactics' && (
+              <TacticsPage
+                key={`${route.username}:${route.guide ?? ''}:${route.line ?? ''}`}
+                username={route.username}
+                initialGuideId={route.guide ?? null}
+                initialLineId={route.line ?? null}
+              />
             )}
             {route.name === 'openings' && (
               <OpeningsPage

@@ -17,7 +17,12 @@ import {
   type WhatIfStep,
 } from '../core/openings/guides'
 import { recordCategoryActivity } from '../db/daily'
-import { getOpeningProgress, markOpeningLineDone, type OpeningProgress } from '../db/openings'
+import {
+  getGuideProgress,
+  markGuideLineDone,
+  OPENING_PROGRESS_KEY,
+  type OpeningProgress,
+} from '../db/openings'
 import { getLanguage, t } from '../i18n'
 import { ProgressBar } from './analysis'
 import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from './MoveHistory'
@@ -60,23 +65,37 @@ function textOf(b: BilingualText): string {
 export function OpeningTrainer({
   initialGuideId = null,
   initialLineId = null,
+  guides = OPENING_GUIDES,
+  progressKey = OPENING_PROGRESS_KEY,
+  introText,
+  backText,
+  variationsText,
+  offbookText,
+  activityCategory = 'openings',
 }: {
   initialGuideId?: string | null
   initialLineId?: string | null
+  guides?: readonly OpeningGuide[]
+  progressKey?: string
+  introText?: string
+  backText?: string
+  variationsText?: string
+  offbookText?: string
+  activityCategory?: 'openings' | 'puzzles'
 }) {
   const [progress, setProgress] = useState<OpeningProgress>({})
   const [guideId, setGuideId] = useState<string | null>(initialGuideId)
 
   useEffect(() => {
-    void getOpeningProgress().then(setProgress)
-  }, [])
+    void getGuideProgress(progressKey).then(setProgress)
+  }, [progressKey])
 
-  const selected = OPENING_GUIDES.find((g) => g.id === guideId) ?? null
+  const selected = guides.find((g) => g.id === guideId) ?? null
 
   async function onLineComplete(key: string) {
-    const updated = await markOpeningLineDone(key)
+    const updated = await markGuideLineDone(key, progressKey)
     setProgress(updated)
-    await recordCategoryActivity('openings')
+    await recordCategoryActivity(activityCategory)
   }
 
   if (selected) {
@@ -88,15 +107,18 @@ export function OpeningTrainer({
         progress={progress}
         onComplete={onLineComplete}
         onBack={() => setGuideId(null)}
+        backText={backText}
+        variationsText={variationsText}
+        offbookText={offbookText}
       />
     )
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-300">{t('openings.guide.intro')}</p>
+      <p className="text-sm text-slate-300">{introText ?? t('openings.guide.intro')}</p>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {OPENING_GUIDES.map((guide) => {
+        {guides.map((guide) => {
           const done = guide.lines.filter((l) => progress[openingLineKey(guide.id, l.id)]).length
           const total = guide.lines.length
           return (
@@ -150,12 +172,18 @@ function GuideLesson({
   progress,
   onComplete,
   onBack,
+  backText,
+  variationsText,
+  offbookText,
 }: {
   guide: OpeningGuide
   initialLineId?: string | null
   progress: OpeningProgress
   onComplete: (lineKey: string) => Promise<void>
   onBack: () => void
+  backText?: string
+  variationsText?: string
+  offbookText?: string
 }) {
   const validInitial =
     initialLineId && guide.lines.some((l) => l.id === initialLineId)
@@ -176,7 +204,7 @@ function GuideLesson({
           onClick={onBack}
           className="text-sm font-medium text-emerald-400 hover:underline"
         >
-          ← {t('openings.guide.back')}
+          ← {backText ?? t('openings.guide.back')}
         </button>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-200">
           <span
@@ -227,7 +255,7 @@ function GuideLesson({
       {/* Variation selector */}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
-          {t('openings.guide.variations')}
+          {variationsText ?? t('openings.guide.variations')}
         </legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {guide.lines.map((line) => {
@@ -268,6 +296,7 @@ function GuideLesson({
         onRestart={() => setRunId((r) => r + 1)}
         onComplete={() => void onComplete(openingLineKey(guide.id, lineId))}
         nextLine={nextLine}
+        offbookText={offbookText}
         onNextLine={
           nextLine
             ? () => {
@@ -295,6 +324,7 @@ function LineBoard({
   onRestart,
   onComplete,
   nextLine,
+  offbookText,
   onNextLine,
 }: {
   guide: OpeningGuide
@@ -304,6 +334,7 @@ function LineBoard({
   onRestart: () => void
   onComplete: () => void
   nextLine: OpeningGuide['lines'][number] | undefined
+  offbookText?: string
   onNextLine: (() => void) | undefined
 }) {
   const boardColors = useBoardColors()
@@ -325,7 +356,10 @@ function LineBoard({
   const displayedPly = viewPly !== null ? Math.max(0, Math.min(stepIndex, viewPly)) : stepIndex
   const isReviewingPast = !activeWhatIf && viewPly !== null && displayedPly < stepIndex
   const lastStep = displayedPly > 0 ? (steps[displayedPly - 1] ?? null) : null
-  const mainFen = lastStep ? lastStep.fenAfter : START_FEN
+  const lineStartFen = steps[0]?.fenBefore ?? START_FEN
+  const mainFen = lastStep ? lastStep.fenAfter : lineStartFen
+  const blackStarts = lineStartFen.split(' ')[1] === 'b'
+  const startMoveNumber = Number(lineStartFen.split(' ')[5] ?? '1') || 1
   const isUserTurn = Boolean(expected?.isUserMove) && !activeWhatIf && !isReviewingPast
   const myPrefix = guide.color === 'white' ? 'w' : 'b'
 
@@ -848,7 +882,7 @@ function LineBoard({
         {!activeWhatIf && (
           <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
             <p className="font-mono text-xs font-bold tracking-wider text-slate-400 uppercase">
-              🧭 {t('openings.guide.offbook')}
+              🧭 {offbookText ?? t('openings.guide.offbook')}
             </p>
             <p className="text-[15px] leading-relaxed text-slate-200">
               {textOf(guide.offbookRule)}
@@ -861,6 +895,8 @@ function LineBoard({
             moves={playedHistory}
             activePly={displayedPly}
             onSelectPly={(p) => setViewPly(p >= stepIndex ? null : p)}
+            blackStarts={blackStarts}
+            startMoveNumber={startMoveNumber}
             showControls
             enableKeyboard
           />

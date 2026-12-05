@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { sideToMove } from '../../core/analysis/analyzeGame'
 import { explainMistake } from '../../core/analysis/coachExplain'
 import { formatScore, uciToSan } from '../../core/analysis/display'
-import { describeMove } from '../../core/analysis/explainMove'
+import { buildLineSteps, describeMove, type LineStep } from '../../core/analysis/explainMove'
 import { gameAccuracy, whiteWinPercents } from '../../core/analysis/accuracy'
 import { tagGame, type Motif } from '../../core/analysis/motifs'
 import { hangingPieces } from '../../core/analysis/hanging'
-import { keyMoments } from '../../core/analysis/review'
+import { keyMoments, nextCriticalPly, prevCriticalPly } from '../../core/analysis/review'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
 import { buildReplay, clocksAt, fenAt, formatClock, type Replay } from '../../core/games/replay'
 import { gameSource } from '../../core/api/source'
@@ -24,7 +24,7 @@ import { EvalBar } from '../EvalBar'
 import { EvalGraph } from '../EvalGraph'
 import { MoveHistory, type MoveHistoryItem } from '../MoveHistory'
 import { MOVE_CLASS_TEXT, MOVE_SYMBOLS, useAnalysisRunner } from '../analysisStyles'
-import { playMoveSan } from '../sound'
+import { playMoveSan, playSound } from '../sound'
 import {
   endReasonLabel,
   formatDateTime,
@@ -32,13 +32,22 @@ import {
   timeClassLabel,
   timeControlLabel,
 } from '../format'
-import { formatBestReason, formatCoachTip, formatMoveAction, formatPlayedReason } from '../moveText'
+import {
+  formatBestReason,
+  formatCoachTip,
+  formatMoveAction,
+  formatMoveBadge,
+  formatPlayedReason,
+} from '../moveText'
 import { routeHref } from '../router'
 import { useBoardColors } from '../theme'
 
 const LAST_MOVE_STYLE = { backgroundColor: 'rgba(250, 204, 21, 0.45)' }
 const BEST_ARROW = 'rgba(16, 185, 129, 0.85)'
+const PV_OPP_ARROW = 'rgba(56, 189, 248, 0.9)'
 const THREAT_STYLE = { boxShadow: 'inset 0 0 0 4px rgba(244, 63, 94, 0.9)' }
+const AUTO_SEEK_INTERVAL_MS = 270
+const PV_AUTO_INTERVAL_MS = 950
 
 export function GamePage({
   username,
@@ -126,6 +135,12 @@ function Viewer({
   )
 }
 
+interface PvPreviewState {
+  anchorPly: number
+  startFen: string
+  steps: LineStep[]
+}
+
 function ReplayView({
   game,
   replay,
@@ -144,6 +159,11 @@ function ReplayView({
   const [ply, setPly] = useState(() => Math.max(0, Math.min(total, initialPly)))
   const [showArrow, setShowArrow] = useState(true)
   const [showThreats, setShowThreats] = useState(false)
+  const [autoSeekTarget, setAutoSeekTarget] = useState<number | null>(null)
+  const [pvPreview, setPvPreview] = useState<PvPreviewState | null>(null)
+  const [pvStep, setPvStep] = useState(0)
+  const [pvAuto, setPvAuto] = useState(false)
+
   const review = useMemo(
     () =>
       analysis
@@ -155,18 +175,125 @@ function ReplayView({
         : null,
     [analysis, game, replay],
   )
-  const go = (next: number) => {
-    const clamped = Math.max(0, Math.min(total, next))
-    if (clamped !== ply && clamped > 0) {
-      const moved = replay.moves[clamped - 1]
+
+  const moments = useMemo(
+    () => (analysis ? keyMoments(analysis.moves, game.userColor) : []),
+    [analysis, game.userColor],
+  )
+  const prevCritical = useMemo(() => prevCriticalPly(moments, ply), [moments, ply])
+  const nextCritical = useMemo(() => nextCriticalPly(moments, ply), [moments, ply])
+
+  const exitPv = useCallback(() => {
+    setPvPreview(null)
+    setPvStep(0)
+    setPvAuto(false)
+  }, [])
+
+  const go = useCallback(
+    (next: number) => {
+      setAutoSeekTarget(null)
+      exitPv()
+      const clamped = Math.max(0, Math.min(total, next))
+      if (clamped !== ply && clamped > 0) {
+        const moved = replay.moves[clamped - 1]
+        if (moved) playMoveSan(moved.san)
+      }
+      setPly(clamped)
+    },
+    [exitPv, ply, replay.moves, total],
+  )
+
+  const stepPvTo = useCallback(
+    (next: number) => {
+      if (!pvPreview) return
+      const clamped = Math.max(0, Math.min(pvPreview.steps.length, next))
+      setPvAuto(false)
+      if (clamped > pvStep && pvPreview.steps[clamped - 1]) {
+        playMoveSan(pvPreview.steps[clamped - 1]!.move.san)
+      } else if (clamped < pvStep) {
+        playSound('move')
+      }
+      setPvStep(clamped)
+    },
+    [pvPreview, pvStep],
+  )
+
+  const startPvPreview = useCallback((anchorPly: number, startFen: string, steps: LineStep[]) => {
+    if (steps.length === 0) return
+    setAutoSeekTarget(null)
+    setPvPreview({ anchorPly, startFen, steps })
+    setPvStep(1)
+    setPvAuto(false)
+    playMoveSan(steps[0]!.move.san)
+  }, [])
+
+  const startAutoSeek = useCallback(
+    (target: number | null) => {
+      if (autoSeekTarget !== null) {
+        setAutoSeekTarget(null)
+        return
+      }
+      if (target === null || target === ply) return
+      exitPv()
+      setAutoSeekTarget(target)
+    },
+    [autoSeekTarget, exitPv, ply],
+  )
+
+  // Step through intermediate moves (~270ms per ply) until reaching the target critical moment.
+  useEffect(() => {
+    if (autoSeekTarget === null || ply === autoSeekTarget) return
+    const timer = window.setTimeout(() => {
+      const next = ply < autoSeekTarget ? ply + 1 : ply - 1
+      const moved = next > 0 ? replay.moves[next - 1] : undefined
       if (moved) playMoveSan(moved.san)
-    }
-    setPly(clamped)
-  }
+      else playSound('move')
+      setPly(next)
+      if (next === autoSeekTarget) setAutoSeekTarget(null)
+    }, AUTO_SEEK_INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [autoSeekTarget, ply, replay.moves])
+
+  // Auto-play the engine PV steps when user enables auto-play.
+  useEffect(() => {
+    if (!pvPreview || !pvAuto || pvStep >= pvPreview.steps.length) return
+    const timer = window.setTimeout(() => {
+      const next = pvStep + 1
+      const s = pvPreview.steps[next - 1]
+      if (s) playMoveSan(s.move.san)
+      setPvStep(next)
+      if (next >= pvPreview.steps.length) setPvAuto(false)
+    }, PV_AUTO_INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [pvPreview, pvAuto, pvStep])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey) return
+      if (autoSeekTarget !== null) {
+        setAutoSeekTarget(null)
+        if (e.key === ' ' || e.key === 'Escape') {
+          e.preventDefault()
+          return
+        }
+      }
+      if (pvPreview) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          exitPv()
+          return
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault()
+          stepPvTo(pvStep - 1)
+          return
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault()
+          stepPvTo(pvStep + 1)
+          return
+        }
+      }
       const actions: Record<string, (p: number) => number> = {
         ArrowLeft: (p) => p - 1,
         ArrowRight: (p) => p + 1,
@@ -187,17 +314,33 @@ function ReplayView({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [total, replay.moves])
+  }, [autoSeekTarget, exitPv, pvPreview, pvStep, replay.moves, stepPvTo, total])
 
   const lastMove = ply > 0 ? replay.moves[ply - 1] : undefined
-  const fen = fenAt(replay, ply)
+  const activePvStepObj = pvPreview && pvStep > 0 ? (pvPreview.steps[pvStep - 1] ?? null) : null
+  const nextPvStepObj = pvPreview ? (pvPreview.steps[pvStep] ?? null) : null
+  const gameFen = fenAt(replay, ply)
+  const boardFen = pvPreview
+    ? activePvStepObj
+      ? activePvStepObj.fenAfter
+      : pvPreview.startFen
+    : gameFen
+
   const threats = useMemo(
-    () => (showThreats ? [...hangingPieces(fen, 'white'), ...hangingPieces(fen, 'black')] : []),
-    [fen, showThreats],
+    () =>
+      showThreats ? [...hangingPieces(boardFen, 'white'), ...hangingPieces(boardFen, 'black')] : [],
+    [boardFen, showThreats],
   )
-  const squareStyles: Record<string, React.CSSProperties> = lastMove
-    ? { [lastMove.from]: LAST_MOVE_STYLE, [lastMove.to]: LAST_MOVE_STYLE }
-    : {}
+  const squareStyles: Record<string, React.CSSProperties> = {}
+  if (pvPreview) {
+    if (activePvStepObj) {
+      squareStyles[activePvStepObj.move.from] = LAST_MOVE_STYLE
+      squareStyles[activePvStepObj.move.to] = LAST_MOVE_STYLE
+    }
+  } else if (lastMove) {
+    squareStyles[lastMove.from] = LAST_MOVE_STYLE
+    squareStyles[lastMove.to] = LAST_MOVE_STYLE
+  }
   for (const square of threats) {
     squareStyles[square] = { ...squareStyles[square], ...THREAT_STYLE }
   }
@@ -208,9 +351,20 @@ function ReplayView({
   // The engine's best move in the position on the board, as an arrow.
   const positionEval = analysis?.positions[ply]
   const bestMove = positionEval && showArrow ? positionEval.bestMove : null
-  const arrows = bestMove
-    ? [{ startSquare: bestMove.slice(0, 2), endSquare: bestMove.slice(2, 4), color: BEST_ARROW }]
-    : []
+  const arrows = pvPreview
+    ? nextPvStepObj
+      ? [
+          {
+            startSquare: nextPvStepObj.move.from,
+            endSquare: nextPvStepObj.move.to,
+            color:
+              sideToMove(nextPvStepObj.fenBefore) === game.userColor ? BEST_ARROW : PV_OPP_ARROW,
+          },
+        ]
+      : []
+    : bestMove
+      ? [{ startSquare: bestMove.slice(0, 2), endSquare: bestMove.slice(2, 4), color: BEST_ARROW }]
+      : []
 
   const moveHistoryItems: MoveHistoryItem[] = useMemo(
     () =>
@@ -231,6 +385,21 @@ function ReplayView({
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex w-full max-w-[592px] flex-col gap-2 self-center lg:self-start">
+        {pvPreview && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/50 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-100"
+          >
+            <span>🔍 {t('viewer.pv.banner', { step: pvStep, total: pvPreview.steps.length })}</span>
+            <button
+              type="button"
+              onClick={exitPv}
+              className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-300"
+            >
+              ↩ {t('viewer.pv.backToGame')}
+            </button>
+          </div>
+        )}
         <PlayerBar
           player={game[topColor]}
           color={topColor}
@@ -240,7 +409,7 @@ function ReplayView({
           {positionEval && (
             <EvalBar
               score={positionEval.score}
-              sideToMove={sideToMove(fen)}
+              sideToMove={sideToMove(gameFen)}
               orientation={game.userColor}
             />
           )}
@@ -249,7 +418,7 @@ function ReplayView({
               <Chessboard
                 options={{
                   id: 'game-viewer',
-                  position: fen,
+                  position: boardFen,
                   boardOrientation: game.userColor,
                   allowDragging: false,
                   allowDrawingArrows: true,
@@ -267,7 +436,53 @@ function ReplayView({
           color={game.userColor}
           clock={showClocks ? clocks[game.userColor] : null}
         />
+        {pvPreview && (
+          <PvPreviewPanel
+            preview={pvPreview}
+            step={pvStep}
+            autoPlaying={pvAuto}
+            userColor={game.userColor}
+            onStep={stepPvTo}
+            onToggleAuto={() => {
+              if (!pvAuto && pvStep >= pvPreview.steps.length) setPvStep(0)
+              setPvAuto((v) => !v)
+            }}
+            onClose={exitPv}
+          />
+        )}
         <Controls ply={ply} total={total} go={go} />
+        {moments.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={prevCritical === null && autoSeekTarget === null}
+              onClick={() => startAutoSeek(prevCritical)}
+              className={`min-h-10 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${
+                autoSeekTarget !== null && autoSeekTarget < ply
+                  ? 'animate-pulse border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/70 hover:text-white'
+              }`}
+            >
+              {autoSeekTarget !== null && autoSeekTarget < ply
+                ? `⏸ ${t('viewer.critical.stop')}`
+                : `⏮ ${t('viewer.critical.prev')}`}
+            </button>
+            <button
+              type="button"
+              disabled={nextCritical === null && autoSeekTarget === null}
+              onClick={() => startAutoSeek(nextCritical)}
+              className={`min-h-10 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${
+                autoSeekTarget !== null && autoSeekTarget > ply
+                  ? 'animate-pulse border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/70 hover:text-white'
+              }`}
+            >
+              {autoSeekTarget !== null && autoSeekTarget > ply
+                ? `⏸ ${t('viewer.critical.stop')}`
+                : `⏭ ${t('viewer.critical.next')}`}
+            </button>
+          </div>
+        )}
         <label className="flex items-center gap-2 self-start text-sm text-slate-300">
           <input
             type="checkbox"
@@ -352,6 +567,9 @@ function ReplayView({
               ply={ply}
               motifs={review.motifs}
               accuracy={review.accuracy}
+              pvActive={pvPreview !== null && pvPreview.anchorPly === ply}
+              onSeeLine={(steps) => startPvPreview(ply, gameFen, steps)}
+              onExitLine={exitPv}
             />
             <KeyMoments
               game={game}
@@ -436,6 +654,123 @@ function Controls({ ply, total, go }: { ply: number; total: number; go: (ply: nu
   )
 }
 
+function PvPreviewPanel({
+  preview,
+  step,
+  autoPlaying,
+  userColor,
+  onStep,
+  onToggleAuto,
+  onClose,
+}: {
+  preview: PvPreviewState
+  step: number
+  autoPlaying: boolean
+  userColor: Color
+  onStep: (next: number) => void
+  onToggleAuto: () => void
+  onClose: () => void
+}) {
+  const activeStep = step > 0 ? (preview.steps[step - 1] ?? null) : null
+  return (
+    <div className="flex flex-col gap-2.5 rounded-xl border border-emerald-500/45 bg-slate-900/95 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-bold tracking-wider text-emerald-300 uppercase">
+            ▶ {t('viewer.pv.title')}
+          </span>
+          <span className="font-mono text-xs text-slate-400 tabular-nums">
+            {step}/{preview.steps.length}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-emerald-400 hover:text-white"
+        >
+          ↩ {t('viewer.pv.backToGame')}
+        </button>
+      </div>
+
+      {activeStep ? (
+        <p className="text-xs text-slate-200">
+          <span className="font-bold">{formatMoveBadge(activeStep.move)}</span>{' '}
+          <span className="text-slate-400">({formatMoveAction(activeStep.move)})</span>
+        </p>
+      ) : (
+        <p className="text-xs text-slate-400">{t('viewer.pv.startHint')}</p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={step === 0}
+          onClick={() => onStep(step - 1)}
+          aria-label={t('viewer.prev')}
+          className="min-h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
+        >
+          ◀
+        </button>
+        <button
+          type="button"
+          disabled={step >= preview.steps.length}
+          onClick={() => onStep(step + 1)}
+          aria-label={t('viewer.next')}
+          className="min-h-9 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+        >
+          ▶
+        </button>
+        <button
+          type="button"
+          onClick={onToggleAuto}
+          className={`min-h-9 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+            autoPlaying
+              ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+              : 'border-sky-500/50 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+          }`}
+        >
+          {autoPlaying ? `⏸ ${t('viewer.pv.pause')}` : `▶ ${t('viewer.pv.autoPlay')}`}
+        </button>
+        <span className="ml-auto flex items-center gap-2 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block size-2 rounded-full bg-emerald-400" />
+            {t('viewer.pv.legendYou')}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block size-2 rounded-full bg-sky-400" />
+            {t('viewer.pv.legendOpp')}
+          </span>
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {preview.steps.map((s, idx) => {
+          const isUser = sideToMove(s.fenBefore) === userColor
+          const active = step === idx + 1
+          return (
+            <button
+              key={`${idx}:${s.move.uci}`}
+              type="button"
+              onClick={() => onStep(idx + 1)}
+              className={`rounded-lg border px-2 py-1 font-mono text-xs font-semibold transition-colors ${
+                active
+                  ? isUser
+                    ? 'border-emerald-300 bg-emerald-500 text-slate-950'
+                    : 'border-sky-300 bg-sky-500 text-slate-950'
+                  : isUser
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400'
+                    : 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:border-sky-400'
+              }`}
+            >
+              {idx + 1}. {s.move.san}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function MoveInsight({
   game,
   replay,
@@ -443,6 +778,9 @@ function MoveInsight({
   ply,
   motifs,
   accuracy,
+  pvActive,
+  onSeeLine,
+  onExitLine,
 }: {
   game: Game
   replay: Replay
@@ -450,6 +788,9 @@ function MoveInsight({
   ply: number
   motifs: Motif[][]
   accuracy: Record<Color, number | null>
+  pvActive: boolean
+  onSeeLine: (steps: LineStep[]) => void
+  onExitLine: () => void
 }) {
   const position = analysis.positions[ply]
   const fen = fenAt(replay, ply)
@@ -465,6 +806,13 @@ function MoveInsight({
   const moveMotifs = ply > 0 ? (motifs[ply - 1] ?? []) : []
   const nextBestMove = position?.bestMove ? describeMove(fen, position.bestMove) : null
   const nextBest = position?.bestMove ? uciToSan(fen, position.bestMove) : null
+  const pvSteps = position
+    ? buildLineSteps(
+        fen,
+        position.pv.length > 0 ? position.pv : position.bestMove ? [position.bestMove] : [],
+        6,
+      )
+    : []
   const coaching =
     isError && move && before?.bestMove && position
       ? explainMistake({
@@ -549,11 +897,31 @@ function MoveInsight({
         </>
       )}
       {nextBest && (
-        <p className="text-xs text-slate-400">
-          {t('viewer.review.nextBest', {
-            move: nextBestMove ? formatMoveAction(nextBestMove) : nextBest,
-          })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <span>
+            {t('viewer.review.nextBest', {
+              move: nextBestMove ? formatMoveAction(nextBestMove) : nextBest,
+            })}
+          </span>
+          {pvSteps.length > 0 &&
+            (pvActive ? (
+              <button
+                type="button"
+                onClick={onExitLine}
+                className="shrink-0 rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200 hover:bg-emerald-500/30"
+              >
+                ↩ {t('viewer.pv.backToGame')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSeeLine(pvSteps)}
+                className="shrink-0 rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-500/25"
+              >
+                ▶ {t('viewer.pv.seeLine')}
+              </button>
+            ))}
+        </div>
       )}
       <div className="flex flex-col gap-1 border-t border-slate-800 pt-2 text-xs">
         {(['white', 'black'] as const).map((color) => (

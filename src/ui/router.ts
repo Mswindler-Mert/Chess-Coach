@@ -31,7 +31,9 @@ export type Route =
   | { name: 'dashboard'; username: string }
   /** Optional `guide` and `line` jump directly into an interactive opening variation. */
   | { name: 'openings'; username: string; guide?: string; line?: string }
-  | { name: 'hanging'; username: string }
+  | { name: 'hanging'; username: string; mode?: 'drills' | 'reflex' }
+  /** Interactive middlegame tactical mini-lessons. */
+  | { name: 'tactics'; username: string; guide?: string; line?: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
 
@@ -113,7 +115,18 @@ export function parseRoute(hash: string): Route {
       if (parts[3]) return { name: 'openings', username: parts[1], guide: parts[3] }
       return { name: 'openings', username: parts[1] }
     }
-    if (parts[2] === 'hanging') return { name: 'hanging', username: parts[1] }
+    if (parts[2] === 'hanging') {
+      return parts[3] === 'reflex'
+        ? { name: 'hanging', username: parts[1], mode: 'reflex' }
+        : { name: 'hanging', username: parts[1] }
+    }
+    if (parts[2] === 'tactics') {
+      if (parts[3] && parts[4]) {
+        return { name: 'tactics', username: parts[1], guide: parts[3], line: parts[4] }
+      }
+      if (parts[3]) return { name: 'tactics', username: parts[1], guide: parts[3] }
+      return { name: 'tactics', username: parts[1] }
+    }
     if (parts[2] === 'endgames') {
       return parts[3]
         ? { name: 'endgames', username: parts[1], lesson: parts[3] }
@@ -176,7 +189,16 @@ export function routeHref(route: Route): string {
       return route.guide ? `${base}/${encodeURIComponent(route.guide)}` : base
     }
     case 'hanging':
-      return `#/u/${encodeURIComponent(route.username)}/hanging`
+      return route.mode === 'reflex'
+        ? `#/u/${encodeURIComponent(route.username)}/hanging/reflex`
+        : `#/u/${encodeURIComponent(route.username)}/hanging`
+    case 'tactics': {
+      const base = `#/u/${encodeURIComponent(route.username)}/tactics`
+      if (route.guide && route.line) {
+        return `${base}/${encodeURIComponent(route.guide)}/${encodeURIComponent(route.line)}`
+      }
+      return route.guide ? `${base}/${encodeURIComponent(route.guide)}` : base
+    }
     case 'endgames':
       return `#/u/${encodeURIComponent(route.username)}/endgames${
         route.lesson ? `/${encodeURIComponent(route.lesson)}` : ''

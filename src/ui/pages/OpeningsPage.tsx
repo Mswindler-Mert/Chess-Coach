@@ -62,7 +62,15 @@ function Openings({
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{t('openings.title')}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">{t('openings.title')}</h1>
+            <a
+              href={routeHref({ name: 'tactics', username })}
+              className="rounded-xl border border-indigo-500/45 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 transition-colors hover:border-indigo-400 hover:bg-indigo-500/25"
+            >
+              🎓 {t('nav.tactics')} →
+            </a>
+          </div>
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
             <button
               type="button"

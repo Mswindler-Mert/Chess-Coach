@@ -21,3 +21,27 @@ export function keyMoments(
     .slice(0, limit)
     .sort((a, b) => a.ply - b.ply)
 }
+
+/** Returns the ply of the next critical moment strictly after `currentPly`, or null if none. */
+export function nextCriticalPly(
+  moments: readonly Pick<MoveAnalysis, 'ply'>[],
+  currentPly: number,
+): number | null {
+  let best: number | null = null
+  for (const m of moments) {
+    if (m.ply > currentPly && (best === null || m.ply < best)) best = m.ply
+  }
+  return best
+}
+
+/** Returns the ply of the previous critical moment strictly before `currentPly`, or null if none. */
+export function prevCriticalPly(
+  moments: readonly Pick<MoveAnalysis, 'ply'>[],
+  currentPly: number,
+): number | null {
+  let best: number | null = null
+  for (const m of moments) {
+    if (m.ply < currentPly && (best === null || m.ply > best)) best = m.ply
+  }
+  return best
+}
