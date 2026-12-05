@@ -500,8 +500,13 @@ export const tr = {
     'Süre azaldığında karmaşık planlar yerine taşlarını güvende tutan en sade, sağlam hamleyi seç.',
   'coach.tip.saves-piece':
     'Rakip hamle yapınca ilk soru hep şu olsun: “Hangi taşıma saldırdı?” Tehdit altındaki taşı önce güvene al.',
-  'coach.tip.general':
-    'Her hamleden önce 3 şeye bak: 1) Şah çekebiliyor muyum? 2) Bedava taş alabiliyor muyum? 3) Kendi taşlarım güvende mi?',
+  'coach.tip.defends-piece':
+    'Saldırı altındaki taşını ya güvenli kareye kaç ya da daha ucuz bir taşla koruma altına al.',
+  'coach.tip.blocks-threat':
+    'Rakibin tehlikeli kareye girişini (çatal, şah veya mat hattı) önceden o kareyi kontrol ederek kes.',
+  'coach.tip.pawn-loss':
+    'Piyonlar tek başına küçük görünse de korumasız bir piyon rakibe bedava tempo ve üstünlük verir.',
+  'coach.tip.general': 'Tehditleri kontrol ettikten sonra taşlarını en aktif karelere yönlendir.',
 
   'openings.tab.learn': 'Açılış öğren',
   'openings.tab.stats': 'Oyunlarımdaki açılışlar',
@@ -871,7 +876,7 @@ export const tr = {
   'rivals.share.mistakeLabel': 'En Sık Hata',
   'rivals.share.noMistake': 'Belirgin hata tespit edilmedi',
   'rivals.share.noGames': 'Henüz yerel maç kaydı yok',
-  'rivals.share.footer': 'Satranç Antrenörü · v2.7 ile oluşturuldu',
+  'rivals.share.footer': 'Satranç Antrenörü · v2.8 ile oluşturuldu',
 
   'viewer.pv.seeLine': 'Devamını Gör',
   'viewer.pv.backToGame': 'Maça Dön',
@@ -885,6 +890,16 @@ export const tr = {
   'viewer.critical.prev': 'Önceki Kritik',
   'viewer.critical.next': 'Sonraki Kritik Hamle',
   'viewer.critical.stop': 'Durdur',
+  'viewer.explore.title': 'Serbest Analiz · Varyant',
+  'viewer.explore.fromMove': '{move}. hamleden sapma',
+  'viewer.explore.thinking': 'Motor hesaplıyor…',
+  'viewer.explore.backToGame': 'Maça Dön',
+  'viewer.explore.reset': 'Başa Sar',
+  'viewer.explore.candidates': 'Aday Hamleler (MultiPV)',
+  'viewer.explore.hint':
+    'Tahtada istediğin yasal hamleyi oyna — Stockfish mevcut konumu canlı değerlendirir.',
+  'viewer.explore.terminal': 'Oyun sonu pozisyonu.',
+  'viewer.explore.noEval': 'Aday hamleler hesaplanıyor…',
 
   'hanging.tab.drills': 'Tahtada Bul',
   'hanging.tab.reflex': 'Boşa Koyma Avcısı',

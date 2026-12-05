@@ -778,3 +778,21 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     doğrudan erişim eklendi; ilerleme `settings.tacticProgress` içinde saklanır.
 - **i18n & Sürüm (`src/i18n/tr.ts`, `src/i18n/en.ts`, `src/ui/Nav.tsx`):** Tüm yeni metinler
   Türkçe ve İngilizce sözlüklere eklendi; sol üst sürüm etiketi `v2.7` yapıldı.
+
+### Analiz Deneyimi, Serbest Keşif ve Performans — v2.8 (2026-12-05)
+- **Serbest Analiz Tahtası (What-If / Sandbox Keşif Modu — `src/core/analysis/explore.ts`, `src/engine/engine.ts`, `src/ui/pages/GamePage.tsx`):**
+  - Maç incelerken tahta artık açık (`allowDragging`, `onPieceDrop`, tıklayarak yasal kare hedefleriyle oynama). Ana maç hamlesinden sapıldığında (veya PV önizlemesinden başka hamle yapıldığında) `ExploreBranch` varyant moduna geçer ve kullanıcı istediği kadar devam ettirebilir.
+  - `UciEngine.evaluateMultiPv` artık `AbortSignal` destekler; sırada bekleyen eski istekleri atlar ve devam eden aramayı UCI `stop` ile kesip `MultiPV 1`'e temiz döner (`engine.test.ts` ile testli).
+  - Varyant modunda arka plandaki Stockfish mevcut konumu debounced (~240 ms, `depth: 10`, `multiPv: 3`) olarak canlı değerlendirir; `EvalBar` anlık güncellenir, tahtada en iyi 2–3 aday hamle okları ve `ExplorePanel` içinde tıklanabilir aday devam yolları (PV) + `◀`/`▶`/`⟲ Başa Sar`/`↩ Maça Dön` kontrolleri görünür.
+  - Motorun `▶ Devamını Gör` düğmesi belirgin ana aksiyon düğmesine dönüştürüldü ve `PvPreviewPanel` ekranın altında kesilmeden doğrudan analiz kartının hemen üstünde gösterilir.
+- **Somut ve Derin Koç Açıklamaları (`src/core/analysis/coachExplain.ts`, `src/ui/moveText.ts`, `src/i18n/tr.ts`, `src/i18n/en.ts`):**
+  - `inspectPvOutcome` 2–4 yarım hamlelik motor devam yolunu (`bestPv` ve `afterPlayedPv`) inceleyerek kaçan/düşen taşı, puan kaybını/kazancını, çatal/açmaz/şiş/keşif saldırısı hedef karelerini ve kaçmaya zorlanan taşları çıkarır.
+  - Yeni somut `BestReason` türleri (`defends-piece`, `blocks-threat`, `captures-attacker`, `wins-material`, `attacks-piece`, `central-control`, devam yollu `position`) ile motor hamlesinin hangi taşı hangi kareden koruduğu veya hangi tehdit karesini savuşturduğu Türkçe ve İngilizce olarak net anlatılır.
+  - `"Taşlarını güvende tutup konumunu güçlendiriyor"` ve her hatada tekrarlanan `"Her hamleden önce 3 şeye bak"` şablonları kaldırıldı/sadeleştirildi; `GamePage` içinde `💡` ipucu yalnızca somut desen (`tip !== 'general'`) olduğunda gösterilir.
+- **Görsel Hiyerarşi & 1080p Ekran Sığdırma (`src/ui/pages/GamePage.tsx`, `src/ui/App.tsx`):**
+  - `⚡ Bu Pozisyondan Botu Yen` düğmeleri parlak mor blok yerine küçük, sade kenarlıklı (ghost/outline) ikincil düğmelere küçültüldü.
+  - Tahta maksimum genişliği `calc(100dvh - 236px)` ile sınırlandı ve kontrol/boşluk yüksekliği sıkılaştırılarak tahta + oyuncu barları + `⏮ ◀ ▶ ⏭` + Önceki/Sonraki Kritik düğmeleri 1080p dizüstü ekranına dikey taşma olmadan sığdırıldı.
+- **Sıfır Gecikme / Hızlı Hamle Geçişi (`src/core/analysis/timeline.ts`, `src/core/analysis/hanging.ts`, `src/ui/EvalGraph.tsx`, `src/ui/MoveHistory.tsx`, `src/ui/pages/GamePage.tsx`):**
+  - `hangingPieces` içine `chess.isAttacked` ön-filtresi eklendi ve `buildGameTimeline(replay)` ile tüm maçın FEN, son hamle, saatler ve boşa koyulan taşları oyun açılışında tek geçişte `useMemo` ile ön-hesaplanır.
+  - `EvalGraph` (`React.memo` + geometrinin `useMemo` ile önbelleklenmesi), `MoveHistory` (`React.memo` + hücre bazlı `MoveCellButton` + `requestAnimationFrame` kaydırma), `MoveInsight` ve `KeyMoments` gereksiz yeniden çizimden korundu; `go` geri çağrımı ve klavye dinleyicisi `ref` üzerinden sabitlendi. Normal hamle gezinirken Stockfish veya IndexedDB tetiklenmez.
+- **Sürüm (`src/ui/Nav.tsx`, `src/i18n/tr.ts`, `src/i18n/en.ts`):** Sol üst sürüm etiketi ve paylaşım kartı alt bilgisi `v2.8` yapıldı.

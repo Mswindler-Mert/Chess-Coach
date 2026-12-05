@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { explainMistake } from '../core/analysis/coachExplain'
 import { describeMove } from '../core/analysis/explainMove'
+import { t, setLanguage } from '../i18n'
 import {
   formatBestReason,
   formatMoveAction,
@@ -51,5 +52,75 @@ describe('moveText', () => {
     const played = formatPlayedReason(coaching, 'tr')
     expect(played).toContain('d5’teki')
     expect(played).toContain('veziri')
+  })
+
+  it('renders concrete PV loss, defense, threat-blocking, and non-generic position text in TR & EN', () => {
+    // 1. Defends-piece + pawn loss
+    const defFen = '4k3/8/5n2/8/4P3/8/8/1N2K3 w - - 0 1'
+    const defCoach = explainMistake({
+      fen: defFen,
+      color: 'white',
+      playedUci: 'e1f2',
+      bestUci: 'b1c3',
+      bestPv: ['b1c3', 'f8b4'],
+      afterPlayedPv: ['f6e4', 'f2e3'],
+      motifs: [],
+    })!
+    expect(
+      formatBestReason(defCoach.best.move, defCoach.best.reason, 'tr', defCoach.best.pvOutcome),
+    ).toContain('e4’teki piyonunu koruyor')
+    expect(
+      formatBestReason(defCoach.best.move, defCoach.best.reason, 'en', defCoach.best.pvOutcome),
+    ).toContain('defends your pawn on e4 from c3')
+    expect(formatPlayedReason(defCoach, 'tr')).toContain('e4’teki piyonun düşüyor (-1 puan')
+    expect(formatPlayedReason(defCoach, 'en')).toContain('your pawn on e4 drops (-1')
+
+    // 2. Blocks-threat + pin targets
+    const pinFen = 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4'
+    const pinCoach = explainMistake({
+      fen: pinFen,
+      color: 'white',
+      playedUci: 'a2a3',
+      bestUci: 'h2h3',
+      bestPv: ['h2h3', 'g8f6'],
+      afterPlayedPv: ['c8g4', 'f1e2'],
+      motifs: ['allowed-pin'],
+    })!
+    expect(formatBestReason(pinCoach.best.move, pinCoach.best.reason, 'tr')).toContain(
+      'h3 karesinden g4 karesini kontrol ederek',
+    )
+    expect(formatBestReason(pinCoach.best.move, pinCoach.best.reason, 'en')).toContain(
+      'controls g4 from h3 to neutralize the pin threat',
+    )
+    expect(formatPlayedReason(pinCoach, 'tr')).toContain('f3’teki atını arkadaki d1’deki vezirine')
+    expect(formatPlayedReason(pinCoach, 'en')).toContain(
+      'pinning your knight on f3 to your queen on d1',
+    )
+
+    // 3. Position fallback has no generic cliché and general tip is concise
+    const posFen = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5'
+    const posCoach = explainMistake({
+      fen: posFen,
+      color: 'white',
+      playedUci: 'a2a3',
+      bestUci: 'h2h3',
+      bestPv: ['h2h3', 'd7d6', 'e1g1'],
+      afterPlayedPv: ['c8g4'],
+      motifs: [],
+    })!
+    const trBest = formatBestReason(posCoach.best.move, posCoach.best.reason, 'tr')
+    const enBest = formatBestReason(posCoach.best.move, posCoach.best.reason, 'en')
+    expect(trBest).not.toContain('Taşlarını güvende tutup konumunu güçlendiriyor')
+    expect(trBest).toContain('Kısa rok')
+    expect(enBest).not.toContain('keeps your pieces safe and improves your position')
+    expect(enBest).toContain('Castle kingside')
+
+    expect(t('coach.tip.general')).not.toContain('3 şeye bak')
+    setLanguage('en')
+    try {
+      expect(t('coach.tip.general')).not.toContain('check 3 things')
+    } finally {
+      setLanguage('tr')
+    }
   })
 })

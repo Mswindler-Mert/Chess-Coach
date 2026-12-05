@@ -507,8 +507,13 @@ export const en: Record<MessageKey, string> = {
     'When low on time, pick the simplest safe move that keeps your pieces defended.',
   'coach.tip.saves-piece':
     'After every opponent move, ask first: “What are they attacking?” Rescue your threatened piece before anything else.',
-  'coach.tip.general':
-    'Before every move check 3 things: 1) Do I have a check? 2) Can I win a free piece? 3) Are all my pieces safe?',
+  'coach.tip.defends-piece':
+    'When a piece is attacked, either move it to safety or defend it with a lower-value piece.',
+  'coach.tip.blocks-threat':
+    'Deny the opponent’s key attacking square (fork, check, or mate line) by controlling it early.',
+  'coach.tip.pawn-loss':
+    'Even a single undefended pawn gives your opponent free material and initiative.',
+  'coach.tip.general': 'After checking threats, place your pieces on their most active squares.',
 
   'openings.tab.learn': 'Learn openings',
   'openings.tab.stats': 'My opening stats',
@@ -878,7 +883,7 @@ export const en: Record<MessageKey, string> = {
   'rivals.share.mistakeLabel': 'Most Frequent Mistake',
   'rivals.share.noMistake': 'No standout mistake recorded',
   'rivals.share.noGames': 'No local games played yet',
-  'rivals.share.footer': 'Chess Coach · Generated with v2.7',
+  'rivals.share.footer': 'Chess Coach · Generated with v2.8',
 
   'viewer.pv.seeLine': 'See line',
   'viewer.pv.backToGame': 'Back to game',
@@ -892,6 +897,16 @@ export const en: Record<MessageKey, string> = {
   'viewer.critical.prev': 'Prev Critical',
   'viewer.critical.next': 'Next Critical Move',
   'viewer.critical.stop': 'Stop',
+  'viewer.explore.title': 'Free Explore · Variation',
+  'viewer.explore.fromMove': 'Branched from move {move}',
+  'viewer.explore.thinking': 'Engine evaluating…',
+  'viewer.explore.backToGame': 'Back to game',
+  'viewer.explore.reset': 'Reset',
+  'viewer.explore.candidates': 'Candidate Moves (MultiPV)',
+  'viewer.explore.hint':
+    'Play any legal move on the board — Stockfish evaluates the position live.',
+  'viewer.explore.terminal': 'Terminal position.',
+  'viewer.explore.noEval': 'Calculating candidate lines…',
 
   'hanging.tab.drills': 'Find on Board',
   'hanging.tab.reflex': 'Blunder Hunter',

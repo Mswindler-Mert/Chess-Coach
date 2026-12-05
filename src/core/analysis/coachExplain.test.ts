@@ -112,4 +112,88 @@ describe('explainMistake', () => {
     expect(c2?.best.reason).toEqual({ kind: 'overloaded-piece' })
     expect(c2?.tip).toBe('overloaded-piece')
   })
+
+  it('detects defends-piece when best move guards a hanging pawn or piece', () => {
+    // White e4 pawn is attacked by Black Nf6; Ke2 leaves it to fall, Nc3 defends e4 from c3.
+    const fen = '4k3/8/5n2/8/4P3/8/8/1N2K3 w - - 0 1'
+    const coaching = explainMistake({
+      fen,
+      color: 'white',
+      playedUci: 'e1f2',
+      bestUci: 'b1c3',
+      bestPv: ['b1c3', 'f8b4'],
+      afterPlayedPv: ['f6e4', 'f2e3'],
+      motifs: [],
+    })
+    expect(coaching?.best.reason).toEqual({
+      kind: 'defends-piece',
+      target: { piece: 'p', square: 'e4' },
+      fromSquare: 'c3',
+    })
+    expect(coaching?.played.pvOutcome?.lostPiece).toEqual({ piece: 'p', square: 'e4' })
+    expect(coaching?.played.pvOutcome?.netMaterialDelta).toBe(-1)
+    expect(coaching?.tip).toBe('defends-piece')
+  })
+
+  it('detects blocks-threat when best move controls the enemy tactical invasion square', () => {
+    // After 1...d6, a3 allows Bg4 pinning Nf3 to Qd1; h3 controls g4 from h3 to prevent the pin.
+    const fen = 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4'
+    const coaching = explainMistake({
+      fen,
+      color: 'white',
+      playedUci: 'a2a3',
+      bestUci: 'h2h3',
+      bestPv: ['h2h3', 'g8f6'],
+      afterPlayedPv: ['c8g4', 'f1e2'],
+      motifs: ['allowed-pin'],
+    })
+    expect(coaching?.best.reason).toMatchObject({
+      kind: 'blocks-threat',
+      targetSquare: 'g4',
+      fromSquare: 'h3',
+      preventsKind: 'pin',
+    })
+    expect(coaching?.played.pvOutcome?.tactic).toEqual({
+      kind: 'pin',
+      front: { piece: 'n', square: 'f3' },
+      back: { piece: 'q', square: 'd1' },
+    })
+  })
+
+  it('tracks fleeing piece, falling piece, and net material loss across 4-ply refutation PVs', () => {
+    // White plays Kh1 instead of defending; 1...Rd4 forks Bc4 & Ne4, 2. Nd2 Rxc4 3. Ke2 drops the bishop.
+    const fen = '3rk3/8/8/8/2B1N3/8/8/6K1 w - - 0 1'
+    const coaching = explainMistake({
+      fen,
+      color: 'white',
+      playedUci: 'g1h1',
+      bestUci: 'c4b5',
+      bestPv: ['c4b5', 'e8f8'],
+      afterPlayedPv: ['d8d4', 'e4d2', 'd4c4', 'h1g2'],
+      motifs: ['hanging-piece', 'allowed-fork'],
+    })
+    expect(coaching?.played.pvOutcome).toMatchObject({
+      netMaterialDelta: -3,
+      lostPiece: { piece: 'b', square: 'c4' },
+      fleeingPiece: { piece: 'n', from: 'e4', to: 'd2' },
+    })
+    expect(coaching?.played.pvOutcome?.tactic?.kind).toBe('fork')
+  })
+
+  it('produces concrete positional follow-up instead of generic position boilerplate', () => {
+    const fen = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5'
+    const coaching = explainMistake({
+      fen,
+      color: 'white',
+      playedUci: 'a2a3',
+      bestUci: 'h2h3',
+      bestPv: ['h2h3', 'd7d6', 'e1g1'],
+      afterPlayedPv: ['c8g4'],
+      motifs: [],
+    })
+    expect(coaching?.best.reason).toMatchObject({
+      kind: 'position',
+      followUp: expect.objectContaining({ san: 'O-O' }),
+    })
+  })
 })

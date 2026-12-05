@@ -72,12 +72,16 @@ export function hangingPieces(fen: string, color: Color): string[] {
     return []
   }
   const enemy: Color = color === 'white' ? 'black' : 'white'
+  const colorLetter = letter(color)
+  const enemyLetter = letter(enemy)
   const found: { square: string; value: number }[] = []
   for (const row of chess.board()) {
     for (const cell of row) {
-      if (!cell || cell.color !== letter(color) || cell.type === 'k') continue
+      if (!cell || cell.color !== colorLetter || cell.type === 'k') continue
       const value = VALUES[cell.type] ?? 0
       if (value < MIN_HANGING_VALUE) continue
+      // Skip pieces with no enemy attackers: legal captures are a subset of pseudo-legal attacks.
+      if (!chess.isAttacked(cell.square, enemyLetter)) continue
       if (staticExchange(fen, cell.square, enemy) > 0) found.push({ square: cell.square, value })
     }
   }

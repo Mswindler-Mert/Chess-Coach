@@ -1067,7 +1067,12 @@ function Feedback({
         )}
         {coaching && (
           <p className="break-words border-t border-slate-800/80 pt-2 text-[15px] leading-relaxed text-slate-100">
-            {formatBestReason(coaching.best.move, coaching.best.reason)}
+            {formatBestReason(
+              coaching.best.move,
+              coaching.best.reason,
+              undefined,
+              coaching.best.pvOutcome,
+            )}
           </p>
         )}
       </div>

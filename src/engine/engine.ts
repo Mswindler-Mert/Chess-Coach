@@ -80,20 +80,33 @@ export class UciEngine {
   }
 
   /**
-   * Searches the top `multiPv` candidate moves at `depth` for sparring bots.
+   * Searches the top `multiPv` candidate moves at `depth` for sparring bots and live explore mode.
    * Restores `MultiPV 1` inside the same queued turn so standard `evaluate()` calls stay unaffected.
+   * When `signal` aborts, queued searches skip immediately and an active search stops cleanly via UCI `stop`.
    */
   evaluateMultiPv(
     position: PositionRequest,
-    { depth, multiPv }: { depth: number; multiPv: number },
+    { depth, multiPv, signal }: { depth: number; multiPv: number; signal?: AbortSignal },
   ): Promise<PositionEval[]> {
+    if (signal?.aborted) return Promise.reject(abortError())
     const count = Math.max(1, Math.min(8, multiPv))
     return this.enqueue(async () => {
+      if (signal?.aborted) throw abortError()
       this.transport.send(`setoption name MultiPV value ${count}`)
       await this.request('isready', (line) => line === 'readyok')
+      let searching = false
+      const onAbort = () => {
+        if (searching) {
+          searching = false
+          this.transport.send('stop')
+        }
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
       try {
+        if (signal?.aborted) throw abortError()
         this.transport.send(positionCommand(position.startFen, position.moves))
         const byPv = new Map<number, InfoLine>()
+        searching = true
         await this.request(`go depth ${depth}`, (line) => {
           const info = parseInfoLine(line)
           if (info && !info.bound && info.pv[0]) {
@@ -102,6 +115,8 @@ export class UciEngine {
           }
           return parseBestMove(line) !== null
         })
+        searching = false
+        if (signal?.aborted) throw abortError()
         return [...byPv.entries()]
           .sort((a, b) => a[0] - b[0])
           .map(([, info]) => ({
@@ -111,6 +126,8 @@ export class UciEngine {
             depth: info.depth,
           }))
       } finally {
+        searching = false
+        signal?.removeEventListener('abort', onAbort)
         this.transport.send('setoption name MultiPV value 1')
         await this.request('isready', (line) => line === 'readyok')
       }
@@ -146,4 +163,10 @@ export class UciEngine {
       this.transport.send(command)
     })
   }
+}
+
+function abortError(): Error {
+  const err = new Error('Aborted')
+  err.name = 'AbortError'
+  return err
 }

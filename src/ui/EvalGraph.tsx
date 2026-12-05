@@ -1,9 +1,9 @@
-import type { PointerEvent } from 'react'
+import { memo, useMemo, type PointerEvent } from 'react'
 import type { MoveAnalysis, MoveClass } from '../core/analysis/types'
 import { t } from '../i18n'
 
 const W = 640
-const H = 120
+const H = 96
 const PAD = 4
 // White's share of the winning chances is drawn light on the dark surface (#0f172a).
 const AREA = '#cbd5e1'
@@ -21,8 +21,9 @@ const MARKERS: Partial<Record<MoveClass, string>> = {
 /**
  * White's winning chances through the game (0 at the bottom, 100 at the top). Inaccuracies,
  * mistakes and blunders are dots; tapping or dragging jumps to that move.
+ * Memoized so stepping through plies only updates the cursor line without rebuilding SVG paths.
  */
-export function EvalGraph({
+export const EvalGraph = memo(function EvalGraph({
   wins,
   moves,
   ply,
@@ -37,14 +38,36 @@ export function EvalGraph({
   const last = Math.max(1, wins.length - 1)
   const x = (i: number) => PAD + (i / last) * (W - 2 * PAD)
   const y = (win: number) => PAD + (1 - win / 100) * (H - 2 * PAD)
-  const line = wins.map((w, i) => `${i ? 'L' : 'M'}${x(i)},${y(w)}`).join('')
-  const area = `${line}L${x(wins.length - 1)},${H - PAD}L${x(0)},${H - PAD}Z`
+
+  const geometry = useMemo(() => {
+    const px = (i: number) => PAD + (i / last) * (W - 2 * PAD)
+    const py = (win: number) => PAD + (1 - win / 100) * (H - 2 * PAD)
+    const line = wins.map((w, i) => `${i ? 'L' : 'M'}${px(i)},${py(w)}`).join('')
+    const area = `${line}L${px(wins.length - 1)},${H - PAD}L${px(0)},${H - PAD}Z`
+    const dots = moves.flatMap((move) => {
+      const color = MARKERS[move.moveClass]
+      const win = wins[move.ply]
+      if (!color || win === undefined) return []
+      return [
+        {
+          ply: move.ply,
+          cx: px(move.ply),
+          cy: py(win),
+          color,
+          title: `${Math.ceil(move.ply / 2)}${move.color === 'white' ? '.' : '…'} ${move.san}`,
+        },
+      ]
+    })
+    return { line, area, dots }
+  }, [last, moves, wins])
 
   function select(event: PointerEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect()
     const ratio = (event.clientX - box.left) / box.width
     onSelect(Math.max(0, Math.min(last, Math.round(((ratio * W - PAD) / (W - 2 * PAD)) * last))))
   }
+
+  const cursorX = x(ply)
 
   return (
     <figure className="flex flex-col gap-1">
@@ -66,28 +89,23 @@ export function EvalGraph({
         }}
       >
         <line x1={PAD} x2={W - PAD} y1={y(50)} y2={y(50)} stroke={GRID} />
-        <path d={area} fill={AREA} opacity={0.22} />
-        <path d={line} fill="none" stroke={LINE} strokeWidth={2} strokeLinejoin="round" />
-        <line x1={x(ply)} x2={x(ply)} y1={PAD} y2={H - PAD} stroke={CURRENT} strokeWidth={2} />
-        {moves.map((move) => {
-          const color = MARKERS[move.moveClass]
-          const win = wins[move.ply]
-          if (!color || win === undefined) return null
-          return (
-            <circle
-              key={move.ply}
-              cx={x(move.ply)}
-              cy={y(win)}
-              r={4}
-              fill={color}
-              stroke={SURFACE}
-              strokeWidth={2}
-            >
-              <title>{`${Math.ceil(move.ply / 2)}${move.color === 'white' ? '.' : '…'} ${move.san}`}</title>
-            </circle>
-          )
-        })}
+        <path d={geometry.area} fill={AREA} opacity={0.22} />
+        <path d={geometry.line} fill="none" stroke={LINE} strokeWidth={2} strokeLinejoin="round" />
+        <line x1={cursorX} x2={cursorX} y1={PAD} y2={H - PAD} stroke={CURRENT} strokeWidth={2} />
+        {geometry.dots.map((d) => (
+          <circle
+            key={d.ply}
+            cx={d.cx}
+            cy={d.cy}
+            r={4}
+            fill={d.color}
+            stroke={SURFACE}
+            strokeWidth={2}
+          >
+            <title>{d.title}</title>
+          </circle>
+        ))}
       </svg>
     </figure>
   )
-}
+})

@@ -86,6 +86,33 @@ describe('UciEngine with Stockfish', { timeout: 60_000 }, () => {
     expect(single.bestMove).toBeTruthy()
   })
 
+  it('cancels queued and in-flight evaluateMultiPv calls via AbortSignal without breaking the engine', async () => {
+    const preAborted = new AbortController()
+    preAborted.abort()
+    await expect(
+      engine.evaluateMultiPv(
+        { startFen: START_FEN, moves: [], fen: START_FEN },
+        { depth: 10, multiPv: 3, signal: preAborted.signal },
+      ),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+
+    const inFlight = new AbortController()
+    const search = engine.evaluateMultiPv(
+      { startFen: START_FEN, moves: [], fen: START_FEN },
+      { depth: 18, multiPv: 3, signal: inFlight.signal },
+    )
+    setTimeout(() => inFlight.abort(), 30)
+    await expect(search).rejects.toMatchObject({ name: 'AbortError' })
+
+    // Engine recovers immediately and evaluates the next position cleanly.
+    const next = await engine.evaluateMultiPv(
+      { startFen: START_FEN, moves: ['e2e4'], fen: '' },
+      { depth: 6, multiPv: 3 },
+    )
+    expect(next).toHaveLength(3)
+    expect(next[0]?.bestMove).toBeTruthy()
+  })
+
   it('agrees with every endgame lesson’s goal', async () => {
     const verdicts: { id: string; fits: boolean; score: string }[] = []
     for (const lesson of CURRICULUM) {

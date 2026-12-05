@@ -285,7 +285,7 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
             <span className="truncate font-mono text-sm font-bold tracking-wider uppercase">
               {t('app.title')}
             </span>
-            <span className="font-mono text-[11px] text-emerald-400/90">v2.7</span>
+            <span className="font-mono text-[11px] text-emerald-400/90">v2.8</span>
           </div>
         </a>
         <button

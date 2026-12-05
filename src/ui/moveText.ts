@@ -1,5 +1,11 @@
 import type { PieceSymbol } from 'chess.js'
-import type { BestReason, MistakeCoaching, PlayedReason } from '../core/analysis/coachExplain'
+import type {
+  BestReason,
+  MistakeCoaching,
+  PlayedReason,
+  PvOutcome,
+  SquarePiece,
+} from '../core/analysis/coachExplain'
 import type { MoveDetails } from '../core/analysis/explainMove'
 import type { ThreatCapture } from '../core/analysis/hanging'
 import { getLanguage, t } from '../i18n'
@@ -8,10 +14,12 @@ interface TrPiece {
   plain: string
   acc: string // "piyonu", "kaleyi"
   myAcc: string // "piyonunu", "kaleni"
+  theirAcc: string // "piyonunu", "kalesini"
   withMy: string // "piyonunla", "kalenle"
   myNom: string // "piyonun", "kalen"
   theirNom: string // "piyonu", "kalesi"
   toDat: string // "vezire", "ata"
+  myDat: string // "vezirine", "atına"
 }
 
 const TR_PIECES: Record<PieceSymbol, TrPiece> = {
@@ -19,55 +27,67 @@ const TR_PIECES: Record<PieceSymbol, TrPiece> = {
     plain: 'piyon',
     acc: 'piyonu',
     myAcc: 'piyonunu',
+    theirAcc: 'piyonunu',
     withMy: 'piyonunla',
     myNom: 'piyonun',
     theirNom: 'piyonu',
     toDat: 'piyona',
+    myDat: 'piyonuna',
   },
   n: {
     plain: 'at',
     acc: 'atı',
     myAcc: 'atını',
+    theirAcc: 'atını',
     withMy: 'atınla',
     myNom: 'atın',
     theirNom: 'atı',
     toDat: 'ata',
+    myDat: 'atına',
   },
   b: {
     plain: 'fil',
     acc: 'fili',
     myAcc: 'filini',
+    theirAcc: 'filini',
     withMy: 'filinle',
     myNom: 'filin',
     theirNom: 'fili',
     toDat: 'file',
+    myDat: 'filine',
   },
   r: {
     plain: 'kale',
     acc: 'kaleyi',
     myAcc: 'kaleni',
+    theirAcc: 'kalesini',
     withMy: 'kalenle',
     myNom: 'kalen',
     theirNom: 'kalesi',
     toDat: 'kaleye',
+    myDat: 'kalene',
   },
   q: {
     plain: 'vezir',
     acc: 'veziri',
     myAcc: 'vezirini',
+    theirAcc: 'vezirini',
     withMy: 'vezirinle',
     myNom: 'vezirin',
     theirNom: 'veziri',
     toDat: 'vezire',
+    myDat: 'vezirine',
   },
   k: {
     plain: 'şah',
     acc: 'şahı',
     myAcc: 'şahını',
+    theirAcc: 'şahını',
     withMy: 'şahınla',
     myNom: 'şahın',
     theirNom: 'şahı',
     toDat: 'şaha',
+    myDat: 'şahına',
   },
 }
 
@@ -118,6 +138,57 @@ export function trToSquare(square: string): string {
   if (rank === '6') return `${square}’ya`
   if (rank === '2' || rank === '7') return `${square}’ye`
   return `${square}’e`
+}
+
+function trSquarePiece(
+  sp: SquarePiece,
+  form: 'myNom' | 'myAcc' | 'myDat' | 'theirNom' | 'theirAcc' | 'toDat',
+): string {
+  return `${trAtSquare(sp.square)} ${TR_PIECES[sp.piece][form]}`
+}
+
+function enSquarePiece(sp: SquarePiece, det: 'your' | 'the'): string {
+  return `${det} ${EN_PIECES[sp.piece]} on ${sp.square}`
+}
+
+function joinList(items: readonly string[], lang: 'tr' | 'en'): string {
+  if (items.length <= 1) return items[0] ?? ''
+  if (items.length === 2) {
+    return lang === 'tr' ? `${items[0]} ve ${items[1]}` : `${items[0]} and ${items[1]}`
+  }
+  const head = items.slice(0, -1).join(', ')
+  const tail = items[items.length - 1]
+  return lang === 'tr' ? `${head} ve ${tail}` : `${head}, and ${tail}`
+}
+
+function trThreatLabel(kind: 'mate' | 'fork' | 'pin' | 'skewer' | 'attack'): string {
+  switch (kind) {
+    case 'mate':
+      return 'mat'
+    case 'fork':
+      return 'çatal'
+    case 'pin':
+      return 'açmaz'
+    case 'skewer':
+      return 'şiş'
+    case 'attack':
+      return 'saldırı'
+  }
+}
+
+function enThreatLabel(kind: 'mate' | 'fork' | 'pin' | 'skewer' | 'attack'): string {
+  switch (kind) {
+    case 'mate':
+      return 'checkmate'
+    case 'fork':
+      return 'fork'
+    case 'pin':
+      return 'pin'
+    case 'skewer':
+      return 'skewer'
+    case 'attack':
+      return 'attack'
+  }
 }
 
 function checkTag(move: MoveDetails, lang: 'tr' | 'en'): string {
@@ -232,13 +303,21 @@ export function formatEnemyReply(move: MoveDetails, lang = getLanguage()): strin
   return `Rakip ${p.theirNom} ile ${trToSquare(move.to)} oynuyor (${move.san})${checkTag(move, 'tr')}.`
 }
 
-/** Explains why the engine's best move works in plain language. */
+/** Explains why the engine's best move works in concrete, PV-backed plain language. */
 export function formatBestReason(
   move: MoveDetails,
   reason: BestReason,
   lang = getLanguage(),
+  pvOutcome?: PvOutcome | null,
 ): string {
   const action = formatMoveAction(move, lang)
+  const gainSuffix =
+    pvOutcome && pvOutcome.netMaterialDelta > 0
+      ? lang === 'tr'
+        ? ` (+${pvOutcome.netMaterialDelta} puan)`
+        : ` (+${pvOutcome.netMaterialDelta})`
+      : ''
+
   if (lang === 'en') {
     switch (reason.kind) {
       case 'checkmate':
@@ -249,34 +328,76 @@ export function formatBestReason(
         return `${cap(action)} wins material (+${reason.gain} points) that the opponent cannot recover.`
       case 'tactical-capture':
         return reason.followUp
-          ? `${cap(action)} isn’t free on its own — it’s a tactic (like removing a defender) that sets up ${formatMoveBadge(reason.followUp, 'en')} next!`
-          : `${cap(action)} starts a tactical sequence that wins material on the next move.`
-      case 'fork':
-        return `${cap(action)} attacks ${reason.targetCount} enemy targets at once (a fork) and wins material.`
-      case 'pin':
-        return `${cap(action)} pins an enemy piece to a more valuable one behind it.`
-      case 'skewer':
-        return `${cap(action)} skewers a valuable piece to win the piece behind it.`
-      case 'discovered-attack':
-        return reason.doubleCheck
-          ? `${cap(action)} unleashes a deadly double check (both your moved piece and the uncovered piece attack the king).`
+          ? `${cap(action)} isn’t free on its own — it’s a tactic (removing a defender) that sets up ${formatMoveBadge(reason.followUp, 'en')} next${gainSuffix}!`
+          : `${cap(action)} starts a tactical sequence that wins material on the next move${gainSuffix}.`
+      case 'fork': {
+        const tactic = pvOutcome?.tactic?.kind === 'fork' ? pvOutcome.tactic : null
+        if (tactic) {
+          const targets = joinList(
+            tactic.targets.map((sp) => enSquarePiece(sp, 'the')),
+            'en',
+          )
+          return `${cap(action)} forks ${targets} at once to win material${gainSuffix}.`
+        }
+        return `${cap(action)} attacks ${reason.targetCount} enemy targets at once (a fork) and wins material${gainSuffix}.`
+      }
+      case 'pin': {
+        const tactic = pvOutcome?.tactic?.kind === 'pin' ? pvOutcome.tactic : null
+        return tactic
+          ? `${cap(action)} pins ${enSquarePiece(tactic.front, 'the')} to ${enSquarePiece(tactic.back, 'the')} behind it${gainSuffix}.`
+          : `${cap(action)} pins an enemy piece to a more valuable one behind it.`
+      }
+      case 'skewer': {
+        const tactic = pvOutcome?.tactic?.kind === 'skewer' ? pvOutcome.tactic : null
+        return tactic
+          ? `${cap(action)} skewers ${enSquarePiece(tactic.front, 'the')} to win ${enSquarePiece(tactic.back, 'the')} behind it.`
+          : `${cap(action)} skewers a valuable piece to win the piece behind it.`
+      }
+      case 'discovered-attack': {
+        const tactic = pvOutcome?.tactic?.kind === 'discovered-attack' ? pvOutcome.tactic : null
+        if (reason.doubleCheck) {
+          return `${cap(action)} unleashes a deadly double check (both your moved piece and the uncovered piece attack the king).`
+        }
+        return tactic?.target
+          ? `${cap(action)} uncovers a hidden attack against ${enSquarePiece(tactic.target, 'the')}${gainSuffix}.`
           : `${cap(action)} uncovers a hidden slider behind it to launch a discovered attack.`
+      }
       case 'overloaded-piece':
-        return `${cap(action)} exploits an overloaded enemy defender that cannot guard two targets at once.`
+        return `${cap(action)} exploits an overloaded enemy defender that cannot guard two targets at once${gainSuffix}.`
       case 'saves-piece':
         return `${cap(action)} rescues your threatened ${EN_PIECES[reason.piece]} from ${reason.from}.`
+      case 'defends-piece':
+        return `${cap(action)} defends ${enSquarePiece(reason.target, 'your')} from ${reason.fromSquare}.`
+      case 'blocks-threat':
+        return reason.fromSquare === reason.targetSquare
+          ? `${cap(action)} occupies ${reason.targetSquare} to stop the opponent’s ${enThreatLabel(reason.preventsKind)} threat${reason.threatMove ? ` (${reason.threatMove.san})` : ''}.`
+          : `${cap(action)} controls ${reason.targetSquare} from ${reason.fromSquare} to neutralize the ${enThreatLabel(reason.preventsKind)} threat${reason.threatMove ? ` (${reason.threatMove.san})` : ''}.`
+      case 'captures-attacker':
+        return `${cap(action)} eliminates the attacking ${EN_PIECES[reason.captured]} on ${reason.square} to stop the threat.`
+      case 'wins-material':
+        return reason.target
+          ? `${cap(action)} leads to winning ${enSquarePiece(reason.target, 'the')} (+${reason.gain}).`
+          : `${cap(action)} wins +${reason.gain} in material along the engine line.`
+      case 'attacks-piece':
+        return reason.chasedTo
+          ? `${cap(action)} attacks ${enSquarePiece(reason.target, 'the')}, forcing it to retreat to ${reason.chasedTo}.`
+          : `${cap(action)} puts pressure on ${enSquarePiece(reason.target, 'the')} and seizes the initiative.`
       case 'castle':
-        return `${cap(action)} tucks your king to safety and brings your rook into the game.`
+        return `${cap(action)} tucks your king to safety and activates your rook.`
       case 'capture':
         return `${cap(action)} wins a favourable trade.`
       case 'gives-check':
         return `${cap(action)} gives check and seizes the initiative.`
       case 'develops':
-        return `${cap(action)} develops a piece off the back rank into the game.`
+        return `${cap(action)} develops a piece off the back rank toward the centre.`
       case 'active-rook':
         return `${cap(action)} puts your rook on the open ${reason.file}-file.`
+      case 'central-control':
+        return `${cap(action)} claims control over the central ${reason.square} square.`
       case 'position':
-        return `${cap(action)} keeps your pieces safe and improves your position.`
+        return reason.followUp
+          ? `${cap(action)} places the piece on ${move.to} to prepare ${formatMoveBadge(reason.followUp, 'en')}.`
+          : `${cap(action)} improves piece activity and controls squares around ${move.to}.`
     }
   }
 
@@ -289,22 +410,60 @@ export function formatBestReason(
       return `${cap(action)} rakibin geri alamayacağı bedava taş kazandırıyor (+${reason.gain} puan).`
     case 'tactical-capture':
       return reason.followUp
-        ? `${cap(action)} tek başına bedava değil — ama devamında ${formatMoveBadge(reason.followUp, 'tr')} ile taş kazanan bir taktik başlatıyor!`
-        : `${cap(action)} tek başına bedava değil — ama devamındaki taktikle taş kazandırıyor!`
-    case 'fork':
-      return `${cap(action)} aynı anda ${reason.targetCount} hedefe saldırarak (çatal) taş kazandırıyor.`
-    case 'pin':
-      return `${cap(action)} rakibin taşını arkasındaki daha değerli taşa bağlıyor (açmaz).`
-    case 'skewer':
-      return `${cap(action)} öndeki değerli taşa saldırıp arkasındaki taşı kazandırıyor (şiş).`
-    case 'discovered-attack':
-      return reason.doubleCheck
-        ? `${cap(action)} hem oynayan taşla hem de arkasından açılan taşla çifte şah çekiyor!`
+        ? `${cap(action)} tek başına bedava değil — ama savunmayı kaldırarak devamında ${formatMoveBadge(reason.followUp, 'tr')} ile taş kazanan bir taktik başlatıyor${gainSuffix}!`
+        : `${cap(action)} tek başına bedava değil — ama devamındaki taktikle taş kazandırıyor${gainSuffix}!`
+    case 'fork': {
+      const tactic = pvOutcome?.tactic?.kind === 'fork' ? pvOutcome.tactic : null
+      if (tactic) {
+        const targets = joinList(
+          tactic.targets.map((sp) => trSquarePiece(sp, 'theirAcc')),
+          'tr',
+        )
+        return `${cap(action)} aynı anda ${targets} hedefleyen bir çatal kurarak taş kazandırıyor${gainSuffix}.`
+      }
+      return `${cap(action)} aynı anda ${reason.targetCount} hedefe saldırarak (çatal) taş kazandırıyor${gainSuffix}.`
+    }
+    case 'pin': {
+      const tactic = pvOutcome?.tactic?.kind === 'pin' ? pvOutcome.tactic : null
+      return tactic
+        ? `${cap(action)} ${trSquarePiece(tactic.front, 'theirAcc')} arkadaki ${trSquarePiece(tactic.back, 'toDat')} açmaza bağlıyor${gainSuffix}.`
+        : `${cap(action)} rakibin taşını arkasındaki daha değerli taşa bağlıyor (açmaz).`
+    }
+    case 'skewer': {
+      const tactic = pvOutcome?.tactic?.kind === 'skewer' ? pvOutcome.tactic : null
+      return tactic
+        ? `${cap(action)} öndeki ${trSquarePiece(tactic.front, 'toDat')} saldırıp arkasındaki ${trSquarePiece(tactic.back, 'theirAcc')} kazandırıyor (şiş).`
+        : `${cap(action)} öndeki değerli taşa saldırıp arkasındaki taşı kazandırıyor (şiş).`
+    }
+    case 'discovered-attack': {
+      const tactic = pvOutcome?.tactic?.kind === 'discovered-attack' ? pvOutcome.tactic : null
+      if (reason.doubleCheck) {
+        return `${cap(action)} hem oynayan taşla hem de arkasından açılan taşla çifte şah çekiyor!`
+      }
+      return tactic?.target
+        ? `${cap(action)} önünü açtığı taşla ${trSquarePiece(tactic.target, 'toDat')} keşif saldırısı başlatıyor${gainSuffix}.`
         : `${cap(action)} önünü açtığı taşla rakibe gizli bir keşif saldırısı başlatıyor.`
+    }
     case 'overloaded-piece':
-      return `${cap(action)} aynı anda iki işi birden yapmaya çalışan aşırı yüklü rakip taşı kırıyor.`
+      return `${cap(action)} aynı anda iki işi birden yapmaya çalışan aşırı yüklü rakip taşı kırıyor${gainSuffix}.`
     case 'saves-piece':
       return `${cap(action)} ${trAtSquare(reason.from)} tehdit altındaki ${TR_PIECES[reason.piece].myAcc} güvene alıyor.`
+    case 'defends-piece':
+      return `${cap(action)} ${reason.fromSquare} karesinden ${trSquarePiece(reason.target, 'myAcc')} koruyor.`
+    case 'blocks-threat':
+      return reason.fromSquare === reason.targetSquare
+        ? `${cap(action)} ${reason.targetSquare} karesini kapatarak rakibin ${reason.threatMove ? `(${reason.threatMove.san}) ` : ''}${trThreatLabel(reason.preventsKind)} tehdidini engelliyor.`
+        : `${cap(action)} ${reason.fromSquare} karesinden ${reason.targetSquare} karesini kontrol ederek rakibin ${reason.threatMove ? `(${reason.threatMove.san}) ` : ''}${trThreatLabel(reason.preventsKind)} tehdidini savuşturuyor.`
+    case 'captures-attacker':
+      return `${cap(action)} ${trAtSquare(reason.square)} tehdit oluşturan rakip ${TR_PIECES[reason.captured].acc} ortadan kaldırıp saldırıyı kesiyor.`
+    case 'wins-material':
+      return reason.target
+        ? `${cap(action)} devamında ${trSquarePiece(reason.target, 'theirAcc')} düşürüyor (+${reason.gain} puan).`
+        : `${cap(action)} devamında +${reason.gain} puan materyal kazandırıyor.`
+    case 'attacks-piece':
+      return reason.chasedTo
+        ? `${cap(action)} ${trSquarePiece(reason.target, 'toDat')} saldırarak onu ${trToSquare(reason.chasedTo)} kaçmaya zorluyor.`
+        : `${cap(action)} ${trSquarePiece(reason.target, 'toDat')} baskı kurarak inisiyatifi alıyor.`
     case 'castle':
       return `${cap(action)} şahını köşeye çekip güvene alıyor ve kaleni oyuna sokuyor.`
     case 'capture':
@@ -312,115 +471,246 @@ export function formatBestReason(
     case 'gives-check':
       return `${cap(action)} şah çekerek baskıyı eline alıyor.`
     case 'develops':
-      return `${cap(action)} başlangıç karesindeki taşını oyuna sokuyor.`
+      return `${cap(action)} başlangıç karesindeki taşını merkeze doğru oyuna sokuyor.`
     case 'active-rook':
       return `${cap(action)} kaleni açık ${reason.file}-hattına çıkarıp aktif hale getiriyor.`
+    case 'central-control':
+      return `${cap(action)} merkezdeki ${reason.square} karesini kontrol altına alıyor.`
     case 'position':
-      return `${cap(action)} taşlarını güvende tutup konumunu güçlendiriyor.`
+      return reason.followUp
+        ? `${cap(action)} ${trToSquare(move.to)} yerleşip devamında ${formatMoveBadge(reason.followUp, 'tr')} fikrini hazırlıyor.`
+        : `${cap(action)} taş yerleşimini iyileştirip ${move.to} çevresindeki kareleri kontrol ediyor.`
   }
 }
 
-/** Explains why the user's game move was bad in plain language. */
+/** Explains why the user's game move was bad in concrete, PV-backed plain language. */
 export function formatPlayedReason(coaching: MistakeCoaching, lang = getLanguage()): string {
-  const { move, reason, enemyReply } = coaching.played
+  const { move, reason, enemyReply, pvOutcome } = coaching.played
   const playedText = formatPlayedSentence(move, lang)
-  const detail = playedReasonDetail(reason, enemyReply, lang)
+  const detail = playedReasonDetail(reason, enemyReply, pvOutcome, coaching, lang)
   return detail ? `${playedText} ${detail}` : playedText
+}
+
+function formatPvLossSummary(
+  enemyReply: MoveDetails | null,
+  pvOutcome: PvOutcome | null,
+  lang: 'tr' | 'en',
+): string {
+  if (!pvOutcome) return enemyReply ? formatEnemyReply(enemyReply, lang) : ''
+  const loss = pvOutcome.netMaterialDelta < 0 ? Math.abs(pvOutcome.netMaterialDelta) : 0
+
+  if (lang === 'en') {
+    if (pvOutcome.fleeingPiece && pvOutcome.lostPiece) {
+      const f = pvOutcome.fleeingPiece
+      return `${enemyReply ? `After ${enemyReply.san}, ` : ''}your ${EN_PIECES[f.piece]} on ${f.from} has to flee to ${f.to} and ${enSquarePiece(pvOutcome.lostPiece, 'your')} falls (-${loss}).`
+    }
+    if (loss > 0 && pvOutcome.lostPiece) {
+      return `${enemyReply ? `After ${enemyReply.san}, ` : ''}${enSquarePiece(pvOutcome.lostPiece, 'your')} drops (-${loss} material).`
+    }
+    if (pvOutcome.fleeingPiece) {
+      const f = pvOutcome.fleeingPiece
+      return `${enemyReply ? `${enemyReply.san} forces ` : 'Forces '}your ${EN_PIECES[f.piece]} on ${f.from} to retreat to ${f.to}.`
+    }
+    if (pvOutcome.attackedTarget) {
+      return `${enemyReply ? `Opponent plays ${enemyReply.san}, attacking ` : 'Attacks '}${enSquarePiece(pvOutcome.attackedTarget, 'your')}.`
+    }
+    return enemyReply ? formatEnemyReply(enemyReply, 'en') : ''
+  }
+
+  if (pvOutcome.fleeingPiece && pvOutcome.lostPiece) {
+    const f = pvOutcome.fleeingPiece
+    return `${enemyReply ? `Rakibin ${enemyReply.san} hamlesiyle ` : ''}${trAtSquare(f.from)} ${TR_PIECES[f.piece].myNom} ${trToSquare(f.to)} kaçmak zorunda kalıyor ve ${trSquarePiece(pvOutcome.lostPiece, 'myNom')} düşüyor (-${loss} puan).`
+  }
+  if (loss > 0 && pvOutcome.lostPiece) {
+    return `${enemyReply ? `Rakibin ${enemyReply.san} devamında ` : ''}${trSquarePiece(pvOutcome.lostPiece, 'myNom')} düşüyor (-${loss} puan materyal kaybı).`
+  }
+  if (pvOutcome.fleeingPiece) {
+    const f = pvOutcome.fleeingPiece
+    return `${enemyReply ? `Rakibin ${enemyReply.san} hamlesiyle ` : ''}${trAtSquare(f.from)} ${TR_PIECES[f.piece].myNom} ${trToSquare(f.to)} kaçmak zorunda kalıyor.`
+  }
+  if (pvOutcome.attackedTarget) {
+    return `${enemyReply ? `Rakip ${enemyReply.san} ile ` : 'Rakip '}${trSquarePiece(pvOutcome.attackedTarget, 'myDat')} saldırıyor.`
+  }
+  return enemyReply ? formatEnemyReply(enemyReply, 'tr') : ''
 }
 
 function playedReasonDetail(
   reason: PlayedReason,
   enemyReply: MoveDetails | null,
+  pvOutcome: PvOutcome | null,
+  coaching: MistakeCoaching,
   lang: 'tr' | 'en',
 ): string {
+  const loss =
+    pvOutcome && pvOutcome.netMaterialDelta < 0 ? Math.abs(pvOutcome.netMaterialDelta) : 0
+  const lossTag = loss > 0 ? (lang === 'tr' ? ` (-${loss} puan)` : ` (-${loss})`) : ''
+
   if (lang === 'en') {
     switch (reason.kind) {
       case 'walked-into-mate':
-        return 'This allows the opponent a forced checkmate.'
-      case 'hanging-piece':
-        if (reason.threat) return formatThreatSentence(reason.threat, 'own', 'en')
         return enemyReply
-          ? `It leaves a piece undefended. ${formatEnemyReply(enemyReply, 'en')}`
-          : 'It leaves one of your pieces undefended.'
-      case 'allowed-fork':
+          ? `This allows ${enemyReply.san} with a forced checkmate.`
+          : 'This allows the opponent a forced checkmate.'
+      case 'hanging-piece':
+        if (reason.threat) {
+          const base = formatThreatSentence(reason.threat, 'own', 'en')
+          return loss > reason.threat.gain ? `${base} Total loss in the line: -${loss}.` : base
+        }
+        return formatPvLossSummary(enemyReply, pvOutcome, 'en')
+      case 'allowed-fork': {
+        const tactic = pvOutcome?.tactic?.kind === 'fork' ? pvOutcome.tactic : null
+        if (tactic) {
+          const targets = joinList(
+            tactic.targets.map((sp) => enSquarePiece(sp, 'your')),
+            'en',
+          )
+          return `Allows ${enemyReply ? `${enemyReply.san}, ` : ''}forking ${targets} at once${lossTag}.`
+        }
         return enemyReply
           ? `It walks into a fork: ${formatEnemyReply(enemyReply, 'en')}`
           : 'It allows the opponent to fork two of your pieces.'
-      case 'allowed-pin':
+      }
+      case 'allowed-pin': {
+        const tactic = pvOutcome?.tactic?.kind === 'pin' ? pvOutcome.tactic : null
+        if (tactic) {
+          return `Allows ${enemyReply ? `${enemyReply.san}, ` : ''}pinning ${enSquarePiece(tactic.front, 'your')} to ${enSquarePiece(tactic.back, 'your')}${lossTag}.`
+        }
         return enemyReply
           ? `It walks into a pin: ${formatEnemyReply(enemyReply, 'en')}`
           : 'It lets the opponent pin one of your pieces.'
-      case 'allowed-skewer':
+      }
+      case 'allowed-skewer': {
+        const tactic = pvOutcome?.tactic?.kind === 'skewer' ? pvOutcome.tactic : null
+        if (tactic) {
+          return `Allows ${enemyReply ? `${enemyReply.san}, ` : ''}skewering ${enSquarePiece(tactic.front, 'your')} to win ${enSquarePiece(tactic.back, 'your')}${lossTag}.`
+        }
         return enemyReply
           ? `It walks into a skewer: ${formatEnemyReply(enemyReply, 'en')}`
           : 'It lets the opponent skewer your pieces.'
-      case 'allowed-discovered-attack':
+      }
+      case 'allowed-discovered-attack': {
+        const tactic = pvOutcome?.tactic?.kind === 'discovered-attack' ? pvOutcome.tactic : null
+        if (tactic?.target) {
+          return `Allows ${enemyReply ? `${enemyReply.san}, ` : ''}a ${tactic.doubleCheck ? 'double check' : 'discovered attack'} on ${enSquarePiece(tactic.target, 'your')}${lossTag}.`
+        }
         return enemyReply
           ? `It allows a discovered attack / double check: ${formatEnemyReply(enemyReply, 'en')}`
           : 'It lets the opponent uncover a dangerous discovered attack.'
+      }
       case 'overloaded-piece':
         return enemyReply
-          ? `One of your defenders is overloaded with two duties at once: ${formatEnemyReply(enemyReply, 'en')}`
+          ? `One of your defenders is overloaded with two duties at once: ${enemyReply.san} breaks it${lossTag}.`
           : 'One of your defenders is overloaded trying to protect two targets at once.'
       case 'missed-free-piece':
         return `You missed the opponent’s free ${EN_PIECES[reason.targetPiece]} on ${reason.targetSquare}.`
-      case 'missed-tactic':
+      case 'missed-tactic': {
+        const bestWon = coaching.best.pvOutcome?.wonPiece
+        const bestGain = coaching.best.pvOutcome?.netMaterialDelta ?? 0
+        if (bestGain > 0) {
+          return `You missed the tactical sequence starting with ${coaching.best.move.san} that wins ${bestWon ? enSquarePiece(bestWon, 'the') : 'material'} (+${bestGain}).`
+        }
         return 'You missed a tactical sequence here that wins material.'
+      }
       case 'missed-mate':
         return 'You had a forced checkmate here but missed it.'
-      case 'blew-winning':
-        return enemyReply
-          ? `This throws away a winning lead. ${formatEnemyReply(enemyReply, 'en')}`
+      case 'blew-winning': {
+        const detail = formatPvLossSummary(enemyReply, pvOutcome, 'en')
+        return detail
+          ? `This throws away a winning lead: ${detail}`
           : 'This throws away a winning advantage.'
-      case 'time-pressure':
-        return 'The clock was low and this gave away the advantage.'
+      }
+      case 'time-pressure': {
+        const detail = formatPvLossSummary(enemyReply, pvOutcome, 'en')
+        return detail
+          ? `Low on time — ${detail}`
+          : 'The clock was low and this gave away the advantage.'
+      }
       case 'general':
-        return enemyReply ? formatEnemyReply(enemyReply, 'en') : ''
+        return formatPvLossSummary(enemyReply, pvOutcome, 'en')
     }
   }
 
   switch (reason.kind) {
     case 'walked-into-mate':
-      return 'Bu hamle rakibe zorunlu mat yolu açıyor.'
-    case 'hanging-piece':
-      if (reason.threat) return formatThreatSentence(reason.threat, 'own', 'tr')
       return enemyReply
-        ? `Bu hamle bir taşını boşa koyuyor. ${formatEnemyReply(enemyReply, 'tr')}`
-        : 'Bu hamle bir taşını boşa koyuyor.'
-    case 'allowed-fork':
+        ? `Bu hamle rakibe ${enemyReply.san} ile zorunlu mat yolu açıyor.`
+        : 'Bu hamle rakibe zorunlu mat yolu açıyor.'
+    case 'hanging-piece':
+      if (reason.threat) {
+        const base = formatThreatSentence(reason.threat, 'own', 'tr')
+        return loss > reason.threat.gain
+          ? `${base} Devamında toplam ${loss} puan kayıp oluşuyor.`
+          : base
+      }
+      return formatPvLossSummary(enemyReply, pvOutcome, 'tr')
+    case 'allowed-fork': {
+      const tactic = pvOutcome?.tactic?.kind === 'fork' ? pvOutcome.tactic : null
+      if (tactic) {
+        const targets = joinList(
+          tactic.targets.map((sp) => trSquarePiece(sp, 'myNom')),
+          'tr',
+        )
+        return `Rakibin ${enemyReply ? `${enemyReply.san} hamlesiyle ` : ''}${targets} aynı anda çatala düşüyor${lossTag}.`
+      }
       return enemyReply
         ? `İki taşını birden hedefleyen bir çatala izin veriyor: ${formatEnemyReply(enemyReply, 'tr')}`
         : 'Rakibe iki taşını birden tehdit eden bir çatal fırsatı veriyor.'
-    case 'allowed-pin':
+    }
+    case 'allowed-pin': {
+      const tactic = pvOutcome?.tactic?.kind === 'pin' ? pvOutcome.tactic : null
+      if (tactic) {
+        return `Rakibin ${enemyReply ? `${enemyReply.san} hamlesi ` : ''}${trSquarePiece(tactic.front, 'myAcc')} arkadaki ${trSquarePiece(tactic.back, 'myDat')} açmaza alıyor${lossTag}.`
+      }
       return enemyReply
         ? `Taşının açmaza düşmesine izin veriyor: ${formatEnemyReply(enemyReply, 'tr')}`
         : 'Rakibin taşını açmaza almasına izin veriyor.'
-    case 'allowed-skewer':
+    }
+    case 'allowed-skewer': {
+      const tactic = pvOutcome?.tactic?.kind === 'skewer' ? pvOutcome.tactic : null
+      if (tactic) {
+        return `Rakibin ${enemyReply ? `${enemyReply.san} hamlesi ` : ''}${trSquarePiece(tactic.front, 'myAcc')} şişe alıp arkasındaki ${trSquarePiece(tactic.back, 'myAcc')} düşürüyor${lossTag}.`
+      }
       return enemyReply
         ? `Şişe düşmeye izin veriyor: ${formatEnemyReply(enemyReply, 'tr')}`
         : 'Rakibe şiş taktiği fırsatı veriyor.'
-    case 'allowed-discovered-attack':
+    }
+    case 'allowed-discovered-attack': {
+      const tactic = pvOutcome?.tactic?.kind === 'discovered-attack' ? pvOutcome.tactic : null
+      if (tactic?.target) {
+        return `Rakibin ${enemyReply ? `${enemyReply.san} hamlesi ` : ''}${trSquarePiece(tactic.target, 'myDat')} ${tactic.doubleCheck ? 'çifte şah' : 'keşif saldırısı'} açıyor${lossTag}.`
+      }
       return enemyReply
         ? `Rakibin keşif saldırısına / çifte şaha açık kalıyor: ${formatEnemyReply(enemyReply, 'tr')}`
         : 'Rakibe arkadaki taşının önünü açan bir keşif saldırısı fırsatı veriyor.'
+    }
     case 'overloaded-piece':
       return enemyReply
-        ? `Bir taşın aynı anda iki yeri birden korumaya çalışıp aşırı yükleniyor: ${formatEnemyReply(enemyReply, 'tr')}`
+        ? `Bir taşın aynı anda iki yeri birden korumaya çalışıp aşırı yükleniyor; rakip ${enemyReply.san} ile bunu kırıyor${lossTag}.`
         : 'Bir savunma taşın aynı anda iki görevi birden üstlenip aşırı yük altında kalıyor.'
     case 'missed-free-piece':
       return `Rakibin ${trAtSquare(reason.targetSquare)} bedava ${TR_PIECES[reason.targetPiece].theirNom} kaçtı.`
-    case 'missed-tactic':
+    case 'missed-tactic': {
+      const bestWon = coaching.best.pvOutcome?.wonPiece
+      const bestGain = coaching.best.pvOutcome?.netMaterialDelta ?? 0
+      if (bestGain > 0) {
+        return `Burada ${coaching.best.move.san} ile devamında ${bestWon ? `${trSquarePiece(bestWon, 'theirAcc')} ` : 'taş '}kazandıran (+${bestGain} puan) taktik fırsatını kaçırdın.`
+      }
       return 'Burada devamında taş kazandıran bir taktik fırsatını kaçırdın.'
+    }
     case 'missed-mate':
       return 'Burada zorunlu matın vardı ama kaçırdın.'
-    case 'blew-winning':
-      return enemyReply
-        ? `Kazanılmış üstünlüğü elden bırakıyor. ${formatEnemyReply(enemyReply, 'tr')}`
+    case 'blew-winning': {
+      const detail = formatPvLossSummary(enemyReply, pvOutcome, 'tr')
+      return detail
+        ? `Kazanılmış üstünlüğü elden bırakıyor: ${detail}`
         : 'Kazanılmış üstünlüğü elden bırakıyor.'
-    case 'time-pressure':
-      return 'Süre azaldığı için avantajı kaybettin.'
+    }
+    case 'time-pressure': {
+      const detail = formatPvLossSummary(enemyReply, pvOutcome, 'tr')
+      return detail ? `Süre azalmıştı — ${detail}` : 'Süre azaldığı için avantajı kaybettin.'
+    }
     case 'general':
-      return enemyReply ? formatEnemyReply(enemyReply, 'tr') : ''
+      return formatPvLossSummary(enemyReply, pvOutcome, 'tr')
   }
 }
 

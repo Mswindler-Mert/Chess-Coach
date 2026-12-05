@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { t } from '../i18n'
 
 export interface MoveHistoryItem {
@@ -8,11 +8,46 @@ export interface MoveHistoryItem {
   symbolClass?: string
 }
 
+const MoveCellButton = memo(function MoveCellButton({
+  cell,
+  isWhite,
+  active,
+  onSelectPly,
+}: {
+  cell: MoveHistoryItem
+  isWhite: boolean
+  active: boolean
+  onSelectPly: (ply: number) => void
+}) {
+  return (
+    <button
+      type="button"
+      data-ply={cell.ply}
+      onClick={() => onSelectPly(cell.ply)}
+      className={`flex min-h-9 items-center justify-between gap-1 rounded-lg border px-2.5 py-1.5 text-left font-mono text-sm transition-colors ${
+        active
+          ? 'border-emerald-300 bg-emerald-500 font-bold text-slate-950 shadow-sm ring-2 ring-emerald-400/40'
+          : isWhite
+            ? 'border-slate-700/60 bg-slate-800/75 text-slate-100 hover:border-slate-500 hover:bg-slate-800'
+            : 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
+      }`}
+    >
+      <span>{cell.san}</span>
+      {cell.symbol && (
+        <span className={`font-bold ${active ? 'text-slate-950' : (cell.symbolClass ?? '')}`}>
+          {cell.symbol}
+        </span>
+      )}
+    </button>
+  )
+})
+
 /**
  * Shared interactive move list with large move cells, amber move numbers, clear White/Black contrast,
  * clickable plies, optional ⏮ ◀ ▶ ⏭ buttons, and optional keyboard arrow support.
+ * Memoized at list and cell levels so rapid stepping causes zero layout thrashing.
  */
-export function MoveHistory({
+export const MoveHistory = memo(function MoveHistory({
   moves,
   activePly,
   onSelectPly,
@@ -34,16 +69,29 @@ export function MoveHistory({
   const listRef = useRef<HTMLOListElement>(null)
   const total = moves.length
 
-  const scrollToActive = (el: HTMLButtonElement | null) => {
+  const rows = useMemo(() => {
+    const cells: (MoveHistoryItem | null)[] = [...(blackStarts ? [null] : []), ...moves]
+    const grouped: (typeof cells)[] = []
+    for (let i = 0; i < cells.length; i += 2) grouped.push(cells.slice(i, i + 2))
+    return grouped
+  }, [blackStarts, moves])
+
+  // Keep active cell visible asynchronously via rAF so rapid arrow repeats never thrash layout.
+  useEffect(() => {
     const list = listRef.current
-    if (!el || !list) return
-    const top = el.offsetTop
-    const bottom = top + el.offsetHeight
-    if (top < list.scrollTop) list.scrollTop = top
-    else if (bottom > list.scrollTop + list.clientHeight) {
-      list.scrollTop = bottom - list.clientHeight
-    }
-  }
+    if (!list || activePly <= 0) return
+    const raf = window.requestAnimationFrame(() => {
+      const el = list.querySelector<HTMLButtonElement>(`[data-ply="${activePly}"]`)
+      if (!el) return
+      const top = el.offsetTop
+      const bottom = top + el.offsetHeight
+      if (top < list.scrollTop) list.scrollTop = top
+      else if (bottom > list.scrollTop + list.clientHeight) {
+        list.scrollTop = bottom - list.clientHeight
+      }
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [activePly])
 
   useEffect(() => {
     if (!enableKeyboard || total === 0) return
@@ -78,10 +126,6 @@ export function MoveHistory({
 
   if (total === 0) return null
 
-  const cells: (MoveHistoryItem | null)[] = [...(blackStarts ? [null] : []), ...moves]
-  const rows: (typeof cells)[] = []
-  for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2))
-
   const controls = [
     { label: t('viewer.first'), icon: '⏮', target: 0, disabled: activePly <= 0 },
     { label: t('viewer.prev'), icon: '◀', target: activePly - 1, disabled: activePly <= 0 },
@@ -109,44 +153,24 @@ export function MoveHistory({
             <span className="flex items-center justify-end pr-2 font-mono text-xs font-bold text-amber-400/90 tabular-nums">
               {startMoveNumber + r}.
             </span>
-            {row.map((cell, c) => {
-              if (!cell) {
-                return (
-                  <span
-                    key={c}
-                    className="flex min-h-9 items-center px-2.5 font-mono text-sm text-slate-600"
-                  >
-                    …
-                  </span>
-                )
-              }
-              const isWhite = c === 0
-              const active = cell.ply === activePly
-              return (
-                <button
+            {row.map((cell, c) =>
+              cell ? (
+                <MoveCellButton
                   key={cell.ply}
-                  ref={active ? scrollToActive : undefined}
-                  type="button"
-                  onClick={() => onSelectPly(cell.ply)}
-                  className={`flex min-h-9 items-center justify-between gap-1 rounded-lg border px-2.5 py-1.5 text-left font-mono text-sm transition-colors ${
-                    active
-                      ? 'border-emerald-300 bg-emerald-500 font-bold text-slate-950 shadow-sm ring-2 ring-emerald-400/40'
-                      : isWhite
-                        ? 'border-slate-700/60 bg-slate-800/75 text-slate-100 hover:border-slate-500 hover:bg-slate-800'
-                        : 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
-                  }`}
+                  cell={cell}
+                  isWhite={c === 0}
+                  active={cell.ply === activePly}
+                  onSelectPly={onSelectPly}
+                />
+              ) : (
+                <span
+                  key={c}
+                  className="flex min-h-9 items-center px-2.5 font-mono text-sm text-slate-600"
                 >
-                  <span>{cell.san}</span>
-                  {cell.symbol && (
-                    <span
-                      className={`font-bold ${active ? 'text-slate-950' : (cell.symbolClass ?? '')}`}
-                    >
-                      {cell.symbol}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
+                  …
+                </span>
+              ),
+            )}
           </li>
         ))}
       </ol>
@@ -170,7 +194,7 @@ export function MoveHistory({
       )}
     </div>
   )
-}
+})
 
 /** Banner shown above an active board whenever the user is inspecting a past move instead of live play. */
 export function LiveReviewBanner({ onReturnToLive }: { onReturnToLive: () => void }) {

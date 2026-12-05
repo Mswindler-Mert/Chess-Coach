@@ -90,7 +90,7 @@ export default function App() {
       >
         <MobileTopBar username={routeUsername} />
 
-        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-8 px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:px-10 lg:pb-10">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pb-6">
           <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
             {route.name === 'overview' && (
               <OverviewPage key={route.username} username={route.username} />
