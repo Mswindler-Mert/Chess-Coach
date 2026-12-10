@@ -23,6 +23,7 @@ import {
   type PuzzleHistoryState,
 } from '../../core/training/puzzles'
 import { normalizeUsername } from '../../core/api/username'
+import { isAbortError } from '../../core/util/chunked'
 import { getAnalysisDepth } from '../../db/analyses'
 import { getGame } from '../../db/games'
 import {
@@ -106,12 +107,20 @@ function PuzzleTrainer({
   const [session, setSession] = useState({ correct: 0, total: 0 })
 
   useEffect(() => {
-    void Promise.all([loadPuzzles(username, now), listPuzzleProgress(username)]).then(
-      ([puzzles, saved]) => {
+    const controller = new AbortController()
+    void Promise.all([
+      loadPuzzles(username, now, { signal: controller.signal }),
+      listPuzzleProgress(username),
+    ])
+      .then(([puzzles, saved]) => {
+        if (controller.signal.aborted) return
         setSet(puzzles)
         setProgress(saved)
-      },
-    )
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
   }, [username, now])
 
   const filteredPuzzles = useMemo(

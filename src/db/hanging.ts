@@ -1,51 +1,88 @@
-import { tagGame, type Motif } from '../core/analysis/motifs'
-import type { GameAnalysis } from '../core/analysis/types'
+import type { Motif } from '../core/analysis/motifs'
 import { applyGameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
-import { buildReplay, type Replay } from '../core/games/replay'
+import type { Replay } from '../core/games/replay'
 import { generateReflexQuestions, type ReflexQuestion } from '../core/training/blunderHunter'
-import { generateHangingDrills, type HangingDrill } from '../core/training/hangingDrills'
+import type { HangingDrill } from '../core/training/hangingDrills'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
-import { db } from './schema'
+import { db, type AnalysisRecord } from './schema'
 
 interface AnalysedGameBundle {
   game: Game
   replay: Replay
-  analysis: GameAnalysis
+  analysis: AnalysisRecord
   motifs: Motif[][]
 }
 
-async function loadAnalysedBundles(username: string, now: number): Promise<AnalysedGameBundle[]> {
+async function loadAnalysedBundles(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<AnalysedGameBundle[]> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
   const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
   const bundles: AnalysedGameBundle[] = []
-  games.forEach((game, i) => {
-    const analysis = analyses[i]
-    if (!analysis) return
-    try {
-      const replay = buildReplay(game.pgn)
-      bundles.push({ game, replay, analysis, motifs: tagGame(game, replay, analysis) })
-    } catch {
-      // Unreadable PGN: skip this game.
-    }
-  })
+  await forEachChunked(
+    games,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis) return
+      const replay = derived.replayOf(game)
+      if (!replay) return
+      bundles.push({ game, replay, analysis, motifs: derived.motifsOf(game, analysis) })
+    },
+    { signal },
+  )
   return bundles
 }
 
 /** Hanging-piece drills from the analysed games in the shared filter (tempos + date range). */
-export async function loadHangingDrills(username: string, now: number): Promise<HangingDrill[]> {
-  const bundles = await loadAnalysedBundles(username, now)
-  return bundles.flatMap((b) => generateHangingDrills(b.game, b.replay, b.analysis, b.motifs))
+export async function loadHangingDrills(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<HangingDrill[]> {
+  const signal = options?.signal
+  throwIfAborted(signal)
+  const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
+  const games = applyGameFilter(all, filter, now)
+  const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
+  const drills: HangingDrill[] = []
+  await forEachChunked(
+    games,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis) return
+      drills.push(...derived.drillsOf(game, analysis))
+    },
+    { signal },
+  )
+  return drills
 }
 
 /** 2-choice reflex questions ("Boşa Koyma Avcısı") from the user's analysed mistakes & blunders. */
 export async function loadReflexQuestions(
   username: string,
   now: number,
+  options?: { signal?: AbortSignal },
 ): Promise<ReflexQuestion[]> {
-  const bundles = await loadAnalysedBundles(username, now)
-  return bundles.flatMap((b) => generateReflexQuestions(b.game, b.replay, b.analysis, b.motifs))
+  const bundles = await loadAnalysedBundles(username, now, options)
+  const questions: ReflexQuestion[] = []
+  await forEachChunked(
+    bundles,
+    (b) => {
+      questions.push(...generateReflexQuestions(b.game, b.replay, b.analysis, b.motifs))
+    },
+    { signal: options?.signal },
+  )
+  return questions
 }
 
 export interface ReflexBestRecord {

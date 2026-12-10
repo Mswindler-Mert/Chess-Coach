@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { normalizeUsername } from '../../core/api/username'
 import { applyGameFilter } from '../../core/games/filter'
 import { opponentOf, type Game } from '../../core/games/model'
@@ -7,6 +7,7 @@ import type { PlayerDiagnosis } from '../../core/stats/diagnosis'
 import type { FourteenDayComparison, SkillRadarReport } from '../../core/stats/skills'
 import { DAILY_GOAL, type ActivityLog, type PlanItem } from '../../core/training/daily'
 import { buildHeatmap, type HeatLevel } from '../../core/training/heatmap'
+import { isAbortError } from '../../core/util/chunked'
 import { listAnalysisSummaries, type AnalysisSummary } from '../../db/analyses'
 import { getActivityLog, loadDailyPlan, type DailyData } from '../../db/daily'
 import { loadDashboard } from '../../db/dashboard'
@@ -54,15 +55,27 @@ function OverviewCockpit({ username }: { username: string }) {
   const runner = useAnalysisRunner()
   const analyzing = runner.status === 'running' && runner.username === username
 
-  const load = useCallback(() => {
-    return Promise.all([
-      getGameFilter(),
-      listGames(username),
-      getActivityLog(),
-      loadDashboard(username, now),
-      listAnalysisSummaries(username),
-    ]).then(async ([filter, allGames, log, dashData, summaries]) => {
-      const daily = await loadDailyPlan(username, now, filter)
+  const reloadRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  const signalRef = useRef<AbortSignal | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    signalRef.current = signal
+    let inFlight = false
+    let pending = false
+
+    const loadOnce = async () => {
+      const [filter, allGames, log, dashData, summaries] = await Promise.all([
+        getGameFilter(),
+        listGames(username),
+        getActivityLog(),
+        loadDashboard(username, now, { signal }),
+        listAnalysisSummaries(username, { signal }),
+      ])
+      if (signal.aborted) return
+      const daily = await loadDailyPlan(username, now, filter, { signal })
+      if (signal.aborted) return
       const dashboard = summarize(dashData.errors)
       const visible = applyGameFilter(allGames, filter, now)
       const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
@@ -78,26 +91,48 @@ function OverviewCockpit({ username }: { username: string }) {
         summaries,
         pendingPuzzles,
       })
-    })
-  }, [username, now])
+    }
 
-  useEffect(() => {
-    void load()
+    const scheduleLoad = async () => {
+      if (inFlight) {
+        pending = true
+        return
+      }
+      inFlight = true
+      try {
+        do {
+          pending = false
+          await loadOnce()
+        } while (pending && !signal.aborted)
+      } catch (error) {
+        if (!isAbortError(error)) throw error
+      } finally {
+        inFlight = false
+      }
+    }
+
+    reloadRef.current = scheduleLoad
+    void scheduleLoad()
     syncUserGames(username)
       .then(async () => {
         await setLastUsername(username)
-        await load()
+        if (!signal.aborted) await scheduleLoad()
       })
       .catch(() => {
         // Offline or API error: still display cached data.
       })
       .finally(() => {
-        setSyncing(false)
+        if (!signal.aborted) setSyncing(false)
         void autoAnalyzeAfterSync(username)
       })
-  }, [username, load])
 
-  useEffect(() => analysisRunner.onSaved(() => void load()), [load])
+    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    return () => {
+      controller.abort()
+      unsubscribe()
+      reloadRef.current = () => Promise.resolve()
+    }
+  }, [username, now])
 
   const heatmap = useMemo(
     () => (bundle ? buildHeatmap(bundle.log, new Date(now), 16, DAILY_GOAL) : null),
@@ -150,8 +185,10 @@ function OverviewCockpit({ username }: { username: string }) {
           onClick={() => {
             setSyncing(true)
             void syncUserGames(username)
-              .then(() => load())
-              .finally(() => setSyncing(false))
+              .then(() => reloadRef.current())
+              .finally(() => {
+                if (!signalRef.current?.aborted) setSyncing(false)
+              })
           }}
           className="min-h-9 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white disabled:opacity-50"
         >

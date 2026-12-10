@@ -1,6 +1,4 @@
-import { tagGame } from '../core/analysis/motifs'
 import { applyGameFilter, type GameFilter } from '../core/games/filter'
-import { buildReplay, type Replay } from '../core/games/replay'
 import type { Game } from '../core/games/model'
 import { userErrors, type GameErrors } from '../core/stats/dashboard'
 import { diagnosePlayer, type DiagnosisEntry, type PlayerDiagnosis } from '../core/stats/diagnosis'
@@ -11,6 +9,8 @@ import {
   type SkillGameInput,
   type SkillRadarReport,
 } from '../core/stats/skills'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
 
@@ -30,8 +30,15 @@ export interface DashboardData {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export async function loadDashboard(username: string, now: number): Promise<DashboardData> {
+export async function loadDashboard(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<DashboardData> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
   const tempo28d = all.filter(
     (g) => filter.timeClasses.includes(g.timeClass) && g.endTime >= now - 28 * DAY_MS,
@@ -48,25 +55,23 @@ export async function loadDashboard(username: string, now: number): Promise<Dash
   const diagEntries: DiagnosisEntry[] = []
   const skillInputs: SkillGameInput[] = []
 
-  neededGames.forEach((game, i) => {
-    const analysis = analyses[i]
-    if (!analysis || analysis.moves.length === 0) return
-    let replay: Replay | undefined
-    let motifs: ReturnType<typeof tagGame> = []
-    try {
-      replay = buildReplay(game.pgn)
-      motifs = tagGame(game, replay, analysis)
-    } catch {
-      // Unreadable PGN: count the errors without motifs.
-    }
-    const err = userErrors(game, analysis, motifs)
-    errorsById.set(game.id, err)
-    if (filteredSet.has(game.id)) {
-      errors.push(err)
-      diagEntries.push({ game, analysis, replay })
-      skillInputs.push({ game, analysis, motifs })
-    }
-  })
+  await forEachChunked(
+    neededGames,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis || analysis.moves.length === 0) return
+      const replay = derived.replayOf(game) ?? undefined
+      const motifs = replay ? derived.motifsOf(game, analysis) : []
+      const err = userErrors(game, analysis, motifs)
+      errorsById.set(game.id, err)
+      if (filteredSet.has(game.id)) {
+        errors.push(err)
+        diagEntries.push({ game, analysis, replay })
+        skillInputs.push({ game, analysis, motifs })
+      }
+    },
+    { signal },
+  )
 
   return {
     filter,

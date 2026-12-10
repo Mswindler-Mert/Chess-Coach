@@ -1,6 +1,7 @@
 import { analyzeGame } from '../core/analysis/analyzeGame'
 import { planAnalysisQueue } from '../core/analysis/queue'
 import { buildReplay, type Replay } from '../core/games/replay'
+import { createTrailingThrottle } from '../core/util/throttle'
 import {
   ANALYSIS_VERSION,
   analyzedGameIds,
@@ -69,6 +70,31 @@ export class AnalysisRunner {
       seen = this.state.savedCount
       listener()
     })
+  }
+
+  /**
+   * Like `onSaved`, but calls `listener` at most once per `intervalMs` (trailing) while analyses
+   * keep arriving, and flushes immediately when the runner transitions from 'running' to 'idle'.
+   */
+  onSavedThrottled = (listener: () => void, intervalMs = 30_000): (() => void) => {
+    let seen = this.state.savedCount
+    let wasRunning = this.state.status === 'running'
+    const throttle = createTrailingThrottle(listener, intervalMs)
+    const unsubscribe = this.subscribe(() => {
+      const { savedCount, status } = this.state
+      if (savedCount !== seen) {
+        seen = savedCount
+        throttle.trigger()
+      }
+      if (wasRunning && status === 'idle') {
+        throttle.flush()
+      }
+      wasRunning = status === 'running'
+    })
+    return () => {
+      throttle.cancel()
+      unsubscribe()
+    }
   }
 
   /** Starts (or keeps) analysing `username`'s games. `priorityId` is analysed first. */

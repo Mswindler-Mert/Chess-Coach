@@ -1,7 +1,8 @@
 import { applyGameFilter, type GameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
-import { buildReplay } from '../core/games/replay'
-import { checkPrinciples, type PrincipleWarning } from '../core/openings/principles'
+import type { PrincipleWarning } from '../core/openings/principles'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
 
@@ -44,16 +45,24 @@ export interface OpeningsData {
   warnings: Map<string, PrincipleWarning[]>
 }
 
-export async function loadOpenings(username: string, now: number): Promise<OpeningsData> {
+export async function loadOpenings(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<OpeningsData> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
   const warnings = new Map<string, PrincipleWarning[]>()
-  for (const game of games) {
-    try {
-      warnings.set(game.id, checkPrinciples(buildReplay(game.pgn), game.userColor))
-    } catch {
-      // Unreadable PGN: no principle check for this game.
-    }
-  }
+  await forEachChunked(
+    games,
+    (game) => {
+      const result = derived.principlesOf(game)
+      if (result !== null) warnings.set(game.id, result)
+    },
+    { signal },
+  )
   return { filter, games, warnings }
 }

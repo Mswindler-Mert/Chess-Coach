@@ -3,7 +3,13 @@ import { normalizeAccount } from '../core/api/username'
 import { extractChessComGameInfo, parseImportedChessComPgn } from '../core/games/importPgn'
 import type { Game } from '../core/games/model'
 import { buildPgnFromTcn } from '../core/games/tcn'
-import { createSyncStore, findGameByChessComId, getLastUsername, setLastUsername } from './games'
+import {
+  createSyncStore,
+  findGameByChessComId,
+  getLastUsername,
+  invalidateGames,
+  setLastUsername,
+} from './games'
 import { db } from './schema'
 
 export interface ImportBridgeInput {
@@ -79,6 +85,7 @@ export async function importGameFromBridge(input: ImportBridgeInput): Promise<Im
       ...(owner ? { ownerUsername: owner } : {}),
     })
     await db.games.put(game)
+    invalidateGames(game.username)
     await setLastUsername(game.username)
     return { status: 'ready', game, alreadyExisted: false }
   }

@@ -7,7 +7,9 @@ import {
   type Backup,
 } from '../core/backup/backup'
 import { getActivityLog } from './daily'
+import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
+import { invalidateGames } from './games'
 import { db } from './schema'
 
 /** Everything worth carrying to another device, as one object. */
@@ -42,42 +44,51 @@ export interface ImportResult {
  * endgame progress and activity are combined. Nothing on this device is deleted.
  */
 export async function importBackup(backup: Backup): Promise<ImportResult> {
-  return db.transaction('rw', db.analyses, db.puzzleProgress, db.settings, async () => {
-    const storedAnalyses = await db.analyses.bulkGet(backup.analyses.map((a) => a.gameId))
-    const analysisMap = new Map(
-      storedAnalyses.filter((a) => a !== undefined).map((a) => [a.gameId, a]),
-    )
-    const analyses = newerRecords(
-      analysisMap,
-      backup.analyses,
-      (a) => a.gameId,
-      (a) => a.analyzedAt,
-    )
-    await db.analyses.bulkPut(analyses)
+  const result = await db.transaction(
+    'rw',
+    db.analyses,
+    db.puzzleProgress,
+    db.settings,
+    async () => {
+      const storedAnalyses = await db.analyses.bulkGet(backup.analyses.map((a) => a.gameId))
+      const analysisMap = new Map(
+        storedAnalyses.filter((a) => a !== undefined).map((a) => [a.gameId, a]),
+      )
+      const analyses = newerRecords(
+        analysisMap,
+        backup.analyses,
+        (a) => a.gameId,
+        (a) => a.analyzedAt,
+      )
+      await db.analyses.bulkPut(analyses)
 
-    const storedProgress = await db.puzzleProgress.bulkGet(
-      backup.puzzleProgress.map((p) => p.puzzleId),
-    )
-    const progressMap = new Map(
-      storedProgress.filter((p) => p !== undefined).map((p) => [p.puzzleId, p]),
-    )
-    const progress = newerRecords(
-      progressMap,
-      backup.puzzleProgress,
-      (p) => p.puzzleId,
-      (p) => p.lastAttemptAt,
-    )
-    await db.puzzleProgress.bulkPut(progress)
+      const storedProgress = await db.puzzleProgress.bulkGet(
+        backup.puzzleProgress.map((p) => p.puzzleId),
+      )
+      const progressMap = new Map(
+        storedProgress.filter((p) => p !== undefined).map((p) => [p.puzzleId, p]),
+      )
+      const progress = newerRecords(
+        progressMap,
+        backup.puzzleProgress,
+        (p) => p.puzzleId,
+        (p) => p.lastAttemptAt,
+      )
+      await db.puzzleProgress.bulkPut(progress)
 
-    const [endgames, log] = await Promise.all([getEndgameProgress(), getActivityLog()])
-    await db.settings.bulkPut([
-      { key: 'endgameProgress', value: mergeEndgameProgress(endgames, backup.endgameProgress) },
-      { key: 'activityLog', value: mergeActivityLog(log, backup.activityLog) },
-    ])
-    return {
-      analyses: analyses.length,
-      puzzleProgress: progress.length,
-      usernames: backup.usernames,
-    }
-  })
+      const [endgames, log] = await Promise.all([getEndgameProgress(), getActivityLog()])
+      await db.settings.bulkPut([
+        { key: 'endgameProgress', value: mergeEndgameProgress(endgames, backup.endgameProgress) },
+        { key: 'activityLog', value: mergeActivityLog(log, backup.activityLog) },
+      ])
+      return {
+        analyses: analyses.length,
+        puzzleProgress: progress.length,
+        usernames: backup.usernames,
+      }
+    },
+  )
+  derived.clear()
+  invalidateGames()
+  return result
 }

@@ -80,10 +80,15 @@ export function pvToSan(fen: string, pv: readonly string[], maxPlies = pv.length
 }
 
 /** Puzzles from one analysed game: every mistake or blunder the user made. */
-export function generatePuzzles(game: Game, replay: Replay, analysis: GameAnalysis): Puzzle[] {
+export function generatePuzzles(
+  game: Game,
+  replay: Replay,
+  analysis: GameAnalysis,
+  precomputedMotifs?: readonly Motif[][],
+): Puzzle[] {
   if (analysis.moves.length !== replay.moves.length) return []
   const puzzles: Puzzle[] = []
-  const motifs = tagGame(game, replay, analysis)
+  const motifs = precomputedMotifs ?? tagGame(game, replay, analysis)
   for (const move of analysis.moves) {
     if (move.color !== game.userColor || !PUZZLE_CLASSES.includes(move.moveClass)) continue
     const index = move.ply - 1

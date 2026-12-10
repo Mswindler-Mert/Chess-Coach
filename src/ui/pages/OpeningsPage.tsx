@@ -4,6 +4,7 @@ import { opponentOf, type Color } from '../../core/games/model'
 import { guideIdForOpeningFamily } from '../../core/openings/guides'
 import { summarizePrinciples } from '../../core/openings/principles'
 import { openingStats, type OpeningStats } from '../../core/openings/stats'
+import { isAbortError } from '../../core/util/chunked'
 import { loadOpenings, type OpeningsData } from '../../db/openings'
 import { formatPercent, t } from '../../i18n'
 import { formatDate, timeClassLabel } from '../format'
@@ -49,7 +50,15 @@ function Openings({
   const [data, setData] = useState<OpeningsData | null>(null)
 
   useEffect(() => {
-    void loadOpenings(username, now).then(setData)
+    const controller = new AbortController()
+    void loadOpenings(username, now, { signal: controller.signal })
+      .then((next) => {
+        if (!controller.signal.aborted) setData(next)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
   }, [username, now])
 
   const stats = useMemo(() => (data ? openingStats(data.games) : []), [data])

@@ -1,8 +1,9 @@
 import { applyGameFilter } from '../core/games/filter'
-import { buildReplay } from '../core/games/replay'
 import { isSparringGameId } from '../core/rivals/saveSparring'
 import type { PuzzleProgress } from '../core/training/leitner'
-import { generatePuzzles, type Puzzle } from '../core/training/puzzles'
+import type { Puzzle } from '../core/training/puzzles'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
 
@@ -17,24 +18,31 @@ export interface PuzzleSet {
  * Puzzles from the analysed games that match the shared filter (tempos + date range),
  * plus any saved Sparring Arena games.
  */
-export async function loadPuzzles(username: string, now: number): Promise<PuzzleSet> {
+export async function loadPuzzles(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<PuzzleSet> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [games, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
   const filtered = applyGameFilter(games, filter, now)
   const seen = new Set(filtered.map((g) => g.id))
   const eligible = [...filtered, ...games.filter((g) => isSparringGameId(g.id) && !seen.has(g.id))]
   const analyses = await db.analyses.bulkGet(eligible.map((g) => g.id))
   const puzzles: Puzzle[] = []
   let analyzed = 0
-  eligible.forEach((game, i) => {
-    const analysis = analyses[i]
-    if (!analysis) return
-    analyzed++
-    try {
-      puzzles.push(...generatePuzzles(game, buildReplay(game.pgn), analysis))
-    } catch {
-      // A PGN that cannot be replayed gives no puzzles.
-    }
-  })
+  await forEachChunked(
+    eligible,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis) return
+      analyzed++
+      puzzles.push(...derived.puzzlesOf(game, analysis))
+    },
+    { signal },
+  )
   return { puzzles, games: eligible.length, analyzed }
 }
 

@@ -17,6 +17,7 @@ import {
   type ScoutProfile,
 } from '../../core/rivals/scout'
 import { buildRivalShareText, type RivalShareData } from '../../core/rivals/shareCard'
+import { isAbortError } from '../../core/util/chunked'
 import { loadRivalsData, type RivalsLocalData } from '../../db/rivals'
 import { formatNumber, formatPercent, t } from '../../i18n'
 import { downloadRivalSharePng } from '../rivalShare'
@@ -80,12 +81,24 @@ function Rivals({
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    void loadRivalsData(username).then(setData)
+    const controller = new AbortController()
+    void loadRivalsData(username, { signal: controller.signal })
+      .then((next) => {
+        if (!controller.signal.aborted) setData(next)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
     if (sourceOf(username) === 'chesscom') {
       void fetchPlayerStats(accountName(username))
-        .then(setMyStats)
-        .catch(() => setMyStats(null))
+        .then((stats) => {
+          if (!controller.signal.aborted) setMyStats(stats)
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setMyStats(null)
+        })
     }
+    return () => controller.abort()
   }, [username])
 
   const frequent = useMemo(() => (data ? listFrequentRivals(data.games, 2) : []), [data])

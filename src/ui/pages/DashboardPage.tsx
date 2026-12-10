@@ -10,6 +10,7 @@ import {
   summarize,
   weeklyFocus,
 } from '../../core/stats/dashboard'
+import { isAbortError } from '../../core/util/chunked'
 import { loadDashboard, type DashboardData } from '../../db/dashboard'
 import { formatNumber, formatPercent, locale, t } from '../../i18n'
 import { BarList, ColumnChart, LineChart, StatTile } from '../charts'
@@ -36,7 +37,15 @@ function Dashboard({ username }: { username: string }) {
   const [ratingClass, setRatingClass] = useState<TimeClass | null>(null)
 
   useEffect(() => {
-    void loadDashboard(username, now).then(setData)
+    const controller = new AbortController()
+    void loadDashboard(username, now, { signal: controller.signal })
+      .then((next) => {
+        if (!controller.signal.aborted) setData(next)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
   }, [username, now])
 
   const stats = useMemo(() => {

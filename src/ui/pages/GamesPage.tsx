@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChessComError } from '../../core/api/chesscom'
 import type { SyncProgress } from '../../core/api/sync'
 import { accountName, sourceOf } from '../../core/api/source'
@@ -14,6 +14,7 @@ import {
   type DateRange,
 } from '../../core/games/filter'
 import { opponentOf, type Game, type TimeClass } from '../../core/games/model'
+import { isAbortError } from '../../core/util/chunked'
 import {
   getDateRange,
   getTimeClasses,
@@ -84,15 +85,44 @@ function GamesView({ username }: { username: string }) {
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [summaries, setSummaries] = useState<Map<string, AnalysisSummary>>(new Map())
+  const mountedRef = useRef(true)
+
   useEffect(() => {
-    const load = () => void listAnalysisSummaries(username).then(setSummaries)
-    load()
-    return analysisRunner.onSaved(load)
+    const controller = new AbortController()
+    let inFlight = false
+    let pending = false
+
+    const scheduleLoad = async () => {
+      if (inFlight) {
+        pending = true
+        return
+      }
+      inFlight = true
+      try {
+        do {
+          pending = false
+          const next = await listAnalysisSummaries(username, { signal: controller.signal })
+          if (!controller.signal.aborted) setSummaries(next)
+        } while (pending && !controller.signal.aborted)
+      } catch (error) {
+        if (!isAbortError(error)) throw error
+      } finally {
+        inFlight = false
+      }
+    }
+
+    void scheduleLoad()
+    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    return () => {
+      controller.abort()
+      unsubscribe()
+    }
   }, [username])
 
   const reload = useCallback(
     () =>
       Promise.all([listGames(username), lastSyncedAt(username)]).then(([list, at]) => {
+        if (!mountedRef.current) return
         setGames(list)
         setSyncedAt(at)
       }),
@@ -102,26 +132,37 @@ function GamesView({ username }: { username: string }) {
   // State starts as "running", so the first sync on mount needs no synchronous setState.
   const runSync = useCallback(() => {
     syncUserGames(username, (progress) => {
+      if (!mountedRef.current) return
       setSync({ status: 'running', progress })
       void reload()
     })
       .then(async () => {
         await setLastUsername(username)
         await reload()
-        setSync({ status: 'done' })
+        if (mountedRef.current) setSync({ status: 'done' })
       })
-      .catch((error: unknown) =>
-        setSync({ status: 'error', message: errorMessage(error, username) }),
-      )
+      .catch((error: unknown) => {
+        if (mountedRef.current) {
+          setSync({ status: 'error', message: errorMessage(error, username) })
+        }
+      })
       // New (or, offline, already stored) games get analysed if automatic analysis is on.
       .finally(() => void autoAnalyzeAfterSync(username))
   }, [username, reload])
 
   useEffect(() => {
-    void getTimeClasses().then(setSelected)
-    void getDateRange().then(setRange)
+    mountedRef.current = true
+    void getTimeClasses().then((v) => {
+      if (mountedRef.current) setSelected(v)
+    })
+    void getDateRange().then((v) => {
+      if (mountedRef.current) setRange(v)
+    })
     void reload()
     runSync()
+    return () => {
+      mountedRef.current = false
+    }
   }, [reload, runSync])
 
   function onRefresh() {

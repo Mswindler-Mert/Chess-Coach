@@ -1,25 +1,33 @@
 import type { EndgameProgress } from '../core/backup/backup'
-import { blownEndgames, type OwnEndgame } from '../core/endgames/fromGames'
+import type { OwnEndgame } from '../core/endgames/fromGames'
 import { applyGameFilter } from '../core/games/filter'
-import { buildReplay } from '../core/games/replay'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
 
 /** Won endgames the user threw away, from analysed games in the shared filter, newest first. */
-export async function loadOwnEndgames(username: string, now: number): Promise<OwnEndgame[]> {
+export async function loadOwnEndgames(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<OwnEndgame[]> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
+  throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
   const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
   const drills: OwnEndgame[] = []
-  games.forEach((game, i) => {
-    const analysis = analyses[i]
-    if (!analysis) return
-    try {
-      drills.push(...blownEndgames(game, buildReplay(game.pgn), analysis))
-    } catch {
-      // Unreadable PGN: no drills from this game.
-    }
-  })
+  await forEachChunked(
+    games,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis) return
+      drills.push(...derived.endgamesOf(game, analysis))
+    },
+    { signal },
+  )
   return drills
 }
 
@@ -29,11 +37,7 @@ export async function getOwnEndgame(id: string): Promise<OwnEndgame | null> {
   if (!gameId) return null
   const [game, analysis] = await Promise.all([db.games.get(gameId), db.analyses.get(gameId)])
   if (!game || !analysis) return null
-  try {
-    return blownEndgames(game, buildReplay(game.pgn), analysis).find((d) => d.id === id) ?? null
-  } catch {
-    return null
-  }
+  return derived.endgamesOf(game, analysis).find((d) => d.id === id) ?? null
 }
 
 export type { EndgameProgress }

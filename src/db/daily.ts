@@ -1,8 +1,6 @@
-import { tagGame } from '../core/analysis/motifs'
 import { keyMoments } from '../core/analysis/review'
 import { CURRICULUM } from '../core/endgames/curriculum'
 import { applyGameFilter, type GameFilter } from '../core/games/filter'
-import { buildReplay } from '../core/games/replay'
 import {
   addActivity,
   addCategoryActivity,
@@ -16,9 +14,11 @@ import {
   type PlanItem,
   type Streak,
 } from '../core/training/daily'
-import { generateHangingDrills, type HangingDrill } from '../core/training/hangingDrills'
+import type { HangingDrill } from '../core/training/hangingDrills'
 import { planPuzzles } from '../core/training/leitner'
-import { generatePuzzles, type Puzzle } from '../core/training/puzzles'
+import type { Puzzle } from '../core/training/puzzles'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
 import { getGameFilter, listGames } from './games'
 import { listPuzzleProgress } from './puzzles'
@@ -75,7 +75,10 @@ export async function loadDailyPlan(
   now: number,
   /** The filter on screen, when the caller has it; otherwise the saved one. */
   shownFilter?: GameFilter,
+  options?: { signal?: AbortSignal },
 ): Promise<DailyData> {
+  const signal = options?.signal
+  throwIfAborted(signal)
   const [all, filter, progress, endgames, log, breakdown] = await Promise.all([
     listGames(username),
     shownFilter ?? getGameFilter(),
@@ -84,27 +87,28 @@ export async function loadDailyPlan(
     getActivityLog(),
     getDailyBreakdown(),
   ])
+  throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
   const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
   const puzzles: Puzzle[] = []
   const drills: HangingDrill[] = []
   let lastGame: { gameId: string; ply: number | null } | null = null
-  games.forEach((game, i) => {
-    const analysis = analyses[i]
-    if (!analysis) return
-    try {
-      const replay = buildReplay(game.pgn)
-      puzzles.push(...generatePuzzles(game, replay, analysis))
-      drills.push(...generateHangingDrills(game, replay, analysis, tagGame(game, replay, analysis)))
+  await forEachChunked(
+    games,
+    (game, i) => {
+      const analysis = analyses[i]
+      if (!analysis) return
+      if (!derived.replayOf(game)) return
+      puzzles.push(...derived.puzzlesOf(game, analysis))
+      drills.push(...derived.drillsOf(game, analysis))
       // `games` is newest first, so the first analysed one is the latest game.
       lastGame ??= {
         gameId: game.id,
         ply: keyMoments(analysis.moves, game.userColor)[0]?.ply ?? null,
       }
-    } catch {
-      // Unreadable PGN: skip the game.
-    }
-  })
+    },
+    { signal },
+  )
   const p = planPuzzles(puzzles, progress, now)
   const d = planPuzzles(drills, progress, now)
   const nextLesson = CURRICULUM.find((l) => !endgames[l.id]?.solved)?.id ?? null

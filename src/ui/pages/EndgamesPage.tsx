@@ -11,6 +11,7 @@ import { CURRICULUM, type EndgameLesson } from '../../core/endgames/curriculum'
 import type { OwnEndgame } from '../../core/endgames/fromGames'
 import { judgeEndgame, type EndgameResult } from '../../core/endgames/judge'
 import type { Color } from '../../core/games/model'
+import { isAbortError } from '../../core/util/chunked'
 import {
   getEndgameProgress,
   getOwnEndgame,
@@ -68,8 +69,18 @@ function EndgameList({ username }: { username: string }) {
   const [progress, setProgress] = useState<Record<string, EndgameProgress>>({})
 
   useEffect(() => {
-    void loadOwnEndgames(username, now).then(setOwn)
-    void getEndgameProgress().then(setProgress)
+    const controller = new AbortController()
+    void loadOwnEndgames(username, now, { signal: controller.signal })
+      .then((list) => {
+        if (!controller.signal.aborted) setOwn(list)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    void getEndgameProgress().then((saved) => {
+      if (!controller.signal.aborted) setProgress(saved)
+    })
+    return () => controller.abort()
   }, [username, now])
 
   return (

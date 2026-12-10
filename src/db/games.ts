@@ -48,6 +48,7 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
           await database.archives.put({ username, url, fetchedAt, rawGameCount: rawGames.length })
         },
       )
+      invalidateGames(username)
     },
   }
 }
@@ -75,6 +76,7 @@ export function createLichessStore(account: string, database: ChessCoachDb = db)
           rawGameCount: (previous?.rawGameCount ?? 0) + games.length,
         })
       })
+      invalidateGames(account)
     },
   }
 }
@@ -120,8 +122,39 @@ export function syncUserGames(
   return entry.promise
 }
 
+const gamesCache = new Map<string, Promise<Game[]>>()
+let gamesRevision = 0
+
+/** Monotonically increases whenever the games table is modified in this tab. */
+export function gamesVersion(): number {
+  return gamesRevision
+}
+
+/** Drops cached `listGames` results (for one user or all users) and bumps `gamesVersion()`. */
+export function invalidateGames(username?: string): void {
+  gamesRevision++
+  if (username === undefined) {
+    gamesCache.clear()
+  } else {
+    gamesCache.delete(username)
+  }
+}
+
 export function listGames(username: string): Promise<Game[]> {
-  return db.games.where('username').equals(username).toArray()
+  let pending = gamesCache.get(username)
+  if (!pending) {
+    const request = db.games
+      .where('username')
+      .equals(username)
+      .toArray()
+      .catch((error: unknown) => {
+        if (gamesCache.get(username) === request) gamesCache.delete(username)
+        throw error
+      })
+    pending = request
+    gamesCache.set(username, request)
+  }
+  return pending.then((games) => games.slice())
 }
 
 export function getGame(id: string): Promise<Game | undefined> {
@@ -150,6 +183,7 @@ export async function findGameByChessComId(
 /** Saves a finished Sparring Arena match into IndexedDB so it can be reviewed and analysed. */
 export async function saveSparringGame(game: Game): Promise<void> {
   await db.games.put(game)
+  invalidateGames(game.username)
 }
 
 export async function lastSyncedAt(username: string): Promise<number | null> {

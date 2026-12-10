@@ -26,6 +26,7 @@ import {
   type HangingDrill,
   type SquareCheck,
 } from '../../core/training/hangingDrills'
+import { isAbortError } from '../../core/util/chunked'
 import { recordActivity } from '../../db/daily'
 import {
   getReflexBest,
@@ -137,12 +138,20 @@ function HangingTrainer({ username }: { username: string }) {
   const [session, setSession] = useState({ correct: 0, total: 0 })
 
   useEffect(() => {
-    void Promise.all([loadHangingDrills(username, now), listPuzzleProgress(username)]).then(
-      ([list, saved]) => {
+    const controller = new AbortController()
+    void Promise.all([
+      loadHangingDrills(username, now, { signal: controller.signal }),
+      listPuzzleProgress(username),
+    ])
+      .then(([list, saved]) => {
+        if (controller.signal.aborted) return
         setDrills(list)
         setProgress(saved)
-      },
-    )
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
   }, [username, now])
 
   const plan = useMemo(
@@ -233,8 +242,13 @@ function BlunderHunterMode({ username }: { username: string }) {
   const deadlineRef = useRef<number>(0)
 
   useEffect(() => {
-    void Promise.all([loadReflexQuestions(username, now), getReflexBest(username)]).then(
-      ([questions, saved]) => {
+    const controller = new AbortController()
+    void Promise.all([
+      loadReflexQuestions(username, now, { signal: controller.signal }),
+      getReflexBest(username),
+    ])
+      .then(([questions, saved]) => {
+        if (controller.signal.aborted) return
         const shuffled = pickReflexDeck(questions)
         setDeck(shuffled)
         setStats((s) => ({
@@ -243,8 +257,11 @@ function BlunderHunterMode({ username }: { username: string }) {
           bestStreak: saved.bestStreak,
         }))
         if (shuffled[0]) setOptions(buildReflexOptions(shuffled[0]))
-      },
-    )
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
   }, [username, now])
 
   const current = deck && deck.length > 0 ? deck[index % deck.length]! : null

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { GameFilter } from '../core/games/filter'
 import type { TimeClass } from '../core/games/model'
 import { DAILY_GOAL, type PlanItem } from '../core/training/daily'
+import { isAbortError } from '../core/util/chunked'
 import { loadDailyPlan, type DailyData } from '../db/daily'
 import { analysisRunner } from '../engine/runner'
 import { t } from '../i18n'
@@ -15,19 +16,41 @@ export function DailyCard({ username, filter }: { username: string; filter: Game
   const tempoKey = timeClasses.join(',')
 
   useEffect(() => {
+    const controller = new AbortController()
     const shown: GameFilter = {
       timeClasses: tempoKey ? (tempoKey.split(',') as TimeClass[]) : [],
       dateRange,
     }
-    const load = () => void loadDailyPlan(username, Date.now(), shown).then(setData)
-    load()
-    // New analyses bring new puzzles and drills: refresh when the runner finishes a batch.
-    let wasRunning = analysisRunner.getState().status === 'running'
-    return analysisRunner.subscribe(() => {
-      const running = analysisRunner.getState().status === 'running'
-      if (wasRunning && !running) load()
-      wasRunning = running
-    })
+    let inFlight = false
+    let pending = false
+
+    const scheduleLoad = async () => {
+      if (inFlight) {
+        pending = true
+        return
+      }
+      inFlight = true
+      try {
+        do {
+          pending = false
+          const next = await loadDailyPlan(username, Date.now(), shown, {
+            signal: controller.signal,
+          })
+          if (!controller.signal.aborted) setData(next)
+        } while (pending && !controller.signal.aborted)
+      } catch (error) {
+        if (!isAbortError(error)) throw error
+      } finally {
+        inFlight = false
+      }
+    }
+
+    void scheduleLoad()
+    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    return () => {
+      controller.abort()
+      unsubscribe()
+    }
   }, [username, tempoKey, dateRange])
 
   if (!data) return null

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState, useSyncExternalStore } from 'react'
 import { OPENING_GUIDES } from '../core/openings/guides'
 import { TACTIC_LESSONS } from '../core/openings/tacticLessons'
+import { isAbortError } from '../core/util/chunked'
 import { loadDailyPlan } from '../db/daily'
 import { getGameFilter } from '../db/games'
 import { getGuideProgress, getOpeningProgress, TACTIC_PROGRESS_KEY } from '../db/openings'
@@ -212,34 +213,61 @@ function useSidebarCounts(username: string): SidebarCounts {
   })
 
   useEffect(() => {
-    let active = true
-    const load = async () => {
+    const controller = new AbortController()
+    let inFlight = false
+    let pending = false
+
+    const loadOnce = async () => {
+      const [filter, opProg, tacProg] = await Promise.all([
+        getGameFilter(),
+        getOpeningProgress(),
+        getGuideProgress(TACTIC_PROGRESS_KEY),
+      ])
+      if (controller.signal.aborted) return
+      const daily = await loadDailyPlan(username, Date.now(), filter, {
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
+      const hangingItem = daily.plan.find((i) => i.kind === 'hanging')
+      const openingsDone = Object.values(opProg).filter(Boolean).length
+      const tacticsDone = Object.values(tacProg).filter(Boolean).length
+      setCounts({
+        puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
+        hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
+        openingsDone,
+        openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
+        tacticsDone,
+        tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
+      })
+    }
+
+    const scheduleLoad = async () => {
+      if (inFlight) {
+        pending = true
+        return
+      }
+      inFlight = true
       try {
-        const [filter, opProg, tacProg] = await Promise.all([
-          getGameFilter(),
-          getOpeningProgress(),
-          getGuideProgress(TACTIC_PROGRESS_KEY),
-        ])
-        const daily = await loadDailyPlan(username, Date.now(), filter)
-        if (!active) return
-        const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
-        const hangingItem = daily.plan.find((i) => i.kind === 'hanging')
-        const openingsDone = Object.values(opProg).filter(Boolean).length
-        const tacticsDone = Object.values(tacProg).filter(Boolean).length
-        setCounts({
-          puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
-          hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
-          openingsDone,
-          openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
-          tacticsDone,
-          tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
-        })
-      } catch {
-        // Ignore transient db errors in sidebar badges.
+        do {
+          pending = false
+          await loadOnce()
+        } while (pending && !controller.signal.aborted)
+      } catch (error) {
+        if (!isAbortError(error)) {
+          // Ignore transient db errors in sidebar badges.
+        }
+      } finally {
+        inFlight = false
       }
     }
-    void load()
-    return analysisRunner.onSaved(() => void load())
+
+    void scheduleLoad()
+    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    return () => {
+      controller.abort()
+      unsubscribe()
+    }
   }, [username])
 
   return counts

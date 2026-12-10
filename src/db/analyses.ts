@@ -1,6 +1,7 @@
-import { gameAccuracy } from '../core/analysis/accuracy'
 import type { ClassCounts } from '../core/analysis/types'
 import type { Color } from '../core/games/model'
+import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { derived } from './derived'
 import { db, type AnalysisRecord } from './schema'
 
 export const ANALYSIS_VERSION = 1
@@ -30,14 +31,22 @@ export async function analyzedGameIds(username: string): Promise<Set<string>> {
 /** Per-game error counts for the game list. */
 export async function listAnalysisSummaries(
   username: string,
+  options?: { signal?: AbortSignal },
 ): Promise<Map<string, AnalysisSummary>> {
+  const signal = options?.signal
+  throwIfAborted(signal)
+  const records = await db.analyses.where('username').equals(username).toArray()
   const summaries = new Map<string, AnalysisSummary>()
-  await db.analyses
-    .where('username')
-    .equals(username)
-    .each((record) =>
-      summaries.set(record.gameId, { counts: record.summary, accuracy: gameAccuracy(record) }),
-    )
+  await forEachChunked(
+    records,
+    (record) => {
+      summaries.set(record.gameId, {
+        counts: record.summary,
+        accuracy: derived.accuracyOf(record),
+      })
+    },
+    { signal },
+  )
   return summaries
 }
 
