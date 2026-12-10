@@ -347,6 +347,31 @@ describe('createDerivedCache', () => {
     expect(cache.accuracyOf(a1).white).toBe(82.5)
   })
 
+  it('treats a throwing derivation as empty instead of failing the caller', () => {
+    const boom = () => {
+      throw new Error('broken analysis')
+    }
+    const deps: DerivedCacheDeps = {
+      ...makeMockDeps(),
+      tagGame: boom,
+      generatePuzzles: boom,
+      generateHangingDrills: boom,
+      blownEndgames: boom,
+      checkPrinciples: boom,
+      gameAccuracy: boom,
+    }
+    const cache = createDerivedCache(deps)
+    const game = makeGame('g1')
+    const analysis = makeAnalysis('g1')
+
+    expect(cache.motifsOf(game, analysis)).toEqual([])
+    expect(cache.puzzlesOf(game, analysis)).toEqual([])
+    expect(cache.drillsOf(game, analysis)).toEqual([])
+    expect(cache.endgamesOf(game, analysis)).toEqual([])
+    expect(cache.principlesOf(game)).toBeNull()
+    expect(cache.accuracyOf(analysis)).toEqual({ white: null, black: null })
+  })
+
   it('smoke-tests real buildReplay and checkPrinciples with fixture games', () => {
     const realBuildReplay = vi.fn<DerivedCacheDeps['buildReplay']>(buildReplay)
     const realCheckPrinciples = vi.fn<DerivedCacheDeps['checkPrinciples']>(checkPrinciples)

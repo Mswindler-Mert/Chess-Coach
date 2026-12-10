@@ -71,6 +71,15 @@ interface CacheEntry {
   principles?: PrincipleWarning[] | null
 }
 
+/** A derivation that throws counts as "nothing derived" so one bad game never breaks a page. */
+function attempt<T>(compute: () => T, fallback: T): T {
+  try {
+    return compute()
+  } catch {
+    return fallback
+  }
+}
+
 function analysisKeyOf(analysis: CachedAnalysis): string {
   return `${analysis.analyzedAt}:${analysis.version}:${analysis.depth}`
 }
@@ -183,7 +192,7 @@ export function createDerivedCache(
     syncAnalysis(entry, analysis)
     if (entry.motifs === undefined) {
       const replay = ensureReplay(entry, game)
-      entry.motifs = replay ? deps.tagGame(game, replay, analysis) : []
+      entry.motifs = replay ? attempt(() => deps.tagGame(game, replay, analysis), []) : []
     }
     return entry.motifs
   }
@@ -209,7 +218,7 @@ export function createDerivedCache(
           entry.puzzles = []
         } else {
           const motifs = ensureMotifs(entry, game, analysis)
-          entry.puzzles = deps.generatePuzzles(game, replay, analysis, motifs)
+          entry.puzzles = attempt(() => deps.generatePuzzles(game, replay, analysis, motifs), [])
         }
       }
       return [...entry.puzzles]
@@ -224,7 +233,10 @@ export function createDerivedCache(
           entry.drills = []
         } else {
           const motifs = ensureMotifs(entry, game, analysis)
-          entry.drills = deps.generateHangingDrills(game, replay, analysis, motifs)
+          entry.drills = attempt(
+            () => deps.generateHangingDrills(game, replay, analysis, motifs),
+            [],
+          )
         }
       }
       return [...entry.drills]
@@ -235,7 +247,9 @@ export function createDerivedCache(
       syncAnalysis(entry, analysis)
       if (entry.ownEndgames === undefined) {
         const replay = ensureReplay(entry, game)
-        entry.ownEndgames = replay ? deps.blownEndgames(game, replay, analysis) : []
+        entry.ownEndgames = replay
+          ? attempt(() => deps.blownEndgames(game, replay, analysis), [])
+          : []
       }
       return [...entry.ownEndgames]
     },
@@ -244,7 +258,9 @@ export function createDerivedCache(
       const entry = entryForGame(game)
       if (entry.principles === undefined) {
         const replay = ensureReplay(entry, game)
-        entry.principles = replay ? deps.checkPrinciples(replay, game.userColor) : null
+        entry.principles = replay
+          ? attempt(() => deps.checkPrinciples(replay, game.userColor), null)
+          : null
       }
       return entry.principles === null ? null : [...entry.principles]
     },
@@ -253,7 +269,7 @@ export function createDerivedCache(
       const entry = touchEntry(analysis.gameId)
       syncAnalysis(entry, analysis)
       if (entry.accuracy === undefined) {
-        entry.accuracy = deps.gameAccuracy(analysis)
+        entry.accuracy = attempt(() => deps.gameAccuracy(analysis), { white: null, black: null })
       }
       return { ...entry.accuracy }
     },
