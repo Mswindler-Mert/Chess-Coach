@@ -41,7 +41,10 @@ export async function judgeAttempt(
     }
   }
   const engine = await getSharedEngine()
-  const result = await engine.evaluate(attemptPosition(puzzle, uci, fenAfter), { depth })
+  const result = await engine.evaluate(attemptPosition(puzzle, uci, fenAfter), {
+    depth,
+    priority: 'interactive',
+  })
   return {
     ...checkAnswer(puzzle, uci, result.score),
     attemptScore: result.score,

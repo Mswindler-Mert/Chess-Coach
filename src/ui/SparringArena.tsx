@@ -477,7 +477,7 @@ function SparringSession({
           precomputed ??
           (await engine.evaluateMultiPv(
             { startFen, moves: uciHistory, fen },
-            { depth: 9, multiPv: 5 },
+            { depth: 9, multiPv: 5, priority: 'interactive' },
           ))
 
         if (!mountedRef.current || clocksRef.current[botColor] < 0) return
@@ -551,7 +551,7 @@ function SparringSession({
         } else {
           const userEval = await engine.evaluate(
             { startFen, moves: nextHistory, fen: nextFen },
-            { depth: 8 },
+            { depth: 8, priority: 'interactive' },
           )
           if (!mountedRef.current) return
           prevUserEvalRef.current = userEval
@@ -584,7 +584,10 @@ function SparringSession({
       queueMicrotask(() => void executeBotTurn(startFen, []))
     } else {
       void getSharedEngine().then(async (engine) => {
-        const ev = await engine.evaluate({ startFen, moves: [], fen: startFen }, { depth: 8 })
+        const ev = await engine.evaluate(
+          { startFen, moves: [], fen: startFen },
+          { depth: 8, priority: 'interactive' },
+        )
         if (mountedRef.current) {
           prevUserEvalRef.current = ev
           setBarEval({ score: ev.score, sideToMove: userColor })
@@ -615,7 +618,7 @@ function SparringSession({
       void getSharedEngine().then(async (engine) => {
         const ev = await engine.evaluate(
           { startFen, moves: history, fen: restoredFen },
-          { depth: 8 },
+          { depth: 8, priority: 'interactive' },
         )
         if (mountedRef.current) {
           prevUserEvalRef.current = ev
@@ -712,7 +715,7 @@ function SparringSession({
         const engine = await getSharedEngine()
         const candidates = await engine.evaluateMultiPv(
           { startFen, moves: nextHistory, fen: fenAfter },
-          { depth: 9, multiPv: 5 },
+          { depth: 9, multiPv: 5, priority: 'interactive' },
         )
         if (!mountedRef.current) return
 

@@ -278,7 +278,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
       const history = chess.current.history({ verbose: true }).map((m) => m.lan)
       const res = await engine.evaluate(
         { startFen: lesson.fen, moves: history, fen: currentFen },
-        { depth: ENGINE_DEPTH },
+        { depth: ENGINE_DEPTH, priority: 'interactive' },
       )
       if (run !== attempt.current) return
       setLiveEval({ score: res.score, turn: sideToMove(currentFen) })
@@ -350,7 +350,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         const history = chess.current.history({ verbose: true }).map((m) => m.lan)
         const reply = await engine.evaluate(
           { startFen: lesson.fen, moves: history, fen: afterUserFen },
-          { depth: ENGINE_DEPTH },
+          { depth: ENGINE_DEPTH, priority: 'interactive' },
         )
         if (run !== attempt.current) return // restarted meanwhile
         const oppTurn = sideToMove(afterUserFen)

@@ -397,6 +397,7 @@ function ReplayView({
             depth: EXPLORE_DEPTH,
             multiPv: EXPLORE_MULTI_PV,
             signal: controller.signal,
+            priority: 'interactive',
           }),
         )
         .then((candidates) => {
