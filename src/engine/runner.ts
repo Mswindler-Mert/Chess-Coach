@@ -1,6 +1,7 @@
 import { analyzeGame } from '../core/analysis/analyzeGame'
 import { planAnalysisQueue } from '../core/analysis/queue'
-import { buildReplay, type Replay } from '../core/games/replay'
+import { createProgressThrottle, shouldReloadRunnerGames } from '../core/analysis/runnerHelpers'
+import type { Game } from '../core/games/model'
 import { createTrailingThrottle } from '../core/util/throttle'
 import {
   ANALYSIS_VERSION,
@@ -9,7 +10,8 @@ import {
   getAnalysisDepth,
   saveAnalysis,
 } from '../db/analyses'
-import { getGameFilter, listGames } from '../db/games'
+import { derived } from '../db/derived'
+import { gamesVersion, getGameFilter, listGames } from '../db/games'
 import type { UciEngine } from './engine'
 import { getSharedEngine, resetSharedEngine } from './shared'
 
@@ -140,16 +142,53 @@ export class AnalysisRunner {
     const isCurrent = () => generation === this.generation
     // The engine starts only once there is a game to analyse.
     let engine: UciEngine | null = null
+    let games: Game[] | null = null
+    let analyzed: Set<string> | null = null
+    let loadedVersion: number | null = null
+    let retriedPriorityId: string | undefined
     try {
       while (isCurrent()) {
-        const [games, analyzed, filter, depth] = await Promise.all([
-          listGames(username),
-          analyzedGameIds(username),
-          getGameFilter(),
-          getAnalysisDepth(),
-        ])
-        if (!isCurrent()) return
-        for (const id of this.skipped) analyzed.add(id)
+        const currentVersion = gamesVersion()
+        if (loadedVersion !== null && loadedVersion !== currentVersion) {
+          retriedPriorityId = undefined
+        }
+        const priorityToCheck =
+          this.priorityId !== undefined && this.priorityId === retriedPriorityId
+            ? undefined
+            : this.priorityId
+        const needsReload = shouldReloadRunnerGames({
+          loadedVersion,
+          currentVersion,
+          games,
+          priorityId: priorityToCheck,
+        })
+
+        let filter: Awaited<ReturnType<typeof getGameFilter>>
+        let depth: number
+        if (needsReload || games === null || analyzed === null) {
+          const requestedPriority = this.priorityId
+          const versionBeforeLoad = gamesVersion()
+          const [loadedGames, loadedAnalyzed, loadedFilter, loadedDepth] = await Promise.all([
+            listGames(username),
+            analyzedGameIds(username),
+            getGameFilter(),
+            getAnalysisDepth(),
+          ])
+          if (!isCurrent()) return
+          for (const id of this.skipped) loadedAnalyzed.add(id)
+          games = loadedGames
+          analyzed = loadedAnalyzed
+          loadedVersion = versionBeforeLoad
+          filter = loadedFilter
+          depth = loadedDepth
+          if (requestedPriority !== undefined && !games.some((g) => g.id === requestedPriority)) {
+            retriedPriorityId = requestedPriority
+          }
+        } else {
+          ;[filter, depth] = await Promise.all([getGameFilter(), getAnalysisDepth()])
+          if (!isCurrent()) return
+        }
+
         const forcePriority =
           this.priorityId !== undefined && this.priorityId === this.forcedPriorityId
         const queue = planAnalysisQueue(
@@ -166,13 +205,13 @@ export class AnalysisRunner {
         if (game.id === this.priorityId) {
           this.priorityId = undefined
           this.forcedPriorityId = undefined
+          retriedPriorityId = undefined
         }
 
-        let replay: Replay
-        try {
-          replay = buildReplay(game.pgn)
-        } catch {
+        const replay = derived.replayOf(game)
+        if (!replay) {
           this.skipped.add(game.id)
+          analyzed.add(game.id)
           continue
         }
 
@@ -180,6 +219,9 @@ export class AnalysisRunner {
         this.controller = controller
         const total = replay.moves.length + 1
         this.set({ current: { gameId: game.id, done: 0, total } })
+        const progress = createProgressThrottle((done) => {
+          if (isCurrent()) this.set({ current: { gameId: game.id, done, total } })
+        })
         try {
           engine ??= await getSharedEngine()
           const e = engine
@@ -187,7 +229,7 @@ export class AnalysisRunner {
           const analysis = await analyzeGame(replay, (p) => e.evaluate(p, { depth }), {
             signal: controller.signal,
             onProgress: (done) => {
-              if (isCurrent()) this.set({ current: { gameId: game.id, done, total } })
+              progress.report(done, total)
             },
           })
           await saveAnalysis({
@@ -199,11 +241,14 @@ export class AnalysisRunner {
             depth,
             version: ANALYSIS_VERSION,
           })
+          analyzed.add(game.id)
           this.set({ completed: this.state.completed + 1, savedCount: this.state.savedCount + 1 })
         } catch (error) {
           // Aborted: either paused (the loop ends) or switched to a priority game (it goes on).
           if (controller.signal.aborted) continue
           throw error
+        } finally {
+          progress.cancel()
         }
       }
       if (isCurrent()) this.set({ status: 'idle', current: null, remaining: 0 })
