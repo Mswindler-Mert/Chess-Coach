@@ -1,6 +1,6 @@
 import type { PositionRequest } from '../core/analysis/analyzeGame'
 import type { PositionEval } from '../core/analysis/types'
-import { parseBestMove, parseInfoLine, positionCommand, type InfoLine } from './uci'
+import { goCommand, parseBestMove, parseInfoLine, positionCommand, type InfoLine } from './uci'
 
 /** A UCI engine process: a Web Worker in the browser, the npm module in tests. */
 export interface EngineTransport {
@@ -15,6 +15,8 @@ export type EnginePriority = 'interactive' | 'background'
 export interface SearchOptions {
   depth: number
   priority?: EnginePriority
+  /** Optional wall-clock cap in ms (`go depth N movetime M`). */
+  maxTimeMs?: number
 }
 
 export interface MultiPvSearchOptions {
@@ -22,6 +24,8 @@ export interface MultiPvSearchOptions {
   multiPv: number
   signal?: AbortSignal
   priority?: EnginePriority
+  /** Optional wall-clock cap in ms (`go depth N movetime M`). */
+  maxTimeMs?: number
 }
 
 type QueueLane = 'init' | EnginePriority
@@ -84,13 +88,13 @@ export class UciEngine {
   /** Searches one position to a fixed depth. The score is for the side to move. */
   evaluate(
     position: PositionRequest,
-    { depth, priority = 'background' }: SearchOptions,
+    { depth, priority = 'background', maxTimeMs }: SearchOptions,
   ): Promise<PositionEval> {
     return this.enqueue(async () => {
       this.transport.send(positionCommand(position.startFen, position.moves))
       let last: InfoLine | null = null
       let bestMove: string | null = null
-      await this.request(`go depth ${depth}`, (line) => {
+      await this.request(goCommand(depth, maxTimeMs), (line) => {
         const info = parseInfoLine(line)
         if (info && info.multipv === 1 && !info.bound) last = info
         const best = parseBestMove(line)
@@ -110,7 +114,7 @@ export class UciEngine {
    */
   evaluateMultiPv(
     position: PositionRequest,
-    { depth, multiPv, signal, priority = 'background' }: MultiPvSearchOptions,
+    { depth, multiPv, signal, priority = 'background', maxTimeMs }: MultiPvSearchOptions,
   ): Promise<PositionEval[]> {
     if (signal?.aborted) return Promise.reject(abortError())
     const count = Math.max(1, Math.min(8, multiPv))
@@ -132,7 +136,7 @@ export class UciEngine {
           this.transport.send(positionCommand(position.startFen, position.moves))
           const byPv = new Map<number, InfoLine>()
           searching = true
-          await this.request(`go depth ${depth}`, (line) => {
+          await this.request(goCommand(depth, maxTimeMs), (line) => {
             const info = parseInfoLine(line)
             if (info && !info.bound && info.pv[0]) {
               const prev = byPv.get(info.multipv)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseBestMove, parseInfoLine, positionCommand } from './uci'
+import { goCommand, parseBestMove, parseInfoLine, positionCommand } from './uci'
 
 describe('parseInfoLine', () => {
   it('reads depth, score and principal variation', () => {
@@ -58,5 +58,16 @@ describe('positionCommand', () => {
   it('builds the UCI position command', () => {
     expect(positionCommand(fen, [])).toBe(`position fen ${fen}`)
     expect(positionCommand(fen, ['e2e4', 'e7e5'])).toBe(`position fen ${fen} moves e2e4 e7e5`)
+  })
+})
+
+describe('goCommand', () => {
+  it('omits movetime when maxTimeMs is not provided', () => {
+    expect(goCommand(12)).toBe('go depth 12')
+  })
+
+  it('appends movetime when maxTimeMs is provided', () => {
+    expect(goCommand(12, 1500)).toBe('go depth 12 movetime 1500')
+    expect(goCommand(9, 2000)).toBe('go depth 9 movetime 2000')
   })
 })

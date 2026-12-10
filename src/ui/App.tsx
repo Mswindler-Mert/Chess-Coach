@@ -1,7 +1,18 @@
 import { Suspense, useEffect } from 'react'
 import { t } from '../i18n'
 import { startBackgroundWork } from './background'
-import { lazyPage } from './lazyPage'
+import {
+  DashboardPage,
+  EndgamesPage,
+  GamePage,
+  HangingPage,
+  ImportPage,
+  OpeningsPage,
+  preloadAllPagesIdle,
+  PuzzlePage,
+  RivalsPage,
+  TacticsPage,
+} from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
 import { activeSection, SECTION_STYLES } from './sections'
 import { GamesPage } from './pages/GamesPage'
@@ -9,20 +20,11 @@ import { HomePage } from './pages/HomePage'
 import { OverviewPage } from './pages/OverviewPage'
 import { useRoute } from './router'
 
-// The first screens load with the app; the rest (board, charts) load when opened.
-const GamePage = lazyPage(() => import('./pages/GamePage').then((m) => m.GamePage))
-const PuzzlePage = lazyPage(() => import('./pages/PuzzlePage').then((m) => m.PuzzlePage))
-const EndgamesPage = lazyPage(() => import('./pages/EndgamesPage').then((m) => m.EndgamesPage))
-const OpeningsPage = lazyPage(() => import('./pages/OpeningsPage').then((m) => m.OpeningsPage))
-const TacticsPage = lazyPage(() => import('./pages/TacticsPage').then((m) => m.TacticsPage))
-const HangingPage = lazyPage(() => import('./pages/HangingPage').then((m) => m.HangingPage))
-const DashboardPage = lazyPage(() => import('./pages/DashboardPage').then((m) => m.DashboardPage))
-const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
-const ImportPage = lazyPage(() => import('./pages/ImportPage').then((m) => m.ImportPage))
-
 export default function App() {
   const route = useRoute()
   const routeUsername = route.name !== 'import' && 'username' in route ? route.username : null
+
+  useEffect(() => preloadAllPagesIdle(), [])
 
   useEffect(() => {
     // Allow deep links arriving via `?gameId=...` / `?pgn=...` search params to route to `#/import`.

@@ -34,6 +34,7 @@ import {
 } from '../../db/puzzles'
 import { recordCategoryActivity } from '../../db/daily'
 import { judgeAttempt, type JudgeOutcome } from '../../engine/judge'
+import { getSharedEngine } from '../../engine/shared'
 import { formatNumber, t } from '../../i18n'
 import { explainMistake, type MistakeCoaching } from '../../core/analysis/coachExplain'
 import { buildLineSteps, describeMove } from '../../core/analysis/explainMove'
@@ -105,6 +106,10 @@ function PuzzleTrainer({
   const [history, setHistory] = useState<PuzzleHistoryState>(EMPTY_HISTORY)
   const [sessionAnswers, setSessionAnswers] = useState<Map<string, Answer>>(() => new Map())
   const [session, setSession] = useState({ correct: 0, total: 0 })
+
+  useEffect(() => {
+    void getSharedEngine().catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()

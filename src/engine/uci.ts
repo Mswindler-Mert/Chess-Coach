@@ -54,3 +54,10 @@ export function positionCommand(startFen: string, moves: readonly string[]): str
     ? `position fen ${startFen} moves ${moves.join(' ')}`
     : `position fen ${startFen}`
 }
+
+/** The `go` command for a fixed depth, with an optional wall-clock time cap in milliseconds. */
+export function goCommand(depth: number, maxTimeMs?: number): string {
+  return maxTimeMs !== undefined && maxTimeMs > 0
+    ? `go depth ${depth} movetime ${Math.round(maxTimeMs)}`
+    : `go depth ${depth}`
+}

@@ -237,6 +237,10 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const promoted = useRef(false)
   const attempt = useRef(0)
 
+  useEffect(() => {
+    void getSharedEngine().catch(() => undefined)
+  }, [])
+
   const livePly = historySteps.length
   const displayedPly = viewPly !== null ? Math.max(0, Math.min(livePly, viewPly)) : livePly
   const isReviewingPast = viewPly !== null && displayedPly < livePly
@@ -278,7 +282,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
       const history = chess.current.history({ verbose: true }).map((m) => m.lan)
       const res = await engine.evaluate(
         { startFen: lesson.fen, moves: history, fen: currentFen },
-        { depth: ENGINE_DEPTH, priority: 'interactive' },
+        { depth: ENGINE_DEPTH, priority: 'interactive', maxTimeMs: 1500 },
       )
       if (run !== attempt.current) return
       setLiveEval({ score: res.score, turn: sideToMove(currentFen) })
@@ -350,7 +354,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         const history = chess.current.history({ verbose: true }).map((m) => m.lan)
         const reply = await engine.evaluate(
           { startFen: lesson.fen, moves: history, fen: afterUserFen },
-          { depth: ENGINE_DEPTH, priority: 'interactive' },
+          { depth: ENGINE_DEPTH, priority: 'interactive', maxTimeMs: 1500 },
         )
         if (run !== attempt.current) return // restarted meanwhile
         const oppTurn = sideToMove(afterUserFen)

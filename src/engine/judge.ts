@@ -44,6 +44,7 @@ export async function judgeAttempt(
   const result = await engine.evaluate(attemptPosition(puzzle, uci, fenAfter), {
     depth,
     priority: 'interactive',
+    maxTimeMs: 2000,
   })
   return {
     ...checkAnswer(puzzle, uci, result.score),

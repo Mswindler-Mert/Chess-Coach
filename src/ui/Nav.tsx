@@ -11,6 +11,7 @@ import { AnalysisBadge } from './analysis'
 import { useAnalysisRunner } from './analysisStyles'
 import { accountLabel } from './format'
 import { LanguageSwitch } from './LanguageSwitch'
+import { preloadSection } from './lazyPages'
 import { routeHref, type Route } from './router'
 import { activeSection, SECTION_STYLES, type Section } from './sections'
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound } from './sound'
@@ -394,6 +395,8 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
               key={item.id}
               href={sectionHref(item.id, username)}
               aria-current={active ? 'page' : undefined}
+              onPointerEnter={() => preloadSection(item.id)}
+              onFocus={() => preloadSection(item.id)}
               className={`flex items-center justify-between gap-2.5 rounded-xl border-l-[3px] px-3 py-2.5 text-[15px] font-medium transition-all ${
                 active
                   ? `${style.activeBg} ${style.activeBorder} font-semibold shadow-sm`
@@ -478,6 +481,8 @@ export function BottomNav({ route, username }: { route: Route; username: string 
               key={item.id}
               href={sectionHref(item.id, username)}
               aria-current={active ? 'page' : undefined}
+              onPointerEnter={() => preloadSection(item.id)}
+              onFocus={() => preloadSection(item.id)}
               className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] leading-tight font-medium transition-colors ${
                 active ? style.mobileText : 'text-slate-400 hover:text-slate-200'
               }`}

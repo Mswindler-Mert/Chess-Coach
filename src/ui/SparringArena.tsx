@@ -103,6 +103,10 @@ export function SparringArena({
   const [undoSignal, setUndoSignal] = useState(0)
   const [canUndo, setCanUndo] = useState(false)
 
+  useEffect(() => {
+    void getSharedEngine().catch(() => undefined)
+  }, [])
+
   if (mode === 'clone' && (!scout || scout.games === 0)) {
     return (
       <div className="flex flex-col items-start gap-4 rounded-2xl border border-slate-800 bg-slate-900/95 p-6">
@@ -477,7 +481,7 @@ function SparringSession({
           precomputed ??
           (await engine.evaluateMultiPv(
             { startFen, moves: uciHistory, fen },
-            { depth: 9, multiPv: 5, priority: 'interactive' },
+            { depth: 9, multiPv: 5, priority: 'interactive', maxTimeMs: 1500 },
           ))
 
         if (!mountedRef.current || clocksRef.current[botColor] < 0) return
@@ -551,7 +555,7 @@ function SparringSession({
         } else {
           const userEval = await engine.evaluate(
             { startFen, moves: nextHistory, fen: nextFen },
-            { depth: 8, priority: 'interactive' },
+            { depth: 8, priority: 'interactive', maxTimeMs: 1500 },
           )
           if (!mountedRef.current) return
           prevUserEvalRef.current = userEval
@@ -715,7 +719,7 @@ function SparringSession({
         const engine = await getSharedEngine()
         const candidates = await engine.evaluateMultiPv(
           { startFen, moves: nextHistory, fen: fenAfter },
-          { depth: 9, multiPv: 5, priority: 'interactive' },
+          { depth: 9, multiPv: 5, priority: 'interactive', maxTimeMs: 1500 },
         )
         if (!mountedRef.current) return
 

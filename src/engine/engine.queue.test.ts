@@ -318,4 +318,44 @@ describe('UciEngine priority queue', () => {
       engine.evaluateMultiPv(pos('g2g3'), { depth: 4, multiPv: 2, priority: 'interactive' }),
     ).rejects.toBe(crash)
   })
+
+  it('sends go depth N without maxTimeMs and go depth N movetime M with maxTimeMs', async () => {
+    const fake = createFakeTransport()
+    const engine = new UciEngine(fake.transport)
+    await engine.init()
+
+    const evalNoCap = engine.evaluate(pos('a2a3'), { depth: 12 })
+    await fake.waitForGoCount(1)
+    expect(fake.goCommands[0]).toBe('go depth 12')
+    fake.completeSearch()
+    await evalNoCap
+
+    const evalCapped = engine.evaluate(pos('b2b3'), {
+      depth: 12,
+      priority: 'interactive',
+      maxTimeMs: 1500,
+    })
+    await fake.waitForGoCount(2)
+    expect(fake.goCommands[1]).toBe('go depth 12 movetime 1500')
+    fake.completeSearch()
+    await evalCapped
+
+    const multiNoCap = engine.evaluateMultiPv(pos('c2c3'), { depth: 10, multiPv: 3 })
+    await fake.waitForGoCount(3)
+    expect(fake.goCommands[2]).toBe('go depth 10')
+    fake.completeSearch(['info depth 10 multipv 1 score cp 10 pv e7e5', 'bestmove e7e5'])
+    await multiNoCap
+
+    const multiCapped = engine.evaluateMultiPv(pos('d2d3'), {
+      depth: 9,
+      multiPv: 5,
+      priority: 'interactive',
+      maxTimeMs: 1500,
+    })
+    await fake.waitForGoCount(4)
+    expect(fake.goCommands[3]).toBe('go depth 9 movetime 1500')
+    fake.completeSearch(['info depth 7 multipv 1 score cp 12 pv d7d5', 'bestmove d7d5'])
+    const res = await multiCapped
+    expect(res[0]?.depth).toBe(7)
+  })
 })

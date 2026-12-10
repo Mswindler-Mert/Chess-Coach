@@ -1,17 +1,34 @@
-import { lazy, type ComponentType } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
 const RELOAD_FLAG = 'chess-coach:chunk-reload'
 
+export type PreloadablePage<P extends object> = LazyExoticComponent<ComponentType<P>> & {
+  preload: () => Promise<ComponentType<P> | null>
+}
+
 /**
- * A page loaded on demand. After a new deploy the old chunk files are gone; a tab still running
- * the old version then fails to load a page, so it reloads once to pick up the new version.
+ * A page loaded on demand, with a `preload()` helper that shares the same import promise as
+ * `React.lazy`. After a new deploy the old chunk files are gone; a tab still running the old
+ * version then fails to load a page, so it reloads once to pick up the new version.
  */
 export function lazyPage<P extends object>(
   load: () => Promise<ComponentType<P>>,
-): ComponentType<P> {
-  return lazy(async () => {
+): PreloadablePage<P> {
+  let cached: Promise<ComponentType<P>> | null = null
+
+  const loadOnce = (): Promise<ComponentType<P>> => {
+    if (!cached) {
+      cached = load().catch((error) => {
+        cached = null
+        throw error
+      })
+    }
+    return cached
+  }
+
+  const Component = lazy(async () => {
     try {
-      const component = await load()
+      const component = await loadOnce()
       safeSession(() => sessionStorage.removeItem(RELOAD_FLAG))
       return { default: component }
     } catch (error) {
@@ -24,7 +41,10 @@ export function lazyPage<P extends object>(
       }
       throw error
     }
-  })
+  }) as PreloadablePage<P>
+
+  Component.preload = () => loadOnce().catch(() => null)
+  return Component
 }
 
 function safeSession<T>(action: () => T): T | null {
