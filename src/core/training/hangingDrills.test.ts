@@ -66,6 +66,29 @@ describe('generateHangingDrills', () => {
     ])
   })
 
+  it('gives both drills of one move the same move fields', () => {
+    // Ply 15 (8. Bxg5): pretend it both left a piece hanging and missed a free one.
+    const drills = generateHangingDrills(
+      asWhite,
+      replay,
+      analysis,
+      motifsAt({ 15: ['hanging-piece', 'missed-free-piece'] }),
+    )
+    const shared = {
+      gameId: asWhite.id,
+      ply: 15,
+      fenBefore: fenAt(replay, 14),
+      color: 'white',
+      playedSan: 'Bxg5',
+      playedUci: replay.moves[14]!.uci,
+      bestSan: 'Bxg5',
+      bestUci: replay.moves[14]!.uci,
+      endTime: asWhite.endTime,
+    }
+    for (const drill of drills) expect(drill).toEqual(expect.objectContaining(shared))
+    expect(drills.map((d) => d.kind)).toContain('free')
+  })
+
   it('skips tags on the opponent’s moves and moments without a static hang', () => {
     // Ply 14 is Black's move, so it is not White's drill; after 1. e4 nothing hangs.
     const motifs = motifsAt({ 14: ['hanging-piece'], 1: ['hanging-piece'] })

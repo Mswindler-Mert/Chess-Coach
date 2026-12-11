@@ -53,6 +53,10 @@ export function generateHangingDrills(
   analysis.moves.forEach((move, index) => {
     if (move.color !== game.userColor) return
     const tags = motifs[index] ?? []
+    const own = tags.includes('hanging-piece')
+    const free = tags.includes('missed-free-piece')
+    // Most moves are neither: skip building the shared fields (and the SAN lookup) for them.
+    if (!own && !free) return
     const fenBefore = fenAt(replay, index)
     const best = analysis.positions[index]?.bestMove
     const base = {
@@ -66,14 +70,14 @@ export function generateHangingDrills(
       bestUci: best ?? null,
       endTime: game.endTime,
     }
-    if (tags.includes('hanging-piece')) {
+    if (own) {
       const fen = fenAt(replay, move.ply)
       const answer = hangingPieces(fen, game.userColor)
       if (answer.length > 0) {
         drills.push({ ...base, id: `hang:own:${game.id}:${move.ply}`, kind: 'own', fen, answer })
       }
     }
-    if (tags.includes('missed-free-piece')) {
+    if (free) {
       const answer = hangingPieces(fenBefore, enemy)
       if (answer.length > 0) {
         drills.push({
