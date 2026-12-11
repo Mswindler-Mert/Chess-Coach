@@ -4,7 +4,7 @@ import type { OwnEndgame } from '../endgames/fromGames'
 import type { Color, Game } from '../games/model'
 import type { Replay } from '../games/replay'
 import type { PrincipleWarning } from '../openings/principles'
-import { emptyGameDiagnosis, type GameDiagnosis } from '../stats/diagnosis'
+import { cloneGameDiagnosis, emptyGameDiagnosis, type GameDiagnosis } from '../stats/diagnosis'
 import type { HangingDrill } from '../training/hangingDrills'
 import type { Puzzle } from '../training/puzzles'
 
@@ -56,6 +56,8 @@ export interface DerivedCache {
   principlesOf(game: Game): PrincipleWarning[] | null
   accuracyOf(analysis: CachedAnalysis): Record<Color, number | null>
   diagnosisOf(game: Game, analysis: CachedAnalysis): GameDiagnosis
+  peekDiagnosis(game: Game, analysis: CachedAnalysis): GameDiagnosis | undefined
+  primeDiagnosis(game: Game, analysis: CachedAnalysis, diagnosis: GameDiagnosis): void
   clear(): void
 }
 
@@ -84,8 +86,12 @@ function attempt<T>(compute: () => T, fallback: T): T {
   }
 }
 
-function analysisKeyOf(analysis: CachedAnalysis): string {
+export function analysisKeyOf(analysis: CachedAnalysis): string {
   return `${analysis.analyzedAt}:${analysis.version}:${analysis.depth}`
+}
+
+export function gameKeyOf(game: Pick<Game, 'pgn' | 'userColor'>): string {
+  return `${game.userColor}:${game.pgn.length}`
 }
 
 function resetAnalysisFields(entry: CacheEntry): void {
@@ -95,15 +101,6 @@ function resetAnalysisFields(entry: CacheEntry): void {
   entry.ownEndgames = undefined
   entry.accuracy = undefined
   entry.diagnosis = undefined
-}
-
-function cloneDiagnosis(d: GameDiagnosis): GameDiagnosis {
-  return {
-    ...d,
-    hungPieces: { ...d.hungPieces },
-    errors: { ...d.errors },
-    blunders: { ...d.blunders },
-  }
 }
 
 /**
@@ -298,7 +295,19 @@ export function createDerivedCache(
           emptyGameDiagnosis(game.outcome),
         )
       }
-      return cloneDiagnosis(entry.diagnosis)
+      return cloneGameDiagnosis(entry.diagnosis)
+    },
+
+    peekDiagnosis(game, analysis) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      return entry.diagnosis === undefined ? undefined : cloneGameDiagnosis(entry.diagnosis)
+    },
+
+    primeDiagnosis(game, analysis, diagnosis) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      entry.diagnosis = cloneGameDiagnosis(diagnosis)
     },
 
     clear() {

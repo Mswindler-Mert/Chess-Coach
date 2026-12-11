@@ -1,11 +1,8 @@
 import { applyGameFilter, type GameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
 import { userErrors, type GameErrors } from '../core/stats/dashboard'
-import {
-  mergeGameDiagnoses,
-  type GameDiagnosis,
-  type PlayerDiagnosis,
-} from '../core/stats/diagnosis'
+import { mergeGameDiagnoses, type PlayerDiagnosis } from '../core/stats/diagnosis'
+import type { DiagnosisResolverItem } from '../core/stats/diagnosisPersistence'
 import {
   compareFourteenDays,
   computeSkillRadar,
@@ -16,6 +13,7 @@ import {
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
 import { derived } from './derived'
+import { resolveDiagnoses } from './diagnoses'
 import { getGameFilter, listGames } from './games'
 
 export interface DashboardData {
@@ -59,7 +57,7 @@ export async function loadDashboard(
   const filteredSet = new Set(games.map((g) => g.id))
   const errors: GameErrors[] = []
   const errorsById = new Map<string, GameErrors>()
-  const diagParts: GameDiagnosis[] = []
+  const diagItems: DiagnosisResolverItem[] = []
   const skillInputs: SkillGameInput[] = []
 
   await forEachChunked(
@@ -72,12 +70,14 @@ export async function loadDashboard(
       errorsById.set(game.id, err)
       if (filteredSet.has(game.id)) {
         errors.push(err)
-        diagParts.push(derived.diagnosisOf(game, analysis))
+        diagItems.push({ game, analysis })
         skillInputs.push({ game, analysis, motifs })
       }
     },
     { signal },
   )
+
+  const diagParts = await resolveDiagnoses(diagItems, { signal })
 
   return {
     filter,

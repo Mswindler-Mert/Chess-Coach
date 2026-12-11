@@ -4,6 +4,9 @@ import type { GameAnalysis, MoveClass } from '../analysis/types'
 import type { Color, Game, Outcome } from '../games/model'
 import { buildReplay, fenAt, type Replay } from '../games/replay'
 
+/** Bump whenever `diagnoseGame` / `classifyOpeningReply` / `hangingPieces` rules change; persisted diagnoses are recomputed lazily. */
+export const DIAGNOSIS_VERSION = 1
+
 export type HungPieceType = 'q' | 'r' | 'b' | 'n'
 
 export type MoveRangeKey = '1-5' | '6-10' | '11-20' | '21+'
@@ -140,6 +143,16 @@ export function emptyGameDiagnosis(outcome: Outcome): GameDiagnosis {
     gameBlunders: 0,
     replyKey: null,
     outcome,
+  }
+}
+
+/** Returns a shallow-independent copy of a `GameDiagnosis` so callers cannot mutate cached entries. */
+export function cloneGameDiagnosis(d: GameDiagnosis): GameDiagnosis {
+  return {
+    ...d,
+    hungPieces: { ...d.hungPieces },
+    errors: { ...d.errors },
+    blunders: { ...d.blunders },
   }
 }
 

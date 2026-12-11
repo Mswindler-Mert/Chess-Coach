@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from 'dexie'
 import type { GameAnalysis } from '../core/analysis/types'
 import type { Game } from '../core/games/model'
+import type { StoredDiagnosis } from '../core/stats/diagnosisPersistence'
 import type { PuzzleProgress } from '../core/training/leitner'
 
 export interface ArchiveRecord {
@@ -29,12 +30,15 @@ export interface AnalysisRecord extends GameAnalysis {
   version: number
 }
 
+export type DiagnosisRecord = StoredDiagnosis
+
 export class ChessCoachDb extends Dexie {
   declare games: EntityTable<Game, 'id'>
   declare archives: Dexie.Table<ArchiveRecord, [string, string]>
   declare settings: EntityTable<SettingRecord, 'key'>
   declare analyses: EntityTable<AnalysisRecord, 'gameId'>
   declare puzzleProgress: EntityTable<PuzzleProgress, 'puzzleId'>
+  declare diagnoses: EntityTable<DiagnosisRecord, 'gameId'>
 
   constructor(name = 'chess-coach') {
     super(name)
@@ -48,6 +52,9 @@ export class ChessCoachDb extends Dexie {
     })
     this.version(3).stores({
       puzzleProgress: 'puzzleId, username',
+    })
+    this.version(4).stores({
+      diagnoses: 'gameId, username',
     })
   }
 }

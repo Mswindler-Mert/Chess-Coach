@@ -452,4 +452,51 @@ describe('createDerivedCache', () => {
       firstPass.filter((r) => r.moves !== null).length,
     )
   })
+
+  it('supports peekDiagnosis and primeDiagnosis without building replays or recomputing', () => {
+    const deps = makeMockDeps()
+    const cache = createDerivedCache(deps)
+    const g1 = makeGame('g1')
+    const a1 = makeAnalysis('g1', { analyzedAt: 1000, version: 1, depth: 12 })
+
+    expect(cache.peekDiagnosis(g1, a1)).toBeUndefined()
+    expect(deps.diagnoseGame).not.toHaveBeenCalled()
+    expect(deps.buildReplay).not.toHaveBeenCalled()
+
+    const computed = cache.diagnosisOf(g1, a1)
+    expect(cache.peekDiagnosis(g1, a1)).toEqual(computed)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
+
+    const g2 = makeGame('g2')
+    const a2 = makeAnalysis('g2', { analyzedAt: 2000, version: 1, depth: 12 })
+    const primed: GameDiagnosis = {
+      hungPieces: { q: 1, r: 0, b: 0, n: 0 },
+      hungTotal: 1,
+      errors: { '1-5': 0, '6-10': 1, '11-20': 0, '21+': 0 },
+      blunders: { '1-5': 0, '6-10': 1, '11-20': 0, '21+': 0 },
+      totalErrors: 1,
+      gameBlunders: 1,
+      replyKey: 'e4-d5',
+      outcome: 'loss',
+    }
+    cache.primeDiagnosis(g2, a2, primed)
+    primed.hungTotal = 99
+    primed.hungPieces.q = 99
+
+    const fromCache = cache.diagnosisOf(g2, a2)
+    expect(fromCache.hungTotal).toBe(1)
+    expect(fromCache.hungPieces.q).toBe(1)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
+    expect(deps.buildReplay).toHaveBeenCalledTimes(1)
+
+    fromCache.hungTotal = 77
+    expect(cache.peekDiagnosis(g2, a2)?.hungTotal).toBe(1)
+
+    // Analysis key or game changes invalidate peekDiagnosis.
+    expect(cache.peekDiagnosis(g2, makeAnalysis('g2', { analyzedAt: 3000 }))).toBeUndefined()
+    expect(
+      cache.peekDiagnosis(g1, makeAnalysis('g1', { analyzedAt: 1000, depth: 16 })),
+    ).toBeUndefined()
+    expect(cache.peekDiagnosis(makeGame('g1', 'pgn-changed'), a1)).toBeUndefined()
+  })
 })

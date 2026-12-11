@@ -68,6 +68,21 @@ describe('readBackup', () => {
     expect(result).toEqual({ ok: true, backup })
   })
 
+  it('accepts pre-P6 backup payloads without a diagnoses field', () => {
+    const preP6Json = JSON.stringify({
+      format: 'chess-coach-backup',
+      version: 1,
+      exportedAt: 1700000000000,
+      usernames: ['u'],
+      analyses: [analysis],
+      puzzleProgress: [progress('g1:5', 50)],
+      endgameProgress: { lucena: { attempts: 3, solved: true, bestMoves: 12 } },
+      activityLog: { '2026-11-22': 4 },
+    })
+    const result = readBackup(preP6Json)
+    expect(result.ok).toBe(true)
+  })
+
   it('rejects files that are not backups', () => {
     expect(readBackup('not json')).toEqual({ ok: false, error: 'not-json' })
     expect(readBackup('{"format":"something-else"}')).toEqual({ ok: false, error: 'format' })
