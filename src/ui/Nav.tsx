@@ -5,6 +5,7 @@ import { isAbortError } from '../core/util/chunked'
 import { loadDailyPlan } from '../db/daily'
 import { getGameFilter } from '../db/games'
 import { getGuideProgress, getOpeningProgress, TACTIC_PROGRESS_KEY } from '../db/openings'
+import { trainingResolver } from '../db/training'
 import { analysisRunner } from '../engine/runner'
 import { t, type MessageKey } from '../i18n'
 import { AnalysisBadge } from './analysis'
@@ -225,8 +226,11 @@ function useSidebarCounts(username: string): SidebarCounts {
         getGuideProgress(TACTIC_PROGRESS_KEY),
       ])
       if (controller.signal.aborted) return
+      // Read-only: count stored training data, never compute it here. Otherwise, on a first fill,
+      // the badges would compete with the page for the main thread (P7).
       const daily = await loadDailyPlan(username, Date.now(), filter, {
         signal: controller.signal,
+        mode: 'read-only',
       })
       if (controller.signal.aborted) return
       const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
@@ -265,9 +269,11 @@ function useSidebarCounts(username: string): SidebarCounts {
 
     void scheduleLoad()
     const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    const unsubscribeTraining = trainingResolver.subscribe(() => void scheduleLoad())
     return () => {
       controller.abort()
       unsubscribe()
+      unsubscribeTraining()
     }
   }, [username])
 

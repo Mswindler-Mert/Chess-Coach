@@ -265,6 +265,23 @@ describe('createTrainingResolver', () => {
     expect(store.loadMany).not.toHaveBeenCalled()
   })
 
+  it('notifies subscribers only after a full resolve that computed something', async () => {
+    const store = makeStore()
+    const { cache } = makeCache()
+    const resolver = createTrainingResolver({ cache, ...store })
+    const listener = vi.fn<() => void>()
+    const unsubscribe = resolver.subscribe(listener)
+    await resolver.resolve(items.slice(0, 2), { mode: 'read-only' })
+    expect(listener).not.toHaveBeenCalled()
+    await resolver.resolve(items.slice(0, 2))
+    expect(listener).toHaveBeenCalledTimes(1)
+    await resolver.resolve(items.slice(0, 2)) // all in memory: nothing computed
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+    await resolver.resolve(items.slice(2, 3))
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
   it('store() writes the record of a freshly analysed game', async () => {
     const store = makeStore()
     const { cache } = makeCache()

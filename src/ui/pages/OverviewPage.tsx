@@ -9,7 +9,12 @@ import { DAILY_GOAL, type ActivityLog, type PlanItem } from '../../core/training
 import { buildHeatmap, type HeatLevel } from '../../core/training/heatmap'
 import { isAbortError } from '../../core/util/chunked'
 import { listAnalysisSummaries, type AnalysisSummary } from '../../db/analyses'
-import { getActivityLog, loadDailyPlan, type DailyData } from '../../db/daily'
+import {
+  getActivityLog,
+  loadDailyPlan,
+  loadDailyProgress,
+  type DailyProgress,
+} from '../../db/daily'
 import { loadDashboard } from '../../db/dashboard'
 import { getGameFilter, listGames, setLastUsername, syncUserGames } from '../../db/games'
 import { analysisRunner } from '../../engine/runner'
@@ -24,7 +29,9 @@ import { routeHref, type Route } from '../router'
 import { SkillRadarSection } from '../SkillRadarSection'
 
 export interface OverviewBundle {
-  daily: DailyData
+  progress: DailyProgress
+  /** `null` while the daily plan (puzzles, drills) is still loading. */
+  plan: PlanItem[] | null
   log: ActivityLog
   dashboard: DashboardSummary
   diagnosis: PlayerDiagnosis
@@ -32,7 +39,7 @@ export interface OverviewBundle {
   fourteenDays: FourteenDayComparison
   recentGames: Game[]
   summaries: Map<string, AnalysisSummary>
-  pendingPuzzles: number
+  pendingPuzzles: number | null
 }
 
 const HEAT_CLASSES: Record<HeatLevel, string> = {
@@ -76,29 +83,41 @@ function OverviewCockpit({ username }: { username: string }) {
         const cached = overviewPageCache.get(cacheKey)
         if (cached) setBundle((prev) => prev ?? cached)
       }
-      const [allGames, log, dashData, summaries] = await Promise.all([
+      // Phase 1: everything but the daily plan, so the page draws as soon as the dashboard is in.
+      const [allGames, log, dashData, summaries, progress] = await Promise.all([
         listGames(username),
         getActivityLog(),
         loadDashboard(username, now, { signal }),
         listAnalysisSummaries(username, { signal }),
+        loadDailyProgress(now),
       ])
       if (signal.aborted) return
-      const daily = await loadDailyPlan(username, now, filter, { signal })
-      if (signal.aborted) return
-      const dashboard = summarize(dashData.errors)
       const visible = applyGameFilter(allGames, filter, now)
-      const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
-      const pendingPuzzles = puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0
-      const nextBundle: OverviewBundle = {
-        daily,
+      const base = {
+        progress,
         log,
-        dashboard,
+        dashboard: summarize(dashData.errors),
         diagnosis: dashData.diagnosis,
         skills: dashData.skills,
         fourteenDays: dashData.fourteenDays,
         recentGames: visible.slice(0, 5),
         summaries,
-        pendingPuzzles,
+      }
+      // Keep the plan already on screen (from the page cache or a previous load) until the new one is in.
+      setBundle((prev) => ({
+        ...base,
+        plan: prev?.plan ?? null,
+        pendingPuzzles: prev?.pendingPuzzles ?? null,
+      }))
+
+      // Phase 2: the daily plan (puzzles and hanging drills; the slow part on a first fill).
+      const daily = await loadDailyPlan(username, now, filter, { signal })
+      if (signal.aborted) return
+      const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
+      const nextBundle: OverviewBundle = {
+        ...base,
+        plan: daily.plan,
+        pendingPuzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
       }
       overviewPageCache.set(filterCacheKey(username, dashData.filter), nextBundle)
       setBundle(nextBundle)
@@ -155,7 +174,8 @@ function OverviewCockpit({ username }: { username: string }) {
   }
 
   const {
-    daily,
+    progress,
+    plan,
     dashboard,
     diagnosis,
     skills,
@@ -164,11 +184,11 @@ function OverviewCockpit({ username }: { username: string }) {
     summaries,
     pendingPuzzles,
   } = bundle
-  const { streak, plan } = daily
+  const { streak } = progress
   const doneToday = streak.today
   const goalPct = Math.min(1, doneToday / DAILY_GOAL)
   const leftToday = Math.max(0, DAILY_GOAL - doneToday)
-  const firstItem = plan[0]
+  const firstItem = plan?.[0]
   const topMotifs = dashboard.byMotif.filter((m) => m.errors > 0).slice(0, 5)
   const maxMotif = topMotifs[0]?.errors ?? 1
   const tierKey =
@@ -247,15 +267,15 @@ function OverviewCockpit({ username }: { username: string }) {
                   {t('overview.dailyProgress.title')}
                 </span>
                 <span className="font-mono font-semibold text-emerald-300 tabular-nums">
-                  {daily.breakdown.allDone
+                  {progress.breakdown.allDone
                     ? `✓ ${t('overview.dailyProgress.complete')}`
-                    : formatPercent(daily.breakdown.share)}
+                    : formatPercent(progress.breakdown.share)}
                 </span>
               </div>
               <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300"
-                  style={{ width: `${Math.max(4, Math.round(daily.breakdown.share * 100))}%` }}
+                  style={{ width: `${Math.max(4, Math.round(progress.breakdown.share * 100))}%` }}
                 />
               </div>
               <div className="grid grid-cols-3 gap-2 pt-0.5 text-xs">
@@ -266,13 +286,13 @@ function OverviewCockpit({ username }: { username: string }) {
                   <span className="text-slate-300">{t('overview.dailyProgress.puzzles')}</span>
                   <span
                     className={`font-mono font-bold tabular-nums ${
-                      daily.breakdown.counts.puzzles >= daily.breakdown.goals.puzzles
+                      progress.breakdown.counts.puzzles >= progress.breakdown.goals.puzzles
                         ? 'text-emerald-300'
                         : 'text-orange-300'
                     }`}
                   >
-                    {Math.min(daily.breakdown.counts.puzzles, daily.breakdown.goals.puzzles)}/
-                    {daily.breakdown.goals.puzzles}
+                    {Math.min(progress.breakdown.counts.puzzles, progress.breakdown.goals.puzzles)}/
+                    {progress.breakdown.goals.puzzles}
                   </span>
                 </a>
                 <a
@@ -282,13 +302,16 @@ function OverviewCockpit({ username }: { username: string }) {
                   <span className="text-slate-300">{t('overview.dailyProgress.openings')}</span>
                   <span
                     className={`font-mono font-bold tabular-nums ${
-                      daily.breakdown.counts.openings >= daily.breakdown.goals.openings
+                      progress.breakdown.counts.openings >= progress.breakdown.goals.openings
                         ? 'text-emerald-300'
                         : 'text-teal-300'
                     }`}
                   >
-                    {Math.min(daily.breakdown.counts.openings, daily.breakdown.goals.openings)}/
-                    {daily.breakdown.goals.openings}
+                    {Math.min(
+                      progress.breakdown.counts.openings,
+                      progress.breakdown.goals.openings,
+                    )}
+                    /{progress.breakdown.goals.openings}
                   </span>
                 </a>
                 <a
@@ -298,13 +321,16 @@ function OverviewCockpit({ username }: { username: string }) {
                   <span className="text-slate-300">{t('overview.dailyProgress.sparring')}</span>
                   <span
                     className={`font-mono font-bold tabular-nums ${
-                      daily.breakdown.counts.sparring >= daily.breakdown.goals.sparring
+                      progress.breakdown.counts.sparring >= progress.breakdown.goals.sparring
                         ? 'text-emerald-300'
                         : 'text-fuchsia-300'
                     }`}
                   >
-                    {Math.min(daily.breakdown.counts.sparring, daily.breakdown.goals.sparring)}/
-                    {daily.breakdown.goals.sparring}
+                    {Math.min(
+                      progress.breakdown.counts.sparring,
+                      progress.breakdown.goals.sparring,
+                    )}
+                    /{progress.breakdown.goals.sparring}
                   </span>
                 </a>
               </div>
@@ -316,7 +342,9 @@ function OverviewCockpit({ username }: { username: string }) {
             <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
               {t('overview.coachBox')}
             </span>
-            {firstItem ? (
+            {plan === null ? (
+              <p className="text-sm text-slate-500">{t('app.loading')}</p>
+            ) : firstItem ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-slate-100">{labelFor(firstItem)}</p>
                 <a
@@ -329,7 +357,7 @@ function OverviewCockpit({ username }: { username: string }) {
             ) : (
               <p className="text-sm text-slate-400">{t('daily.empty')}</p>
             )}
-            {plan.length > 1 && (
+            {plan && plan.length > 1 && (
               <div className="flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2.5">
                 {plan.slice(1).map((item) => (
                   <a
@@ -416,7 +444,7 @@ function OverviewCockpit({ username }: { username: string }) {
             {t('overview.kpi.pending')}
           </span>
           <span className="font-mono text-3xl font-bold text-white tabular-nums">
-            {pendingPuzzles}
+            {pendingPuzzles ?? '…'}
           </span>
           <span className="text-xs font-medium text-emerald-300 group-hover:text-emerald-200">
             {t('overview.kpi.pendingAction')}

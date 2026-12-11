@@ -24,6 +24,7 @@ import { getEndgameProgress } from './endgames'
 import { getGameFilter, listGames } from './games'
 import { listPuzzleProgress } from './puzzles'
 import { db } from './schema'
+import type { TrainingResolveMode } from '../core/training/trainingPersistence'
 import { analysedItems, resolveTraining } from './training'
 
 const LOG_KEY = 'activityLog'
@@ -68,6 +69,17 @@ export interface DailyData {
   breakdown: DailyProgressSummary
 }
 
+export type DailyProgress = Pick<DailyData, 'streak' | 'breakdown'>
+
+/** Streak and today's category progress only: two settings reads, no game data. */
+export async function loadDailyProgress(now: number): Promise<DailyProgress> {
+  const [log, breakdown] = await Promise.all([getActivityLog(), getDailyBreakdown()])
+  return {
+    streak: streakOf(log, new Date(now)),
+    breakdown: todayCategoryProgress(breakdown, new Date(now)),
+  }
+}
+
 /**
  * Today's plan from the analysed games in the shared filter. Each game is replayed once and
  * feeds both the puzzles and the hanging-piece drills.
@@ -77,7 +89,14 @@ export async function loadDailyPlan(
   now: number,
   /** The filter on screen, when the caller has it; otherwise the saved one. */
   shownFilter?: GameFilter,
-  options?: { signal?: AbortSignal },
+  options?: {
+    signal?: AbortSignal
+    /**
+     * `read-only`: only games whose training data is stored or already in memory are counted;
+     * nothing is computed (for the sidebar badges, so they never compete with the page).
+     */
+    mode?: TrainingResolveMode
+  },
 ): Promise<DailyData> {
   const signal = options?.signal
   throwIfAborted(signal)
@@ -95,7 +114,8 @@ export async function loadDailyPlan(
     username,
     games.map((g) => g.id),
   )
-  await resolveTraining(analysedItems(games, analyses), { signal })
+  const mode = options?.mode ?? 'full'
+  await resolveTraining(analysedItems(games, analyses), { signal, mode })
   const puzzles: Puzzle[] = []
   const drills: HangingDrill[] = []
   let lastGame: { gameId: string; ply: number | null } | null = null
@@ -106,6 +126,7 @@ export async function loadDailyPlan(
       // Analysed games always had a readable PGN (the runner skips unreadable ones), so no
       // replay check here: that would rebuild every replay on a cold start.
       if (!analysis) return
+      if (mode === 'read-only' && !derived.hasTraining(game, analysis)) return
       puzzles.push(...derived.puzzlesOf(game, analysis))
       drills.push(...derived.drillsOf(game, analysis))
       // `games` is newest first, so the first analysed one is the latest game.

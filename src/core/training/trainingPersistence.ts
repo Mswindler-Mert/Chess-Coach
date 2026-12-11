@@ -120,6 +120,11 @@ export interface TrainingResolver {
   store: (game: Game, analysis: CachedAnalysis) => void
   /** Waits for all queued background writes to finish (for tests and diagnostics). */
   flush: () => Promise<void>
+  /**
+   * Called after a `full` resolve computed missing records (they are in memory then), so
+   * read-only readers such as the sidebar badges can refresh. Returns an unsubscribe function.
+   */
+  subscribe: (listener: () => void) => () => void
 }
 
 /**
@@ -129,6 +134,7 @@ export interface TrainingResolver {
 export function createTrainingResolver(deps: TrainingResolverDeps): TrainingResolver {
   const batchSize = Math.max(1, deps.batchSize ?? DEFAULT_TRAINING_BATCH_SIZE)
   let writeChain: Promise<void> = Promise.resolve()
+  const listeners = new Set<() => void>()
 
   function queueBatch(batch: StoredTrainingData[]): void {
     writeChain = writeChain
@@ -196,6 +202,13 @@ export function createTrainingResolver(deps: TrainingResolverDeps): TrainingReso
       } finally {
         flushBatch()
       }
+      for (const listener of [...listeners]) {
+        try {
+          listener()
+        } catch (error) {
+          console.warn('Training data listener failed:', error)
+        }
+      }
     },
 
     store(game, analysis) {
@@ -207,6 +220,13 @@ export function createTrainingResolver(deps: TrainingResolverDeps): TrainingReso
         return
       }
       queueBatch([record])
+    },
+
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
 
     async flush() {
