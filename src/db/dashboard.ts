@@ -15,6 +15,7 @@ import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { resolveDiagnoses } from './diagnoses'
 import { getGameFilter, listGames } from './games'
+import { analysedItems, resolveTraining } from './training'
 
 export interface DashboardData {
   filter: GameFilter
@@ -54,6 +55,8 @@ export async function loadDashboard(
     username,
     neededGames.map((g) => g.id),
   )
+  // Stored motifs only; missing ones are computed in memory below, never the drills (P7).
+  await resolveTraining(analysedItems(neededGames, analyses), { signal, mode: 'read-only' })
   const filteredSet = new Set(games.map((g) => g.id))
   const errors: GameErrors[] = []
   const errorsById = new Map<string, GameErrors>()

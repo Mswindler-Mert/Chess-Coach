@@ -7,6 +7,7 @@ import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
+import { analysedItems, resolveTraining } from './training'
 
 export interface PuzzleSet {
   puzzles: Puzzle[]
@@ -35,6 +36,7 @@ export async function loadPuzzles(
     username,
     eligible.map((g) => g.id),
   )
+  await resolveTraining(analysedItems(eligible, analyses), { signal })
   const puzzles: Puzzle[] = []
   let analyzed = 0
   await forEachChunked(

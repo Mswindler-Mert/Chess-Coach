@@ -32,6 +32,7 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
         database.archives,
         database.analyses,
         database.diagnoses,
+        database.trainingData,
         async () => {
           // Reconcile any games imported earlier via the browser extension (`chesscom-<id>`).
           for (const g of games) {
@@ -49,6 +50,7 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
               reconciledAnalysis = true
             }
             await database.diagnoses.delete(tempId)
+            await database.trainingData.delete(tempId)
             await database.games.delete(tempId)
           }
           await database.games.bulkPut(games)

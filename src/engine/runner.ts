@@ -12,6 +12,7 @@ import {
 } from '../db/analyses'
 import { derived } from '../db/derived'
 import { gamesVersion, getGameFilter, listGames } from '../db/games'
+import { trainingResolver } from '../db/training'
 import type { UciEngine } from './engine'
 import { getSharedEngine, resetSharedEngine } from './shared'
 
@@ -232,7 +233,7 @@ export class AnalysisRunner {
               progress.report(done, total)
             },
           })
-          await saveAnalysis({
+          const record = {
             ...analysis,
             gameId: game.id,
             username,
@@ -240,7 +241,11 @@ export class AnalysisRunner {
             engine: ENGINE_NAME,
             depth,
             version: ANALYSIS_VERSION,
-          })
+          }
+          await saveAnalysis(record)
+          // The replay is in memory now: persist motifs, puzzles and drills so no page has to
+          // compute them later (P7). Writes are queued; failures only warn.
+          trainingResolver.store(game, record)
           analyzed.add(game.id)
           this.set({ completed: this.state.completed + 1, savedCount: this.state.savedCount + 1 })
         } catch (error) {

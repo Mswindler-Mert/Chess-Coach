@@ -42,6 +42,13 @@ export interface DerivedCacheDeps {
   diagnoseGame: (game: Game, analysis: GameAnalysis, replay?: Replay | null) => GameDiagnosis
 }
 
+/** The per-game training outputs that are persisted together (P7). */
+export interface TrainingData {
+  motifs: Motif[][]
+  puzzles: Puzzle[]
+  drills: HangingDrill[]
+}
+
 export interface DerivedCacheLimits {
   maxReplays?: number
   maxEntries?: number
@@ -58,6 +65,14 @@ export interface DerivedCache {
   diagnosisOf(game: Game, analysis: CachedAnalysis): GameDiagnosis
   peekDiagnosis(game: Game, analysis: CachedAnalysis): GameDiagnosis | undefined
   primeDiagnosis(game: Game, analysis: CachedAnalysis, diagnosis: GameDiagnosis): void
+  /** Motifs, puzzles and drills together (computed as needed). */
+  trainingOf(game: Game, analysis: CachedAnalysis): TrainingData
+  /** True when motifs for this analysis are in memory (no computation). */
+  hasMotifs(game: Game, analysis: CachedAnalysis): boolean
+  /** True when motifs, puzzles and drills for this analysis are all in memory. */
+  hasTraining(game: Game, analysis: CachedAnalysis): boolean
+  /** Stores persisted training data so the getters return it without a replay. */
+  primeTraining(game: Game, analysis: CachedAnalysis, data: TrainingData): void
   clear(): void
 }
 
@@ -203,12 +218,14 @@ export function createDerivedCache(
     syncAnalysis(entry, analysis)
     if (entry.motifs === undefined) {
       const replay = ensureReplay(entry, game)
-      entry.motifs = replay ? attempt(() => deps.tagGame(game, replay, analysis), []) : []
+      // One (empty) row per move even without a replay, so persisted rows line up with the analysis.
+      const empty = (): Motif[][] => analysis.moves.map(() => [])
+      entry.motifs = replay ? attempt(() => deps.tagGame(game, replay, analysis), empty()) : empty()
     }
     return entry.motifs
   }
 
-  return {
+  const api: DerivedCache = {
     replayOf(game) {
       const entry = entryForGame(game)
       return ensureReplay(entry, game)
@@ -310,9 +327,38 @@ export function createDerivedCache(
       entry.diagnosis = cloneGameDiagnosis(diagnosis)
     },
 
+    trainingOf(game, analysis) {
+      return {
+        motifs: api.motifsOf(game, analysis),
+        puzzles: api.puzzlesOf(game, analysis),
+        drills: api.drillsOf(game, analysis),
+      }
+    },
+
+    hasMotifs(game, analysis) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      return entry.motifs !== undefined
+    },
+
+    hasTraining(game, analysis) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      return entry.motifs !== undefined && entry.puzzles !== undefined && entry.drills !== undefined
+    },
+
+    primeTraining(game, analysis, data) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      entry.motifs = data.motifs.map((row) => [...row])
+      entry.puzzles = [...data.puzzles]
+      entry.drills = [...data.drills]
+    },
+
     clear() {
       entries.clear()
       replayLru.clear()
     },
   }
+  return api
 }

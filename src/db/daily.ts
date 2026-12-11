@@ -24,6 +24,7 @@ import { getEndgameProgress } from './endgames'
 import { getGameFilter, listGames } from './games'
 import { listPuzzleProgress } from './puzzles'
 import { db } from './schema'
+import { analysedItems, resolveTraining } from './training'
 
 const LOG_KEY = 'activityLog'
 const BREAKDOWN_KEY = 'dailyBreakdown'
@@ -94,6 +95,7 @@ export async function loadDailyPlan(
     username,
     games.map((g) => g.id),
   )
+  await resolveTraining(analysedItems(games, analyses), { signal })
   const puzzles: Puzzle[] = []
   const drills: HangingDrill[] = []
   let lastGame: { gameId: string; ply: number | null } | null = null
@@ -101,8 +103,9 @@ export async function loadDailyPlan(
     games,
     (game, i) => {
       const analysis = analyses[i]
+      // Analysed games always had a readable PGN (the runner skips unreadable ones), so no
+      // replay check here: that would rebuild every replay on a cold start.
       if (!analysis) return
-      if (!derived.replayOf(game)) return
       puzzles.push(...derived.puzzlesOf(game, analysis))
       drills.push(...derived.drillsOf(game, analysis))
       // `games` is newest first, so the first analysed one is the latest game.

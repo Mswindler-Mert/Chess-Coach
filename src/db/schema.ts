@@ -3,6 +3,7 @@ import type { GameAnalysis } from '../core/analysis/types'
 import type { Game } from '../core/games/model'
 import type { StoredDiagnosis } from '../core/stats/diagnosisPersistence'
 import type { PuzzleProgress } from '../core/training/leitner'
+import type { StoredTrainingData } from '../core/training/trainingPersistence'
 
 export interface ArchiveRecord {
   username: string
@@ -32,6 +33,9 @@ export interface AnalysisRecord extends GameAnalysis {
 
 export type DiagnosisRecord = StoredDiagnosis
 
+/** Per-game motifs, puzzles and hanging drills (P7); key `gameId`, version inside the record. */
+export type TrainingRecord = StoredTrainingData
+
 export class ChessCoachDb extends Dexie {
   declare games: EntityTable<Game, 'id'>
   declare archives: Dexie.Table<ArchiveRecord, [string, string]>
@@ -39,6 +43,7 @@ export class ChessCoachDb extends Dexie {
   declare analyses: EntityTable<AnalysisRecord, 'gameId'>
   declare puzzleProgress: EntityTable<PuzzleProgress, 'puzzleId'>
   declare diagnoses: EntityTable<DiagnosisRecord, 'gameId'>
+  declare trainingData: EntityTable<TrainingRecord, 'gameId'>
 
   constructor(name = 'chess-coach') {
     super(name)
@@ -55,6 +60,9 @@ export class ChessCoachDb extends Dexie {
     })
     this.version(4).stores({
       diagnoses: 'gameId, username',
+    })
+    this.version(5).stores({
+      trainingData: 'gameId, username',
     })
   }
 }

@@ -9,6 +9,7 @@ import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db, type AnalysisRecord } from './schema'
+import { analysedItems, resolveTraining } from './training'
 
 interface AnalysedGameBundle {
   game: Game
@@ -61,6 +62,7 @@ export async function loadHangingDrills(
     username,
     games.map((g) => g.id),
   )
+  await resolveTraining(analysedItems(games, analyses), { signal })
   const drills: HangingDrill[] = []
   await forEachChunked(
     games,
