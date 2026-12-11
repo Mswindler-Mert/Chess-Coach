@@ -853,3 +853,44 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Eklenti birleşmesi (`src/db/games.ts`):** `createSyncStore.saveMonth` `chesscom-<id>` geçici oyununu resmi uuid ile birleştirirken `database.diagnoses.delete(tempId)` çağırır (teşhis yeni kimliğe kopyalanmaz; ilk okumada hesaplanır).
 - **Yedekleme ve kapsam dışı:** `exportBackup` / `importBackup` (`src/db/backup.ts`) değişmedi; teşhisler yedeğe girmez, içe aktarmada `analyzedAt` farkı ve `derived.clear()` ile yenilenir. `headToHead.ts` içindeki `diagnosePlayer` değiştirilmedi.
 - **Soğuk açılış ölçümü:** Tarayıcı DevTools ölçümü henüz yapılmadı (tasarım hedefi: ilk açılışta arka planda geri doldurma sonrası ikinci yenilemeden itibaren teşhis maliyetinin tek `bulkGet`'e düşmesi; kalan sürede `tagGame` baskın çıkarsa sonraki adım P7).
+
+### Performans P7 – Kalıcı eğitim verisi (2026-12-11)
+- **Neden (ölçüm, dev sunucusu, mswindler07, blitz + rapid, son 30 gün = 208 analizli oyun):** P6 sonrası
+  soğuk açılışta Özet 8,6 sn. Kırılım: `generateHangingDrills` 3,4 sn (`hangingPieces` 371 çağrı × ~6,5 ms
+  + her kullanıcı hamlesinde gereksiz `uciToSan` 0,7 sn), `tagGame` 2,5 sn (1.846 hatalı hamle × ~1,4 ms),
+  `buildReplay` 1,2 sn, `generatePuzzles` 0,3 sn. IndexedDB okumaları toplam < 0,1 sn.
+- **Hızlı kazanım (`core/training/hangingDrills.ts`):** alıştırma alanları (ve `uciToSan`) sadece
+  `hanging-piece` / `missed-free-piece` etiketli hamlelerde kurulur.
+- **Tablo (`trainingData`, Dexie v5, `'gameId, username'`):** kayıt = `motifs` + `puzzles` + `drills`
+  (`StoredTrainingData`, `core/training/trainingPersistence.ts`). Birincil anahtar **sadece `gameId`**;
+  `trainingVersion`, `analysisKey`, `gameKey` kaydın içinde. Uyuşmazlıkta yeniden hesaplanıp aynı satırın
+  üstüne yazılır (yetim kayıt birikmez). Upgrade fonksiyonu yok. 208 oyun ≈ 650 KB (JSON), `bulkGet` ~6 ms.
+- **`TRAINING_VERSION`:** `motifs.ts`, `tactics.ts`, `hanging.ts`, `puzzles.ts` veya `hangingDrills.ts`
+  kuralları değişince artırılır.
+- **Doğrulama (`isStoredTrainingValid`):** sürüm + iki anahtar + `motifs.length === analysis.moves.length` +
+  satırlar geçerli motif + bulmaca/alıştırmalar bu oyunun nesneleri. **Bozuk PGN'de** `motifs` hamle sayısı
+  kadar boş satırla saklanır (`toStoredTraining`; `derivedCache` da artık boş satır döndürür), yoksa kayıt her
+  açılışta yeniden hesaplanırdı.
+- **Çözümleyici (`createTrainingResolver`, `db/training.ts`):** P6 kalıbı: bellek → tek `bulkGet` +
+  `derived.primeTraining` (replay kurmadan) → eksikler `forEachChunked` ile `derived.trainingOf` + 50'lik
+  paketlerle beklemeden yazma. İki mod:
+  - `full` (günlük plan, bulmacalar, boşa koyma alıştırmaları): eksikleri hesaplar ve yazar; bir şey
+    hesapladıysa `subscribe` dinleyicilerini çağırır.
+  - `read-only` (panel `loadDashboard`, sol menü rozetleri): sadece kayıtlıyı belleğe alır. Panel eksik
+    motifleri bellekte hesaplar (yazmaz, alıştırma aramaz). Menü (`loadDailyPlan(..., { mode: 'read-only' })`)
+    sadece verisi hazır oyunları sayar ve `trainingResolver.subscribe` ile tazelenir; böylece ilk dolumda
+    sayfayla ana thread için yarışmaz.
+- **Analiz anında yazma (`engine/runner.ts`):** `saveAnalysis` sonrası `trainingResolver.store(game, record)`
+  (replay zaten bellekte, oyun başı ~35 ms). Yeni analizler için ilk dolum gerekmez.
+- **Geçersiz kılma:** yeni analiz `analysisKey`'i değiştirir; yedek geri yükleme `derived.clear()` + anahtar
+  uyuşmazlığıyla tembel yenilenir; `chesscom-<id>` birleşmesinde `trainingData.delete(tempId)`.
+- **`loadDailyPlan`** artık `derived.replayOf` ile ön kontrol yapmaz (analizli oyunun PGN'i her zaman
+  okunabilir; çalıştırıcı okunamayanları atlar).
+- **Özet iki aşamada çizilir (`OverviewPage.tsx`):** panel + seri/kategori ilerlemesi (`loadDailyProgress`)
+  gelince sayfa çizilir; günlük plan (koç önerisi, bekleyen bulmaca) sonra dolar. Sayfa önbelleğine sadece
+  tam paket yazılır; yeniden yüklemede eski plan yenisi gelene kadar ekranda kalır.
+- **Sonuç (dev sunucusu, aynı 208 oyun, sayfa yüklemesi dahil):** tablo doluyken soğuk yenileme
+  **8,6 sn → 0,46 sn**. İlk dolum (tablo boş): panel 3,8 sn, sayfanın tamamı 6,1 sn (bir kez).
+  Üretim derlemesinde ölçülmedi.
+- **Kapsam dışı:** "Boşa koyma avcısı" (`loadReflexQuestions`, replay gerekir) ve kendi oyunlarından oyun
+  sonları (`endgamesOf`) saklanmaz. Çoklu sekme sınırı P5/P6 ile aynı.
