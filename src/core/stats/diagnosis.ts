@@ -175,27 +175,32 @@ export function diagnoseGame(
     }
 
     if (resolvedReplay && move.ply >= 1 && move.ply <= resolvedReplay.moves.length) {
-      const fenBefore = fenAt(resolvedReplay, move.ply - 1)
-      const fenAfter = fenAt(resolvedReplay, move.ply)
-      const beforeSet = new Set(hangingPieces(fenBefore, game.userColor))
-      const afterHung = hangingPieces(fenAfter, game.userColor)
-      const movedTo = resolvedReplay.moves[move.ply - 1]?.to
+      // A failure here only loses this move's hung-piece count, never the range counts above.
+      try {
+        const fenBefore = fenAt(resolvedReplay, move.ply - 1)
+        const fenAfter = fenAt(resolvedReplay, move.ply)
+        const beforeSet = new Set(hangingPieces(fenBefore, game.userColor))
+        const afterHung = hangingPieces(fenAfter, game.userColor)
+        const movedTo = resolvedReplay.moves[move.ply - 1]?.to
 
-      // Count pieces newly left hanging after this mistake/blunder (or the piece just moved into a trap).
-      const newlyHung = afterHung.filter((sq) => !beforeSet.has(sq) || sq === movedTo)
-      if (newlyHung.length > 0) {
-        try {
-          const board = new Chess(fenAfter)
-          for (const sq of newlyHung) {
-            const p = board.get(sq as Square)
-            if (p && isHungPieceType(p.type)) {
-              result.hungPieces[p.type]++
-              result.hungTotal++
+        // Count pieces newly left hanging after this mistake/blunder (or the piece just moved into a trap).
+        const newlyHung = afterHung.filter((sq) => !beforeSet.has(sq) || sq === movedTo)
+        if (newlyHung.length > 0) {
+          try {
+            const board = new Chess(fenAfter)
+            for (const sq of newlyHung) {
+              const p = board.get(sq as Square)
+              if (p && isHungPieceType(p.type)) {
+                result.hungPieces[p.type]++
+                result.hungTotal++
+              }
             }
+          } catch {
+            // Ignore malformed FEN.
           }
-        } catch {
-          // Ignore malformed FEN.
         }
+      } catch {
+        // Ignore: hung-piece detection is best effort.
       }
     }
   }

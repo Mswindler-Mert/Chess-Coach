@@ -26,8 +26,7 @@ export async function saveAnalysis(record: AnalysisRecord): Promise<void> {
 }
 
 export async function analyzedGameIds(username: string): Promise<Set<string>> {
-  const records = await analysisStore.all(username)
-  return new Set(records.map((r) => r.gameId))
+  return new Set(await analysisStore.ids(username))
 }
 
 /** Per-game error counts for the game list. */

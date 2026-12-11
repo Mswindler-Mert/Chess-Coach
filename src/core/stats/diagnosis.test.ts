@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fixtureGames, OWNER } from '../../../tests/helpers'
 import type { GameAnalysis, MoveAnalysis } from '../analysis/types'
 import { normalizeGame, type Color, type Game, type Outcome } from '../games/model'
-import { buildReplay } from '../games/replay'
+import { buildReplay, type Replay } from '../games/replay'
 import {
   classifyOpeningReply,
   diagnoseGame,
@@ -197,5 +197,33 @@ describe('diagnosePlayer', () => {
     expect(fromGame.totalErrors).toBe(2)
     expect(fromGame.gameBlunders).toBe(1)
     expect(mergeGameDiagnoses([fromGame])).toEqual(fromPlayer)
+  })
+
+  it('keeps the range counts when hung-piece detection throws for a game', () => {
+    const game = makeGame('throwing-replay', 'white', 'loss', 'unused')
+    const analysis = makeAnalysis([
+      makeMove(3, 'white', 'Bc4', 'blunder'),
+      makeMove(5, 'white', 'Qd4', 'mistake'),
+    ])
+    const throwingMove = {
+      san: 'e4',
+      from: 'e2',
+      to: 'e4',
+      uci: 'e2e4',
+      piece: 'p',
+      capture: false,
+      castle: false,
+      get fen(): string {
+        throw new Error('boom')
+      },
+    }
+    const replay = { startFen: 'start', moves: Array.from({ length: 6 }, () => throwingMove) }
+
+    const result = diagnoseGame(game, analysis, replay as unknown as Replay)
+
+    expect(result.totalErrors).toBe(2)
+    expect(result.gameBlunders).toBe(1)
+    expect(result.errors['1-5']).toBe(2)
+    expect(result.hungTotal).toBe(0)
   })
 })

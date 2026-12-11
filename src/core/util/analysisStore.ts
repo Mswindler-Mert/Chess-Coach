@@ -5,11 +5,15 @@ export interface AnalysisEntry {
 
 export interface AnalysisStoreDeps<T extends AnalysisEntry> {
   loadAll: (username: string) => Promise<T[]>
+  /** Cheap key-only read, used while the full store is not in memory. Defaults to `loadAll`. */
+  loadIds?: (username: string) => Promise<string[]>
 }
 
 export interface AnalysisStore<T extends AnalysisEntry> {
   getMany(username: string, ids: readonly string[]): Promise<(Readonly<T> | undefined)[]>
   all(username: string): Promise<Readonly<T>[]>
+  /** Game ids with a record: from memory when loaded (or loading), else a keys-only read. */
+  ids(username: string): Promise<string[]>
   put(record: T): void
   remove(gameId: string): void
   invalidate(username?: string): void
@@ -84,6 +88,16 @@ export function createAnalysisStore<T extends AnalysisEntry>(
       if (ids.length === 0) return []
       const map = await ensureUser(username)
       return ids.map((id) => map.get(id))
+    },
+
+    async ids(username) {
+      if (currentUser === username && (cache || pending)) {
+        const map = await ensureUser(username)
+        return [...map.keys()]
+      }
+      if (deps.loadIds) return deps.loadIds(username)
+      const map = await ensureUser(username)
+      return [...map.keys()]
     },
 
     async all(username) {

@@ -128,4 +128,30 @@ describe('createAnalysisStore', () => {
     expect(await store.all('alice')).toEqual([rec('g1', 'alice')])
     expect(loadAll).toHaveBeenCalledTimes(2)
   })
+
+  it('ids() reads keys only until the full store is loaded, then serves from memory', async () => {
+    const loadAll = vi.fn<() => Promise<FakeRecord[]>>(async () => [
+      rec('g1', 'alice'),
+      rec('g2', 'alice'),
+    ])
+    const loadIds = vi.fn<() => Promise<string[]>>(async () => ['g1', 'g2'])
+    const store = createAnalysisStore({ loadAll, loadIds })
+
+    expect(await store.ids('alice')).toEqual(['g1', 'g2'])
+    expect(loadIds).toHaveBeenCalledTimes(1)
+    expect(loadAll).not.toHaveBeenCalled()
+
+    await store.all('alice')
+    store.put(rec('g3', 'alice'))
+    expect(await store.ids('alice')).toEqual(['g1', 'g2', 'g3'])
+    expect(loadIds).toHaveBeenCalledTimes(1)
+    expect(loadAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('ids() falls back to loadAll when no key reader is given', async () => {
+    const loadAll = vi.fn<() => Promise<FakeRecord[]>>(async () => [rec('g1', 'alice')])
+    const store = createAnalysisStore({ loadAll })
+    expect(await store.ids('alice')).toEqual(['g1'])
+    expect(loadAll).toHaveBeenCalledTimes(1)
+  })
 })
