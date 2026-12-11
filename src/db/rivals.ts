@@ -1,10 +1,14 @@
 import type { GameAnalysis } from '../core/analysis/types'
 import type { Game } from '../core/games/model'
-import { diagnosePlayer, type DiagnosisEntry, type PlayerDiagnosis } from '../core/stats/diagnosis'
+import {
+  mergeGameDiagnoses,
+  type GameDiagnosis,
+  type PlayerDiagnosis,
+} from '../core/stats/diagnosis'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { listGames } from './games'
-import { db } from './schema'
 
 export interface RivalsLocalData {
   games: Game[]
@@ -21,9 +25,12 @@ export async function loadRivalsData(
   throwIfAborted(signal)
   const games = await listGames(username)
   throwIfAborted(signal)
-  const records = await db.analyses.bulkGet(games.map((g) => g.id))
+  const records = await analysisStore.getMany(
+    username,
+    games.map((g) => g.id),
+  )
   const analyses = new Map<string, GameAnalysis>()
-  const diagEntries: DiagnosisEntry[] = []
+  const diagParts: GameDiagnosis[] = []
 
   await forEachChunked(
     games,
@@ -31,8 +38,7 @@ export async function loadRivalsData(
       const rec = records[i]
       if (!rec || rec.moves.length === 0) return
       analyses.set(game.id, rec)
-      const replay = derived.replayOf(game) ?? undefined
-      diagEntries.push({ game, analysis: rec, replay })
+      diagParts.push(derived.diagnosisOf(game, rec))
     },
     { signal },
   )
@@ -40,6 +46,6 @@ export async function loadRivalsData(
   return {
     games,
     analyses,
-    userDiagnosis: diagnosePlayer(diagEntries),
+    userDiagnosis: mergeGameDiagnoses(diagParts),
   }
 }

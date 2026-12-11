@@ -5,6 +5,7 @@ import type { Replay } from '../core/games/replay'
 import { generateReflexQuestions, type ReflexQuestion } from '../core/training/blunderHunter'
 import type { HangingDrill } from '../core/training/hangingDrills'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db, type AnalysisRecord } from './schema'
@@ -12,7 +13,7 @@ import { db, type AnalysisRecord } from './schema'
 interface AnalysedGameBundle {
   game: Game
   replay: Replay
-  analysis: AnalysisRecord
+  analysis: Readonly<AnalysisRecord>
   motifs: Motif[][]
 }
 
@@ -26,7 +27,10 @@ async function loadAnalysedBundles(
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
   throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
-  const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    games.map((g) => g.id),
+  )
   const bundles: AnalysedGameBundle[] = []
   await forEachChunked(
     games,
@@ -53,7 +57,10 @@ export async function loadHangingDrills(
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
   throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
-  const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    games.map((g) => g.id),
+  )
   const drills: HangingDrill[] = []
   await forEachChunked(
     games,

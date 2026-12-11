@@ -3,6 +3,7 @@ import { readBackup } from '../core/backup/backup'
 import { dayKey } from '../core/training/daily'
 import { exportBackup, importBackup } from '../db/backup'
 import { t } from '../i18n'
+import { clearPageCaches } from './pageCache'
 
 type Status =
   | { kind: 'idle' }
@@ -47,6 +48,7 @@ export function BackupPanel({ onImported }: { onImported: () => void }) {
     }
     try {
       const result = await importBackup(checked.backup)
+      clearPageCaches()
       setStatus({ kind: 'imported', analyses: result.analyses, progress: result.puzzleProgress })
       onImported()
     } catch (error) {

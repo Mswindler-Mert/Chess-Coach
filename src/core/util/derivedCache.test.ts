@@ -5,6 +5,7 @@ import type { OwnEndgame } from '../endgames/fromGames'
 import { normalizeGame, type Game } from '../games/model'
 import { buildReplay, type Replay } from '../games/replay'
 import { checkPrinciples, type PrincipleWarning } from '../openings/principles'
+import type { GameDiagnosis } from '../stats/diagnosis'
 import type { HangingDrill } from '../training/hangingDrills'
 import type { Puzzle } from '../training/puzzles'
 import { createDerivedCache, type CachedAnalysis, type DerivedCacheDeps } from './derivedCache'
@@ -121,6 +122,18 @@ function makeMockDeps() {
       { principle: 'early-queen', ply: 5, count: 1 },
     ]),
     gameAccuracy: vi.fn<DerivedCacheDeps['gameAccuracy']>(() => ({ white: 82.5, black: 74.0 })),
+    diagnoseGame: vi.fn<DerivedCacheDeps['diagnoseGame']>(
+      (game, _analysis, replay): GameDiagnosis => ({
+        hungPieces: { q: 0, r: 0, b: 0, n: replay ? 1 : 0 },
+        hungTotal: replay ? 1 : 0,
+        errors: { '1-5': 1, '6-10': 0, '11-20': 0, '21+': 0 },
+        blunders: { '1-5': 1, '6-10': 0, '11-20': 0, '21+': 0 },
+        totalErrors: 1,
+        gameBlunders: 1,
+        replyKey: replay ? 'e4-e5' : null,
+        outcome: game.outcome,
+      }),
+    ),
   }
   return deps
 }
@@ -159,6 +172,10 @@ describe('createDerivedCache', () => {
     expect(cache.accuracyOf(analysis)).toEqual({ white: 82.5, black: 74.0 })
     expect(cache.accuracyOf(analysis)).toEqual({ white: 82.5, black: 74.0 })
     expect(deps.gameAccuracy).toHaveBeenCalledTimes(1)
+
+    expect(cache.diagnosisOf(game, analysis).hungTotal).toBe(1)
+    expect(cache.diagnosisOf(game, analysis).hungTotal).toBe(1)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
     expect(deps.buildReplay).toHaveBeenCalledTimes(1)
   })
 
@@ -175,6 +192,7 @@ describe('createDerivedCache', () => {
     cache.endgamesOf(game, a1)
     cache.principlesOf(game)
     cache.accuracyOf(a1)
+    cache.diagnosisOf(game, a1)
 
     cache.motifsOf(game, a2)
     cache.puzzlesOf(game, a2)
@@ -182,6 +200,7 @@ describe('createDerivedCache', () => {
     cache.endgamesOf(game, a2)
     cache.principlesOf(game)
     cache.accuracyOf(a2)
+    cache.diagnosisOf(game, a2)
 
     expect(deps.buildReplay).toHaveBeenCalledTimes(1)
     expect(deps.checkPrinciples).toHaveBeenCalledTimes(1)
@@ -190,6 +209,7 @@ describe('createDerivedCache', () => {
     expect(deps.generateHangingDrills).toHaveBeenCalledTimes(2)
     expect(deps.blownEndgames).toHaveBeenCalledTimes(2)
     expect(deps.gameAccuracy).toHaveBeenCalledTimes(2)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(2)
 
     // Changing depth or version also invalidates analysis-derived fields without reparsing PGN.
     cache.accuracyOf(makeAnalysis('g1', { analyzedAt: 2000, depth: 16 }))
@@ -221,15 +241,18 @@ describe('createDerivedCache', () => {
     cache.motifsOf(g1, analysis)
     cache.principlesOf(g1)
     cache.accuracyOf(analysis)
+    cache.diagnosisOf(g1, analysis)
 
     cache.motifsOf(g2, analysis)
     cache.principlesOf(g2)
     cache.accuracyOf(analysis)
+    cache.diagnosisOf(g2, analysis)
 
     expect(deps.buildReplay).toHaveBeenCalledTimes(2)
     expect(deps.tagGame).toHaveBeenCalledTimes(2)
     expect(deps.checkPrinciples).toHaveBeenCalledTimes(2)
     expect(deps.gameAccuracy).toHaveBeenCalledTimes(2)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(2)
   })
 
   it('caches null when buildReplay throws and does not retry', () => {
@@ -245,11 +268,15 @@ describe('createDerivedCache', () => {
     expect(cache.drillsOf(bad, analysis)).toEqual([])
     expect(cache.endgamesOf(bad, analysis)).toEqual([])
     expect(cache.principlesOf(bad)).toBeNull()
+    expect(cache.diagnosisOf(bad, analysis)).toMatchObject({ hungTotal: 0, totalErrors: 1 })
+    expect(cache.diagnosisOf(bad, analysis)).toMatchObject({ hungTotal: 0, totalErrors: 1 })
 
     expect(deps.buildReplay).toHaveBeenCalledTimes(1)
     expect(deps.tagGame).not.toHaveBeenCalled()
     expect(deps.generatePuzzles).not.toHaveBeenCalled()
     expect(deps.checkPrinciples).not.toHaveBeenCalled()
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
+    expect(deps.diagnoseGame).toHaveBeenCalledWith(bad, analysis, null)
   })
 
   it('evicts the oldest replay when maxReplays is exceeded while keeping small outputs', () => {
@@ -263,16 +290,20 @@ describe('createDerivedCache', () => {
     const a3 = makeAnalysis('g3')
 
     cache.motifsOf(g1, a1)
+    cache.diagnosisOf(g1, a1)
     cache.motifsOf(g2, a2)
     cache.motifsOf(g3, a3) // evicts g1's replay
 
     expect(deps.buildReplay).toHaveBeenCalledTimes(3)
     expect(deps.tagGame).toHaveBeenCalledTimes(3)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
 
-    // g1's motifs remain cached without reparsing replay!
+    // g1's motifs and diagnosis remain cached without reparsing replay!
     expect(cache.motifsOf(g1, a1)).toEqual([['hanging-piece']])
+    expect(cache.diagnosisOf(g1, a1).hungTotal).toBe(1)
     expect(deps.buildReplay).toHaveBeenCalledTimes(3)
     expect(deps.tagGame).toHaveBeenCalledTimes(3)
+    expect(deps.diagnoseGame).toHaveBeenCalledTimes(1)
 
     // Asking for g1's replay reparses it (since it was evicted).
     expect(cache.replayOf(g1)).toEqual({ startFen: 'fen:pgn-g1', moves: [] })
@@ -345,6 +376,17 @@ describe('createDerivedCache', () => {
     const acc1 = cache.accuracyOf(a1)
     acc1.white = 0
     expect(cache.accuracyOf(a1).white).toBe(82.5)
+
+    const diag1 = cache.diagnosisOf(g1, a1)
+    diag1.hungTotal = 99
+    diag1.hungPieces.n = 99
+    diag1.errors['1-5'] = 99
+    diag1.blunders['1-5'] = 99
+    const diag2 = cache.diagnosisOf(g1, a1)
+    expect(diag2.hungTotal).toBe(1)
+    expect(diag2.hungPieces.n).toBe(1)
+    expect(diag2.errors['1-5']).toBe(1)
+    expect(diag2.blunders['1-5']).toBe(1)
   })
 
   it('treats a throwing derivation as empty instead of failing the caller', () => {
@@ -359,6 +401,7 @@ describe('createDerivedCache', () => {
       blownEndgames: boom,
       checkPrinciples: boom,
       gameAccuracy: boom,
+      diagnoseGame: boom,
     }
     const cache = createDerivedCache(deps)
     const game = makeGame('g1')
@@ -370,6 +413,12 @@ describe('createDerivedCache', () => {
     expect(cache.endgamesOf(game, analysis)).toEqual([])
     expect(cache.principlesOf(game)).toBeNull()
     expect(cache.accuracyOf(analysis)).toEqual({ white: null, black: null })
+    expect(cache.diagnosisOf(game, analysis)).toMatchObject({
+      hungTotal: 0,
+      totalErrors: 0,
+      replyKey: null,
+      outcome: 'win',
+    })
   })
 
   it('smoke-tests real buildReplay and checkPrinciples with fixture games', () => {

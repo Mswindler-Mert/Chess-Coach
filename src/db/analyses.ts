@@ -1,6 +1,7 @@
 import type { ClassCounts } from '../core/analysis/types'
 import type { Color } from '../core/games/model'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { db, type AnalysisRecord } from './schema'
 
@@ -21,11 +22,12 @@ export function getAnalysis(gameId: string): Promise<AnalysisRecord | undefined>
 
 export async function saveAnalysis(record: AnalysisRecord): Promise<void> {
   await db.analyses.put(record)
+  analysisStore.put(record)
 }
 
 export async function analyzedGameIds(username: string): Promise<Set<string>> {
-  const keys = await db.analyses.where('username').equals(username).primaryKeys()
-  return new Set(keys)
+  const records = await analysisStore.all(username)
+  return new Set(records.map((r) => r.gameId))
 }
 
 /** Per-game error counts for the game list. */
@@ -35,7 +37,7 @@ export async function listAnalysisSummaries(
 ): Promise<Map<string, AnalysisSummary>> {
   const signal = options?.signal
   throwIfAborted(signal)
-  const records = await db.analyses.where('username').equals(username).toArray()
+  const records = await analysisStore.all(username)
   const summaries = new Map<string, AnalysisSummary>()
   await forEachChunked(
     records,

@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js'
 import { hangingPieces } from '../analysis/hanging'
 import type { GameAnalysis, MoveClass } from '../analysis/types'
-import type { Color, Game } from '../games/model'
+import type { Color, Game, Outcome } from '../games/model'
 import { buildReplay, fenAt, type Replay } from '../games/replay'
 
 export type HungPieceType = 'q' | 'r' | 'b' | 'n'
@@ -55,6 +55,17 @@ export interface PlayerDiagnosis {
   worstBucket: MoveRangeKey | null
   openingReplies: OpeningReplyStat[]
   nemesisReply: OpeningReplyStat | null
+}
+
+export interface GameDiagnosis {
+  hungPieces: Record<HungPieceType, number>
+  hungTotal: number
+  errors: Record<MoveRangeKey, number>
+  blunders: Record<MoveRangeKey, number>
+  totalErrors: number
+  gameBlunders: number
+  replyKey: ReplyKey | null
+  outcome: Outcome
 }
 
 export interface DiagnosisEntry {
@@ -119,13 +130,85 @@ function isHungPieceType(type: string): type is HungPieceType {
   return type === 'q' || type === 'r' || type === 'b' || type === 'n'
 }
 
+export function emptyGameDiagnosis(outcome: Outcome): GameDiagnosis {
+  return {
+    hungPieces: { q: 0, r: 0, b: 0, n: 0 },
+    hungTotal: 0,
+    errors: { '1-5': 0, '6-10': 0, '11-20': 0, '21+': 0 },
+    blunders: { '1-5': 0, '6-10': 0, '11-20': 0, '21+': 0 },
+    totalErrors: 0,
+    gameBlunders: 0,
+    replyKey: null,
+    outcome,
+  }
+}
+
 /**
- * Computes a concrete personal chess diagnosis across the user's analysed games:
- * 1) Which pieces they hang most often,
- * 2) Which move range they collapse in,
- * 3) Which opponent opening replies cause the most losses/blunders.
+ * Computes a single game's contribution to the personal chess diagnosis.
+ * When `replay` is `undefined`, parses `game.pgn`; when `null` (already failed to parse),
+ * skips PGN-dependent counts and still tallies error/blunder move ranges.
  */
-export function diagnosePlayer(entries: readonly DiagnosisEntry[]): PlayerDiagnosis {
+export function diagnoseGame(
+  game: Game,
+  analysis: GameAnalysis,
+  replay?: Replay | null,
+): GameDiagnosis {
+  const result = emptyGameDiagnosis(game.outcome)
+
+  let resolvedReplay: Replay | undefined = replay ?? undefined
+  if (replay === undefined && game.pgn) {
+    try {
+      resolvedReplay = buildReplay(game.pgn)
+    } catch {
+      resolvedReplay = undefined
+    }
+  }
+
+  for (const move of analysis.moves) {
+    if (move.color !== game.userColor || !SERIOUS.includes(move.moveClass)) continue
+    result.totalErrors++
+    const range = moveRangeForPly(move.ply)
+    result.errors[range]++
+    if (move.moveClass === 'blunder') {
+      result.blunders[range]++
+      result.gameBlunders++
+    }
+
+    if (resolvedReplay && move.ply >= 1 && move.ply <= resolvedReplay.moves.length) {
+      const fenBefore = fenAt(resolvedReplay, move.ply - 1)
+      const fenAfter = fenAt(resolvedReplay, move.ply)
+      const beforeSet = new Set(hangingPieces(fenBefore, game.userColor))
+      const afterHung = hangingPieces(fenAfter, game.userColor)
+      const movedTo = resolvedReplay.moves[move.ply - 1]?.to
+
+      // Count pieces newly left hanging after this mistake/blunder (or the piece just moved into a trap).
+      const newlyHung = afterHung.filter((sq) => !beforeSet.has(sq) || sq === movedTo)
+      if (newlyHung.length > 0) {
+        try {
+          const board = new Chess(fenAfter)
+          for (const sq of newlyHung) {
+            const p = board.get(sq as Square)
+            if (p && isHungPieceType(p.type)) {
+              result.hungPieces[p.type]++
+              result.hungTotal++
+            }
+          }
+        } catch {
+          // Ignore malformed FEN.
+        }
+      }
+    }
+  }
+
+  if (resolvedReplay) {
+    result.replyKey = classifyOpeningReply(game.userColor, resolvedReplay)
+  }
+
+  return result
+}
+
+/** Merges per-game diagnosis contributions into a full `PlayerDiagnosis`. */
+export function mergeGameDiagnoses(parts: readonly GameDiagnosis[]): PlayerDiagnosis {
   const pieceCounts: Record<HungPieceType, number> = { q: 0, r: 0, b: 0, n: 0 }
   const bucketErrors: Record<MoveRangeKey, number> = { '1-5': 0, '6-10': 0, '11-20': 0, '21+': 0 }
   const bucketBlunders: Record<MoveRangeKey, number> = { '1-5': 0, '6-10': 0, '11-20': 0, '21+': 0 }
@@ -137,71 +220,30 @@ export function diagnosePlayer(entries: readonly DiagnosisEntry[]): PlayerDiagno
   let totalErrors = 0
   let totalHungPieces = 0
 
-  for (const entry of entries) {
-    const { game, analysis } = entry
-    let replay = entry.replay
-    if (!replay && game.pgn) {
-      try {
-        replay = buildReplay(game.pgn)
-      } catch {
-        replay = undefined
-      }
+  for (const part of parts) {
+    totalErrors += part.totalErrors
+    totalHungPieces += part.hungTotal
+    for (const piece of PIECE_ORDER) {
+      pieceCounts[piece] += part.hungPieces[piece]
     }
-
-    let gameBlunders = 0
-    for (const move of analysis.moves) {
-      if (move.color !== game.userColor || !SERIOUS.includes(move.moveClass)) continue
-      totalErrors++
-      const range = moveRangeForPly(move.ply)
-      bucketErrors[range]++
-      if (move.moveClass === 'blunder') {
-        bucketBlunders[range]++
-        gameBlunders++
-      }
-
-      if (replay && move.ply >= 1 && move.ply <= replay.moves.length) {
-        const fenBefore = fenAt(replay, move.ply - 1)
-        const fenAfter = fenAt(replay, move.ply)
-        const beforeSet = new Set(hangingPieces(fenBefore, game.userColor))
-        const afterHung = hangingPieces(fenAfter, game.userColor)
-        const movedTo = replay.moves[move.ply - 1]?.to
-
-        // Count pieces newly left hanging after this mistake/blunder (or the piece just moved into a trap).
-        const newlyHung = afterHung.filter((sq) => !beforeSet.has(sq) || sq === movedTo)
-        if (newlyHung.length > 0) {
-          try {
-            const board = new Chess(fenAfter)
-            for (const sq of newlyHung) {
-              const p = board.get(sq as Square)
-              if (p && isHungPieceType(p.type)) {
-                pieceCounts[p.type]++
-                totalHungPieces++
-              }
-            }
-          } catch {
-            // Ignore malformed FEN.
-          }
-        }
-      }
+    for (const range of MOVE_RANGES) {
+      bucketErrors[range] += part.errors[range]
+      bucketBlunders[range] += part.blunders[range]
     }
-
-    if (replay) {
-      const replyKey = classifyOpeningReply(game.userColor, replay)
-      if (replyKey) {
-        const cur = replyAcc.get(replyKey) ?? {
-          games: 0,
-          wins: 0,
-          draws: 0,
-          losses: 0,
-          blunders: 0,
-        }
-        cur.games++
-        if (game.outcome === 'win') cur.wins++
-        else if (game.outcome === 'draw') cur.draws++
-        else cur.losses++
-        cur.blunders += gameBlunders
-        replyAcc.set(replyKey, cur)
+    if (part.replyKey) {
+      const cur = replyAcc.get(part.replyKey) ?? {
+        games: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        blunders: 0,
       }
+      cur.games++
+      if (part.outcome === 'win') cur.wins++
+      else if (part.outcome === 'draw') cur.draws++
+      else cur.losses++
+      cur.blunders += part.gameBlunders
+      replyAcc.set(part.replyKey, cur)
     }
   }
 
@@ -257,7 +299,7 @@ export function diagnosePlayer(entries: readonly DiagnosisEntry[]): PlayerDiagno
   const nemesisReply = multiGame[0] ?? openingReplies[0] ?? null
 
   return {
-    analyzedGames: entries.length,
+    analyzedGames: parts.length,
     totalErrors,
     totalHungPieces,
     hungPieces,
@@ -267,4 +309,14 @@ export function diagnosePlayer(entries: readonly DiagnosisEntry[]): PlayerDiagno
     openingReplies,
     nemesisReply,
   }
+}
+
+/**
+ * Computes a concrete personal chess diagnosis across the user's analysed games:
+ * 1) Which pieces they hang most often,
+ * 2) Which move range they collapse in,
+ * 3) Which opponent opening replies cause the most losses/blunders.
+ */
+export function diagnosePlayer(entries: readonly DiagnosisEntry[]): PlayerDiagnosis {
+  return mergeGameDiagnoses(entries.map((e) => diagnoseGame(e.game, e.analysis, e.replay)))
 }

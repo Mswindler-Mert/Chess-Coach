@@ -12,6 +12,7 @@ import {
 } from '../core/games/filter'
 import { extractChessComGameInfo, IMPORTED_GAME_PREFIX } from '../core/games/importPgn'
 import { normalizeGame, type Game, type TimeClass } from '../core/games/model'
+import { analysisStore } from './analysisStore'
 import { db, type ChessCoachDb } from './schema'
 
 export function createSyncStore(username: string, database: ChessCoachDb = db): SyncStore {
@@ -24,6 +25,7 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
       const games = rawGames
         .map((raw) => normalizeGame(raw, username))
         .filter((g): g is Game => g !== null)
+      let reconciledAnalysis = false
       await database.transaction(
         'rw',
         database.games,
@@ -41,7 +43,10 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
             if (existingAnalysis && !(await database.analyses.get(g.id))) {
               await database.analyses.put({ ...existingAnalysis, gameId: g.id })
             }
-            if (existingAnalysis) await database.analyses.delete(tempId)
+            if (existingAnalysis) {
+              await database.analyses.delete(tempId)
+              reconciledAnalysis = true
+            }
             await database.games.delete(tempId)
           }
           await database.games.bulkPut(games)
@@ -49,6 +54,7 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
         },
       )
       invalidateGames(username)
+      if (reconciledAnalysis && database === db) analysisStore.invalidate(username)
     },
   }
 }

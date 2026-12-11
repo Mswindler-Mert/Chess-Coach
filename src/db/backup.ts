@@ -6,6 +6,7 @@ import {
   newerRecords,
   type Backup,
 } from '../core/backup/backup'
+import { analysisStore } from './analysisStore'
 import { getActivityLog } from './daily'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
@@ -90,5 +91,6 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
   )
   derived.clear()
   invalidateGames()
+  analysisStore.invalidate()
   return result
 }

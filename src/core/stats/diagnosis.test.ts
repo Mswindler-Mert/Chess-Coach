@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { fixtureGames, OWNER } from '../../../tests/helpers'
 import type { GameAnalysis, MoveAnalysis } from '../analysis/types'
-import type { Color, Game, Outcome } from '../games/model'
+import { normalizeGame, type Color, type Game, type Outcome } from '../games/model'
 import { buildReplay } from '../games/replay'
-import { classifyOpeningReply, diagnosePlayer, moveRangeForPly } from './diagnosis'
+import {
+  classifyOpeningReply,
+  diagnoseGame,
+  diagnosePlayer,
+  mergeGameDiagnoses,
+  moveRangeForPly,
+  type DiagnosisEntry,
+} from './diagnosis'
 
 function makeGame(id: string, userColor: Color, outcome: Outcome, pgn: string): Game {
   return {
@@ -137,5 +145,57 @@ describe('diagnosePlayer', () => {
     expect(diag.worstBucket).toBeNull()
     expect(diag.nemesisReply).toBeNull()
     expect(diag.hungPieces).toEqual([])
+    expect(mergeGameDiagnoses([])).toEqual(diag)
+  })
+
+  it('matches mergeGameDiagnoses(diagnoseGame) on real fixture games', () => {
+    const games = fixtureGames
+      .map((raw) => normalizeGame(raw, OWNER))
+      .filter((g): g is Game => g !== null)
+    expect(games.length).toBeGreaterThan(0)
+
+    const entries: DiagnosisEntry[] = games.map((game) => {
+      const replay = buildReplay(game.pgn)
+      const moves: MoveAnalysis[] = replay.moves.map((m, idx) => {
+        const ply = idx + 1
+        const color: Color = idx % 2 === 0 ? 'white' : 'black'
+        const moveClass: MoveAnalysis['moveClass'] =
+          color === game.userColor && idx % 6 === 2
+            ? 'blunder'
+            : color === game.userColor && idx % 6 === 4
+              ? 'mistake'
+              : 'good'
+        return makeMove(ply, color, m.san, moveClass)
+      })
+      return { game, analysis: makeAnalysis(moves) }
+    })
+
+    const expected = diagnosePlayer(entries)
+    const fromParts = mergeGameDiagnoses(entries.map((e) => diagnoseGame(e.game, e.analysis)))
+    expect(fromParts).toEqual(expected)
+
+    const withReplays = mergeGameDiagnoses(
+      entries.map((e) => diagnoseGame(e.game, e.analysis, buildReplay(e.game.pgn))),
+    )
+    expect(withReplays).toEqual(expected)
+  })
+
+  it('handles entries with unreadable PGN without throwing', () => {
+    const badGame = makeGame('bad-pgn', 'white', 'loss', 'NOT A VALID PGN !!!')
+    const analysis = makeAnalysis([
+      makeMove(3, 'white', 'Bc4', 'blunder'),
+      makeMove(23, 'white', 'Qd4', 'mistake'),
+    ])
+
+    const fromPlayer = diagnosePlayer([{ game: badGame, analysis }])
+    const fromGame = diagnoseGame(badGame, analysis)
+    const fromNullReplay = diagnoseGame(badGame, analysis, null)
+
+    expect(fromGame).toEqual(fromNullReplay)
+    expect(fromGame.replyKey).toBeNull()
+    expect(fromGame.hungTotal).toBe(0)
+    expect(fromGame.totalErrors).toBe(2)
+    expect(fromGame.gameBlunders).toBe(1)
+    expect(mergeGameDiagnoses([fromGame])).toEqual(fromPlayer)
   })
 })

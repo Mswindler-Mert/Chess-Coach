@@ -12,10 +12,12 @@ import {
 } from '../../core/stats/dashboard'
 import { isAbortError } from '../../core/util/chunked'
 import { loadDashboard, type DashboardData } from '../../db/dashboard'
+import { getGameFilter } from '../../db/games'
 import { formatNumber, formatPercent, locale, t } from '../../i18n'
 import { BarList, ColumnChart, LineChart, StatTile } from '../charts'
 import { DiagnosisCard } from '../DiagnosisCard'
 import { timeClassLabel } from '../format'
+import { dashboardPageCache, filterCacheKey } from '../pageCache'
 import { routeHref } from '../router'
 
 const weekFormat = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' })
@@ -28,7 +30,7 @@ const pct = formatPercent
 export function DashboardPage({ username: rawUsername }: { username: string }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <Dashboard username={username} />
+  return <Dashboard key={username} username={username} />
 }
 
 function Dashboard({ username }: { username: string }) {
@@ -38,13 +40,19 @@ function Dashboard({ username }: { username: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    void loadDashboard(username, now, { signal: controller.signal })
-      .then((next) => {
-        if (!controller.signal.aborted) setData(next)
-      })
-      .catch((error: unknown) => {
-        if (!isAbortError(error)) throw error
-      })
+    const { signal } = controller
+    void (async () => {
+      const filter = await getGameFilter()
+      if (signal.aborted) return
+      const cached = dashboardPageCache.get(filterCacheKey(username, filter))
+      if (cached) setData(cached)
+      const next = await loadDashboard(username, now, { signal })
+      if (signal.aborted) return
+      dashboardPageCache.set(filterCacheKey(username, next.filter), next)
+      setData(next)
+    })().catch((error: unknown) => {
+      if (!isAbortError(error)) throw error
+    })
     return () => controller.abort()
   }, [username, now])
 

@@ -19,10 +19,11 @@ import { useAnalysisRunner } from '../analysisStyles'
 import { autoAnalyzeAfterSync } from '../background'
 import { DiagnosisCard } from '../DiagnosisCard'
 import { formatDate, outcomeStyles, timeClassLabel } from '../format'
+import { filterCacheKey, overviewPageCache } from '../pageCache'
 import { routeHref, type Route } from '../router'
 import { SkillRadarSection } from '../SkillRadarSection'
 
-interface OverviewBundle {
+export interface OverviewBundle {
   daily: DailyData
   log: ActivityLog
   dashboard: DashboardSummary
@@ -45,7 +46,7 @@ const HEAT_CLASSES: Record<HeatLevel, string> = {
 export function OverviewPage({ username: rawUsername }: { username: string }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <OverviewCockpit username={username} />
+  return <OverviewCockpit key={username} username={username} />
 }
 
 function OverviewCockpit({ username }: { username: string }) {
@@ -64,10 +65,18 @@ function OverviewCockpit({ username }: { username: string }) {
     signalRef.current = signal
     let inFlight = false
     let pending = false
+    let didPrimeFromCache = false
 
     const loadOnce = async () => {
-      const [filter, allGames, log, dashData, summaries] = await Promise.all([
-        getGameFilter(),
+      const filter = await getGameFilter()
+      if (signal.aborted) return
+      const cacheKey = filterCacheKey(username, filter)
+      if (!didPrimeFromCache) {
+        didPrimeFromCache = true
+        const cached = overviewPageCache.get(cacheKey)
+        if (cached) setBundle((prev) => prev ?? cached)
+      }
+      const [allGames, log, dashData, summaries] = await Promise.all([
         listGames(username),
         getActivityLog(),
         loadDashboard(username, now, { signal }),
@@ -80,7 +89,7 @@ function OverviewCockpit({ username }: { username: string }) {
       const visible = applyGameFilter(allGames, filter, now)
       const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
       const pendingPuzzles = puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0
-      setBundle({
+      const nextBundle: OverviewBundle = {
         daily,
         log,
         dashboard,
@@ -90,7 +99,9 @@ function OverviewCockpit({ username }: { username: string }) {
         recentGames: visible.slice(0, 5),
         summaries,
         pendingPuzzles,
-      })
+      }
+      overviewPageCache.set(filterCacheKey(username, dashData.filter), nextBundle)
+      setBundle(nextBundle)
     }
 
     const scheduleLoad = async () => {

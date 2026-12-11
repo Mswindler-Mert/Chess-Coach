@@ -1,7 +1,11 @@
 import { applyGameFilter, type GameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
 import { userErrors, type GameErrors } from '../core/stats/dashboard'
-import { diagnosePlayer, type DiagnosisEntry, type PlayerDiagnosis } from '../core/stats/diagnosis'
+import {
+  mergeGameDiagnoses,
+  type GameDiagnosis,
+  type PlayerDiagnosis,
+} from '../core/stats/diagnosis'
 import {
   compareFourteenDays,
   computeSkillRadar,
@@ -10,9 +14,9 @@ import {
   type SkillRadarReport,
 } from '../core/stats/skills'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
-import { db } from './schema'
 
 export interface DashboardData {
   filter: GameFilter
@@ -48,11 +52,14 @@ export async function loadDashboard(
   for (const g of tempo28d) neededMap.set(g.id, g)
   const neededGames = [...neededMap.values()]
 
-  const analyses = await db.analyses.bulkGet(neededGames.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    neededGames.map((g) => g.id),
+  )
   const filteredSet = new Set(games.map((g) => g.id))
   const errors: GameErrors[] = []
   const errorsById = new Map<string, GameErrors>()
-  const diagEntries: DiagnosisEntry[] = []
+  const diagParts: GameDiagnosis[] = []
   const skillInputs: SkillGameInput[] = []
 
   await forEachChunked(
@@ -60,13 +67,12 @@ export async function loadDashboard(
     (game, i) => {
       const analysis = analyses[i]
       if (!analysis || analysis.moves.length === 0) return
-      const replay = derived.replayOf(game) ?? undefined
-      const motifs = replay ? derived.motifsOf(game, analysis) : []
+      const motifs = derived.motifsOf(game, analysis)
       const err = userErrors(game, analysis, motifs)
       errorsById.set(game.id, err)
       if (filteredSet.has(game.id)) {
         errors.push(err)
-        diagEntries.push({ game, analysis, replay })
+        diagParts.push(derived.diagnosisOf(game, analysis))
         skillInputs.push({ game, analysis, motifs })
       }
     },
@@ -77,7 +83,7 @@ export async function loadDashboard(
     filter,
     games,
     errors,
-    diagnosis: diagnosePlayer(diagEntries),
+    diagnosis: mergeGameDiagnoses(diagParts),
     skills: computeSkillRadar(skillInputs),
     fourteenDays: compareFourteenDays(tempo28d, errorsById, now),
   }

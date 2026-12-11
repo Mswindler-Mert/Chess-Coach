@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { fetchPlayerStats, type PlayerStatsSummary } from '../../core/api/chesscom'
 import { fetchScoutGames } from '../../core/api/scoutFetch'
 import { accountName, SITE_NAMES, SOURCES, sourceOf, type Source } from '../../core/api/source'
@@ -20,6 +20,7 @@ import { buildRivalShareText, type RivalShareData } from '../../core/rivals/shar
 import { isAbortError } from '../../core/util/chunked'
 import { loadRivalsData, type RivalsLocalData } from '../../db/rivals'
 import { formatNumber, formatPercent, t } from '../../i18n'
+import { rivalsPageCache } from '../pageCache'
 import { downloadRivalSharePng } from '../rivalShare'
 import { navigate, routeHref } from '../router'
 import { SparringArena } from '../SparringArena'
@@ -45,6 +46,7 @@ export function RivalsPage({
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
   return (
     <Rivals
+      key={username}
       username={username}
       initialRival={initialRival}
       initialTab={initialTab}
@@ -67,7 +69,9 @@ function Rivals({
   initialFen?: string
   initialColor?: Color
 }) {
-  const [data, setData] = useState<RivalsLocalData | null>(null)
+  const [data, setData] = useState<RivalsLocalData | null>(
+    () => rivalsPageCache.get(username) ?? null,
+  )
   const [tab, setTab] = useState<Tab>(initialTab ?? (initialFen ? 'nemesis' : 'scout'))
   const [site, setSite] = useState<Source>(sourceOf(username))
   const [input, setInput] = useState('')
@@ -82,9 +86,14 @@ function Rivals({
 
   useEffect(() => {
     const controller = new AbortController()
+    const cached = rivalsPageCache.get(username)
+    if (cached) setData((prev) => prev ?? cached)
     void loadRivalsData(username, { signal: controller.signal })
       .then((next) => {
-        if (!controller.signal.aborted) setData(next)
+        if (!controller.signal.aborted) {
+          rivalsPageCache.set(username, next)
+          setData(next)
+        }
       })
       .catch((error: unknown) => {
         if (!isAbortError(error)) throw error
@@ -133,9 +142,14 @@ function Rivals({
     setLoading(false)
   }
 
+  const scoutedInitialRef = useRef<string | null>(null)
   // Deep link: #/u/me/rivals/ahmet
   useEffect(() => {
-    if (initialRival && data) void scoutRival(initialRival, sourceOf(username), data.games)
+    if (!initialRival || !data) return
+    const token = `${username}:${initialRival}`
+    if (scoutedInitialRef.current === token) return
+    scoutedInitialRef.current = token
+    void scoutRival(initialRival, sourceOf(username), data.games)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRival, data])
 

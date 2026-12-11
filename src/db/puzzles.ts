@@ -3,6 +3,7 @@ import { isSparringGameId } from '../core/rivals/saveSparring'
 import type { PuzzleProgress } from '../core/training/leitner'
 import type { Puzzle } from '../core/training/puzzles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
@@ -30,7 +31,10 @@ export async function loadPuzzles(
   const filtered = applyGameFilter(games, filter, now)
   const seen = new Set(filtered.map((g) => g.id))
   const eligible = [...filtered, ...games.filter((g) => isSparringGameId(g.id) && !seen.has(g.id))]
-  const analyses = await db.analyses.bulkGet(eligible.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    eligible.map((g) => g.id),
+  )
   const puzzles: Puzzle[] = []
   let analyzed = 0
   await forEachChunked(

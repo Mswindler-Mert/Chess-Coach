@@ -4,6 +4,7 @@ import type { OwnEndgame } from '../endgames/fromGames'
 import type { Color, Game } from '../games/model'
 import type { Replay } from '../games/replay'
 import type { PrincipleWarning } from '../openings/principles'
+import { emptyGameDiagnosis, type GameDiagnosis } from '../stats/diagnosis'
 import type { HangingDrill } from '../training/hangingDrills'
 import type { Puzzle } from '../training/puzzles'
 
@@ -38,6 +39,7 @@ export interface DerivedCacheDeps {
   gameAccuracy: (
     analysis: Pick<GameAnalysis, 'positions' | 'moves'>,
   ) => Record<Color, number | null>
+  diagnoseGame: (game: Game, analysis: GameAnalysis, replay?: Replay | null) => GameDiagnosis
 }
 
 export interface DerivedCacheLimits {
@@ -53,6 +55,7 @@ export interface DerivedCache {
   endgamesOf(game: Game, analysis: CachedAnalysis): OwnEndgame[]
   principlesOf(game: Game): PrincipleWarning[] | null
   accuracyOf(analysis: CachedAnalysis): Record<Color, number | null>
+  diagnosisOf(game: Game, analysis: CachedAnalysis): GameDiagnosis
   clear(): void
 }
 
@@ -67,6 +70,7 @@ interface CacheEntry {
   drills?: HangingDrill[]
   ownEndgames?: OwnEndgame[]
   accuracy?: Record<Color, number | null>
+  diagnosis?: GameDiagnosis
   /** `undefined` = not computed, `null` = unreadable PGN. */
   principles?: PrincipleWarning[] | null
 }
@@ -90,6 +94,16 @@ function resetAnalysisFields(entry: CacheEntry): void {
   entry.drills = undefined
   entry.ownEndgames = undefined
   entry.accuracy = undefined
+  entry.diagnosis = undefined
+}
+
+function cloneDiagnosis(d: GameDiagnosis): GameDiagnosis {
+  return {
+    ...d,
+    hungPieces: { ...d.hungPieces },
+    errors: { ...d.errors },
+    blunders: { ...d.blunders },
+  }
 }
 
 /**
@@ -272,6 +286,19 @@ export function createDerivedCache(
         entry.accuracy = attempt(() => deps.gameAccuracy(analysis), { white: null, black: null })
       }
       return { ...entry.accuracy }
+    },
+
+    diagnosisOf(game, analysis) {
+      const entry = entryForGame(game)
+      syncAnalysis(entry, analysis)
+      if (entry.diagnosis === undefined) {
+        const replay = ensureReplay(entry, game)
+        entry.diagnosis = attempt(
+          () => deps.diagnoseGame(game, analysis, replay),
+          emptyGameDiagnosis(game.outcome),
+        )
+      }
+      return cloneDiagnosis(entry.diagnosis)
     },
 
     clear() {

@@ -831,3 +831,17 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - `lazyPage` dönen bileşene `preload()` ekler ve `React.lazy` ile aynı import promise'ini paylaşır; preload hatası yutulur ve başarısız promise temizlenir, böylece gerçek gezinmede mevcut "silinmiş parça → `sessionStorage` bayrağıyla bir kez yenile" davranışı korunur (`lazyPage.test.ts` ile testli).
   - `Nav.tsx` (masaüstü kenar çubuğu ve mobil alt menü) `onPointerEnter` / `onFocus` ile ilgili bölümün parçasını ön yükler.
   - `App.tsx` açılışta `requestIdleCallback` (yoksa `setTimeout 2000`) ile tüm tembel sayfa parçalarını sırayla ön yükler.
+
+### Performans P5 – Teşhis katkısı, analiz deposu, sayfa önbelleği (2026-12-11)
+- **Neden:** `diagnosePlayer` her hata/blunder hamlesinde `hangingPieces` + `new Chess` çalıştırıp oyun başına ~95 ms tutuyor ve `forEachChunked` dışında tek parça çalışıyordu; `loadRivalsData` tüm zamanların oyunlarını gezerek `derivedCache`'teki `MAX_REPLAYS = 300` LRU'sunu eziyordu; `db.analyses.bulkGet` ve `listAnalysisSummaries` her geçişte ~15 KB/kayıt IndexedDB klonlaması yapıyordu.
+- **Oyun başı teşhis katkısı (`src/core/stats/diagnosis.ts`, `src/core/util/derivedCache.ts`, `src/db/derived.ts`):**
+  - `diagnoseGame(game, analysis, replay?)` tek oyunun `GameDiagnosis` katkısını üretir; `mergeGameDiagnoses(parts)` tam `PlayerDiagnosis` hesaplar. `diagnosePlayer` imzası `analyzeHeadToHead` için korundu.
+  - `derived.diagnosisOf(game, analysis)` katkıyı `analysisKey` (`${analyzedAt}:${version}:${depth}`) ile önbelleğe alır ve iç kayıtların kopyasını döndürür; `replay` yalnızca katkı önbellekte yoksa kurulur (bozuk PGN'de `null` ile tekrar denenmez, replay gerektirmeyen sayımlar korunur).
+  - `loadDashboard` ve `loadRivalsData` artık `derived.replayOf` çağırmaz (`motifsOf` ve `diagnosisOf` kendi ihtiyaçlarında kullanır); `MAX_REPLAYS` ezilmesi biter.
+- **Bellek içi analiz deposu (`src/core/util/analysisStore.ts`, `src/db/analysisStore.ts`):**
+  - `createAnalysisStore` aktif kullanıcının analiz kayıtlarını `Map<gameId, AnalysisRecord>` olarak bir kez yükler, uçuştaki yüklemeyi paylaşır, reddedilen promise'i saklamaz ve kayıtları kopyalamadan `Readonly` döndürür. Kullanıcı değişince önceki kullanıcının verisi bellek için atılır.
+  - Yazma/geçersiz kılma: `saveAnalysis` → `store.put(record)`, `saveMonth` içindeki `chesscom-<id>` → uuid birleşmesi → `store.invalidate(username)`, `importBackup` → `store.invalidate()`.
+  - `dashboard`, `rivals`, `daily`, `puzzles`, `hanging`, `endgames`, `listAnalysisSummaries` ve `analyzedGameIds` depoyu kullanır; tek oyunluk `getAnalysis` ve `exportBackup` doğrudan Dexie'de kaldı.
+- **Sayfa önbelleği (`src/core/util/resultCache.ts`, `src/ui/pageCache.ts`, `OverviewPage`, `DashboardPage`, `RivalsPage`):**
+  - `createResultCache(8)` LRU önbelleğiyle Özet ve İstatistikler (`${username}|${timeClasses}|${dateRange}`) ile Rakipler (`${username}`) mount'ta önbellekteki son sonucu "Yükleniyor" göstermeden hemen çizer, ardından mevcut yükleyiciyi arka planda çalıştırıp `now`'a bağlı hesaplarla tazeler. `BackupPanel` içe aktarma sonrası `clearPageCaches()` çağırır.
+- **Bilinen sınırlar:** Çoklu sekme — başka sekmede kaydedilen analiz bu sekmenin `analysisStore`/`derived` önbelleğini güncellemez (sayfa yenilenince düzelir). Bellek: aktif kullanıcının analiz kayıtları (600 analizde ~9 MB).

@@ -18,6 +18,7 @@ import type { HangingDrill } from '../core/training/hangingDrills'
 import { planPuzzles } from '../core/training/leitner'
 import type { Puzzle } from '../core/training/puzzles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
 import { getGameFilter, listGames } from './games'
@@ -89,7 +90,10 @@ export async function loadDailyPlan(
   ])
   throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
-  const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    games.map((g) => g.id),
+  )
   const puzzles: Puzzle[] = []
   const drills: HangingDrill[] = []
   let lastGame: { gameId: string; ply: number | null } | null = null

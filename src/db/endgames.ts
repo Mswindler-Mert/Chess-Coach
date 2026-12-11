@@ -2,6 +2,7 @@ import type { EndgameProgress } from '../core/backup/backup'
 import type { OwnEndgame } from '../core/endgames/fromGames'
 import { applyGameFilter } from '../core/games/filter'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { analysisStore } from './analysisStore'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
@@ -17,7 +18,10 @@ export async function loadOwnEndgames(
   const [all, filter] = await Promise.all([listGames(username), getGameFilter()])
   throwIfAborted(signal)
   const games = applyGameFilter(all, filter, now)
-  const analyses = await db.analyses.bulkGet(games.map((g) => g.id))
+  const analyses = await analysisStore.getMany(
+    username,
+    games.map((g) => g.id),
+  )
   const drills: OwnEndgame[] = []
   await forEachChunked(
     games,
