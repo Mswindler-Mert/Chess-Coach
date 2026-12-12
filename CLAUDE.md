@@ -894,3 +894,27 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   Üretim derlemesinde ölçülmedi.
 - **Kapsam dışı:** "Boşa koyma avcısı" (`loadReflexQuestions`, replay gerekir) ve kendi oyunlarından oyun
   sonları (`endgamesOf`) saklanmaz. Çoklu sekme sınırı P5/P6 ile aynı.
+
+### Sağlamlaştırma (2026-12-12)
+- **İçe aktarma onaylı (`db/importGame.ts`, `core/games/importReview.ts`, `ImportPage.tsx`):** `prepareImport`
+  hiçbir şey yazmaz, özet döner (oyuncular, sonuç, hamle sayısı, tarih, tempo); kayıt sadece "İçe aktar" ile
+  `confirmImport`'ta yapılır. Maç zaten kayıtlıysa doğrudan açılır. Arşivden bulunan maçta onayda o ay kaydedilir.
+  - **Sahip her zaman iki oyuncudan biri** (`chooseImportOwner`): önce cihazda senkronize edilmiş hesap
+    (`archives` tablosu + son kullanıcı), sonra istenen kullanıcı adı, yoksa Beyaz. Kayıtlı hesap oynamıyorsa
+    uyarı çıkar ve maç Beyaz'ın adıyla ayrı saklanır; `setLastUsername` sadece onaydan sonra ve maç
+    kullanıcının hesabına aitse çağrılır.
+  - **Boyut sınırı:** PGN/TCN/headers/timestamps her biri en fazla `MAX_IMPORT_TEXT_LENGTH` (50 000 karakter).
+- **Dış bağlantılar:** içe aktarılan maçta sadece tanınan Chess.com bağlantısından kurulan canonical adres
+  saklanır; oyun sayfası bağlantıyı yalnızca `https://www.chess.com/` ve `https://lichess.org/` adreslerinde
+  gösterir (`core/games/externalUrl.ts`).
+- **Geçici kayıt birleşmesi:** `chesscom-<id>` analizinin resmi oyuna taşınması için iki PGN'in hamle dizisi (UCI)
+  aynı olmalı (`sameMoveSequence`, `core/games/replay.ts`).
+- **Fontlar siteden:** Google Fonts kaldırıldı; `@fontsource-variable/fraunces` (`opsz.css`),
+  `plus-jakarta-sans`, `jetbrains-mono` (OFL-1.1). CSS adları `'… Variable'`. Service worker sadece latin ve
+  latin-ext woff2 dosyalarını önbelleğe alır; diğer alt kümeler gerektiğinde iner.
+- **Router / hata sınırı:** bozuk `%` dizili adres ana sayfaya düşer; `ui/ErrorBoundary.tsx` uygulama kökünde.
+- **Yedek:** `endgameProgress` değerleri doğrulanır, `__proto__`/`constructor`/`prototype` anahtarları atlanır.
+- **Eklenti:** özel uygulama adresi sadece `https:` ya da `http://localhost` / `http://127.0.0.1`.
+- **CI:** Node `26` sabit; iş akışında varsayılan yetki yok, her iş kendi yetkisini ister.
+- **npm audit:** `cross-spawn` güncellendi; kalan orta uyarılar (`glob`/`minimatch`, derleme zinciri) sadece
+  `--force` ile gidiyor, beklemede.
