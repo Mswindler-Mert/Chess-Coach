@@ -22,7 +22,7 @@ Bitmiş Chess.com maçlarını tek tıkla [Chess-Coach](https://mswindler-mert.g
 
 1. Chess.com'da **bitmiş** bir maç sayfasına gidin (`/game/live/...`, `/game/daily/...` veya `/analysis/game/...`).
 2. Sağ altta beliren **`♞ Chess-Coach'ta Analiz Et`** butonuna tıklayın **veya** tarayıcı araç çubuğundaki eklenti ikonuna basıp aynı düğmeyi kullanın.
-3. Chess-Coach yeni sekmede açılır, maçı otomatik içe aktarır ve Stockfish analizini hemen başlatır.
+3. Chess-Coach yeni sekmede açılır ve maçın özetini (oyuncular, hamle sayısı, tarih) gösterir. **İçe aktar** düğmesine basınca maç kaydedilir ve Stockfish analizi hemen başlar. Maç zaten kayıtlıysa doğrudan açılır.
 
 ## Ayarlar
 

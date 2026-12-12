@@ -826,7 +826,7 @@ export const tr = {
   'rivals.compare.unavailable': 'Bu kıyaslama Chess.com hesapları için kullanılabilir.',
 
   'import.title': 'Chess.com Maç Köprüsü',
-  'import.loading': 'Maç alınıyor ve analiz hazırlanıyor…',
+  'import.loading': 'Maç hazırlanıyor…',
   'import.needsUsername':
     'Bu maçın PGN verisi gönderilmedi. Chess.com arşivinden çekebilmem için kullanıcı adını gir:',
   'import.usernameLabel': 'Chess.com kullanıcı adı',
@@ -836,6 +836,22 @@ export const tr = {
     '@{username} hesabının son arşivlerinde #{gameId} maçı henüz görünmüyor. Maç az önce bittiyse Chess.com genel API’sinin güncellenmesi birkaç saniye sürebilir.',
   'import.retry': 'Tekrar Dene',
   'import.error': 'Maç içe aktarılamadı: {message}',
+  'import.confirmIntro': 'Bu maçı içe aktarmak istiyor musun? Onaylamadan hiçbir şey kaydedilmez.',
+  'import.summary.white': 'Beyaz',
+  'import.summary.black': 'Siyah',
+  'import.summary.result': 'Sonuç',
+  'import.summary.moves': 'Hamle sayısı',
+  'import.summary.date': 'Tarih',
+  'import.summary.timeClass': 'Tempo',
+  'import.summary.opening': 'Açılış',
+  'import.account': 'Hesabına eklenecek: {username}',
+  'import.newAccount': 'Yeni hesap olarak eklenecek: {username}',
+  'import.foreignWarning':
+    'Bu maçta kayıtlı hesaplarından hiçbiri oynamıyor. Maç hesabına bağlanmayacak; {owner} adıyla ayrı olarak saklanacak.',
+  'import.confirm': 'İçe aktar',
+  'import.saving': 'Kaydediliyor…',
+  'import.cancel': 'Vazgeç',
+  'import.tooLarge': 'Bu maç verisi çok büyük, içe aktarılamadı.',
   'import.backHome': 'Ana sayfaya dön',
   'viewer.importedBadge': '🔗 Chess.com Eklentisinden Aktarıldı',
 

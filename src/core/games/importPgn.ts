@@ -1,11 +1,6 @@
 import { Chess } from 'chess.js'
-import {
-  openingFromEcoUrl,
-  outcomeFromResult,
-  type Color,
-  type Game,
-  type TimeClass,
-} from './model'
+import { chooseImportOwner, MAX_IMPORT_TEXT_LENGTH } from './importReview'
+import { openingFromEcoUrl, outcomeFromResult, type Game, type TimeClass } from './model'
 import { buildReplay } from './replay'
 
 export const IMPORTED_GAME_PREFIX = 'chesscom-'
@@ -160,6 +155,8 @@ export interface ParseImportedPgnParams {
   gameId?: string
   url?: string
   ownerUsername?: string
+  /** Chess.com accounts already synced on this device (see `chooseImportOwner`). */
+  knownAccounts?: readonly string[]
   now?: number
 }
 
@@ -170,6 +167,7 @@ export interface ParseImportedPgnParams {
 export function parseImportedChessComPgn(params: ParseImportedPgnParams): Game {
   const pgn = params.pgn.trim()
   if (!pgn) throw new Error('Empty PGN')
+  if (pgn.length > MAX_IMPORT_TEXT_LENGTH) throw new Error('PGN is too large')
 
   const headers = parsePgnHeaders(pgn)
   const variant = headers.Variant?.trim().toLowerCase()
@@ -192,21 +190,13 @@ export function parseImportedChessComPgn(params: ParseImportedPgnParams): Game {
   const whiteRating = Number(headers.WhiteElo) || 0
   const blackRating = Number(headers.BlackElo) || 0
 
-  const requestedOwner = params.ownerUsername?.trim().toLowerCase()
-  let userColor: Color = 'white'
-  let owner: string
-  if (requestedOwner && blackName.toLowerCase() === requestedOwner) {
-    userColor = 'black'
-    owner = requestedOwner
-  } else if (requestedOwner && whiteName.toLowerCase() === requestedOwner) {
-    userColor = 'white'
-    owner = requestedOwner
-  } else {
-    // When reviewing another player's game (or no username given), anchor to the requested user
-    // or fall back to white's name so the GamePage works cleanly.
-    userColor = 'white'
-    owner = requestedOwner || whiteName.toLowerCase()
-  }
+  // The owner is always one of the players; another player's game is kept under White's name.
+  const { owner, color: userColor } = chooseImportOwner({
+    white: whiteName,
+    black: blackName,
+    requested: params.ownerUsername,
+    ...(params.knownAccounts ? { knownAccounts: params.knownAccounts } : {}),
+  })
 
   let whiteResult: string
   let blackResult: string
