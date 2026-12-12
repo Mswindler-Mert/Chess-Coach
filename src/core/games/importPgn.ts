@@ -227,12 +227,16 @@ export function parseImportedChessComPgn(params: ParseImportedPgnParams): Game {
   const outcome = outcomeFromResult(myResult)
   const endReason = myResult === 'win' ? opponentResult : myResult
 
-  const linkInfo = extractChessComGameInfo(params.url ?? headers.Link ?? headers.Site ?? '')
+  const linkInfo =
+    extractChessComGameInfo(params.url ?? '') ??
+    extractChessComGameInfo(headers.Link ?? '') ??
+    extractChessComGameInfo(headers.Site ?? '')
   const cleanGameId = params.gameId?.replace(/[^a-zA-Z0-9_-]/g, '') || linkInfo?.gameId
   const id = cleanGameId
     ? `${IMPORTED_GAME_PREFIX}${cleanGameId}`
     : `${IMPORTED_GAME_PREFIX}pgn-${hashString(pgn)}`
-  const canonicalUrl = params.url || headers.Link || linkInfo?.canonicalUrl || ''
+  // Only an address rebuilt from a recognised Chess.com game link is kept.
+  const canonicalUrl = linkInfo?.canonicalUrl ?? ''
 
   const timeControl = headers.TimeControl?.trim() || '-'
   const kindHint =

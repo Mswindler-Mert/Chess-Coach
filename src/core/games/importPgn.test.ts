@@ -66,4 +66,23 @@ describe('importPgn', () => {
       '[Variant "Chess960"]\n[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 e5 1-0'
     expect(() => parseImportedChessComPgn({ pgn: chess960 })).toThrow(/variant/i)
   })
+
+  it('stores only an address rebuilt from a recognised Chess.com game link', () => {
+    const pgn = (link: string) =>
+      `[White "A"]\n[Black "B"]\n[Result "1-0"]\n[Link "${link}"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0`
+
+    const fromLink = parseImportedChessComPgn({
+      pgn: pgn('https://www.chess.com/game/live/123?ref=x'),
+    })
+    expect(fromLink.url).toBe('https://www.chess.com/game/live/123')
+
+    const foreignParam = parseImportedChessComPgn({
+      pgn: pgn('https://www.chess.com/game/live/123'),
+      url: 'https://example.org/game/live/123',
+    })
+    expect(foreignParam.url).toBe('https://www.chess.com/game/live/123')
+
+    const foreignOnly = parseImportedChessComPgn({ pgn: pgn('https://example.org/game/live/9') })
+    expect(foreignOnly.url).toBe('')
+  })
 })

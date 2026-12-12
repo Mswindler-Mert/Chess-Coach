@@ -24,6 +24,7 @@ import { keyMoments, nextCriticalPly, prevCriticalPly } from '../../core/analysi
 import { buildGameTimeline } from '../../core/analysis/timeline'
 import type { PositionEval, Score } from '../../core/analysis/types'
 import { gameSource } from '../../core/api/source'
+import { safeExternalGameUrl } from '../../core/games/externalUrl'
 import { filterByDateRange, type GameFilter } from '../../core/games/filter'
 import { isImportedGameId } from '../../core/games/importPgn'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
@@ -201,6 +202,7 @@ function ReplayView({
   autoAnalyze: boolean
 }) {
   const total = replay.moves.length
+  const externalUrl = safeExternalGameUrl(game.url)
   const boardColors = useBoardColors()
   const [ply, setPly] = useState(() => Math.max(0, Math.min(total, initialPly)))
   const [showArrow, setShowArrow] = useState(true)
@@ -847,16 +849,18 @@ function ReplayView({
               </a>
             </div>
           ) : (
-            game.url && (
+            (externalUrl || isImportedGameId(game.id)) && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-                <a
-                  href={game.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="self-start text-emerald-400 hover:underline"
-                >
-                  {t(`viewer.open.${gameSource(game.id)}`)} ↗
-                </a>
+                {externalUrl && (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="self-start text-emerald-400 hover:underline"
+                  >
+                    {t(`viewer.open.${gameSource(game.id)}`)} ↗
+                  </a>
+                )}
                 {isImportedGameId(game.id) && (
                   <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-300">
                     {t('viewer.importedBadge')}

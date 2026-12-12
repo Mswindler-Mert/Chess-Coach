@@ -53,7 +53,7 @@ function parseHeadersJson(raw: string | undefined): Record<string, string> | und
 export async function importGameFromBridge(input: ImportBridgeInput): Promise<ImportBridgeResult> {
   const urlInfo = input.url ? extractChessComGameInfo(input.url) : null
   const gameId = input.gameId?.replace(/[^a-zA-Z0-9_-]/g, '') || urlInfo?.gameId
-  const canonicalUrl = input.url || urlInfo?.canonicalUrl
+  const canonicalUrl = urlInfo?.canonicalUrl
 
   const requestedAccount = input.username ? normalizeAccount('chesscom', input.username) : null
   const savedAccount = await getLastUsername()
