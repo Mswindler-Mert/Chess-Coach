@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { getLanguage } from './i18n'
 import App from './ui/App'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { applyTheme } from './ui/theme'
 
 document.documentElement.lang = getLanguage()
@@ -24,6 +25,8 @@ if (!root) throw new Error('Root element #root not found')
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

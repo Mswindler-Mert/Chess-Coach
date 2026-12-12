@@ -50,4 +50,9 @@ describe('router', () => {
     expect(parseRoute('#/u/x/game/abc/zero')).toEqual({ name: 'game', username: 'x', id: 'abc' })
     expect(parseRoute('#/u/x/game/abc/0')).toEqual({ name: 'game', username: 'x', id: 'abc' })
   })
+
+  it('falls back to home on a malformed percent-escape', () => {
+    expect(parseRoute('#/u/%E0%A4%A')).toEqual({ name: 'home' })
+    expect(parseRoute('#/u/x/game/%')).toEqual({ name: 'home' })
+  })
 })

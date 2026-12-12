@@ -587,6 +587,11 @@ export const en: Record<MessageKey, string> = {
   'overview.recent.all': 'All games →',
   'overview.sidebar.engineIdle': 'Engine ready',
   'overview.sidebar.engineWorking': 'Analysing {remaining|# game|# games}',
+  'app.crashed': 'Something went wrong',
+  'app.crashedHint':
+    'This page could not be shown. Your data is still on this device; try reloading or going back home.',
+  'app.reload': 'Reload',
+  'app.goHome': 'Back to home',
   'app.clearCache': 'Clear cache and reload',
   'app.clearCacheShort': 'Refresh',
 

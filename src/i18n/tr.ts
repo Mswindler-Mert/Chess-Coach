@@ -580,6 +580,11 @@ export const tr = {
   'overview.recent.all': 'Tüm oyunlar →',
   'overview.sidebar.engineIdle': 'Motor hazır',
   'overview.sidebar.engineWorking': '{remaining} oyun analizde',
+  'app.crashed': 'Bir şeyler ters gitti',
+  'app.crashedHint':
+    'Sayfa gösterilemedi. Verilerin bu cihazda duruyor; yenilemeyi ya da ana sayfaya dönmeyi dene.',
+  'app.reload': 'Yenile',
+  'app.goHome': 'Ana sayfaya dön',
   'app.clearCache': 'Önbelleği temizle ve yenile',
   'app.clearCacheShort': 'Güncelle',
 

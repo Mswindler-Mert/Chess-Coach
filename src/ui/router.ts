@@ -42,10 +42,16 @@ export function parseRoute(hash: string): Route {
   const qIndex = clean.indexOf('?')
   const pathStr = qIndex >= 0 ? clean.slice(0, qIndex) : clean
   const queryStr = qIndex >= 0 ? clean.slice(qIndex + 1) : ''
-  const parts = pathStr
-    .split('/')
-    .filter(Boolean)
-    .map((p) => decodeURIComponent(p))
+  let parts: string[]
+  try {
+    parts = pathStr
+      .split('/')
+      .filter(Boolean)
+      .map((p) => decodeURIComponent(p))
+  } catch {
+    // A malformed percent-escape must not take the whole app down.
+    return { name: 'home' }
+  }
   if (parts[0] === 'import') {
     const params = new URLSearchParams(queryStr)
     const gameId = params.get('gameId')?.trim() || undefined
