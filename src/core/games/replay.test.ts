@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fixtureGame } from '../../../tests/helpers'
-import { buildReplay, clocksAt, fenAt, formatClock, parseClocks } from './replay'
+import { buildReplay, clocksAt, fenAt, formatClock, parseClocks, sameMoveSequence } from './replay'
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -73,5 +73,26 @@ describe('formatClock', () => {
     expect(formatClock(7.4)).toBe('0:07.4')
     expect(formatClock(3723)).toBe('1:02:03')
     expect(formatClock(-1)).toBe('0:00.0')
+  })
+})
+
+describe('sameMoveSequence', () => {
+  const official = fixtureGame('d21dabaf').pgn
+  const movesOnly = buildReplay(official)
+    .moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m.san}` : m.san))
+    .join(' ')
+
+  it('matches the same moves despite different headers and clocks', () => {
+    expect(sameMoveSequence(official, `[White "x"]\n[Black "y"]\n\n${movesOnly}`)).toBe(true)
+  })
+
+  it('rejects a different or shorter move list', () => {
+    expect(sameMoveSequence(official, '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#')).toBe(false)
+    const shorter = movesOnly.split(' ').slice(0, -1).join(' ')
+    expect(sameMoveSequence(official, shorter)).toBe(false)
+  })
+
+  it('never matches an unreadable PGN', () => {
+    expect(sameMoveSequence(official, '1. e4 e5 2. Ke3 Ke6 3. Qxh8')).toBe(false)
   })
 })

@@ -12,6 +12,7 @@ import {
 } from '../core/games/filter'
 import { extractChessComGameInfo, IMPORTED_GAME_PREFIX } from '../core/games/importPgn'
 import { normalizeGame, type Game, type TimeClass } from '../core/games/model'
+import { sameMoveSequence } from '../core/games/replay'
 import { analysisStore } from './analysisStore'
 import { db, type ChessCoachDb } from './schema'
 
@@ -42,7 +43,12 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
             const existingTemp = await database.games.get(tempId)
             if (!existingTemp) continue
             const existingAnalysis = await database.analyses.get(tempId)
-            if (existingAnalysis && !(await database.analyses.get(g.id))) {
+            // Carry the analysis over only when the imported copy has exactly the same moves.
+            if (
+              existingAnalysis &&
+              sameMoveSequence(existingTemp.pgn, g.pgn) &&
+              !(await database.analyses.get(g.id))
+            ) {
               await database.analyses.put({ ...existingAnalysis, gameId: g.id })
             }
             if (existingAnalysis) {

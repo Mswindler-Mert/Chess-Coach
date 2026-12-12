@@ -57,6 +57,23 @@ export function buildReplay(pgn: string): Replay {
   return { startFen, moves }
 }
 
+/**
+ * Whether two PGNs record the same game: same start position and the same moves (UCI).
+ * Headers, comments and clocks are ignored. An unreadable PGN never matches.
+ */
+export function sameMoveSequence(pgnA: string, pgnB: string): boolean {
+  let a: Replay
+  let b: Replay
+  try {
+    a = buildReplay(pgnA)
+    b = buildReplay(pgnB)
+  } catch {
+    return false
+  }
+  if (a.startFen !== b.startFen || a.moves.length !== b.moves.length) return false
+  return a.moves.every((move, i) => move.uci === b.moves[i]?.uci)
+}
+
 /** FEN at `ply` (0 = start position). Clamps out-of-range values. */
 export function fenAt(replay: Replay, ply: number): string {
   if (ply <= 0) return replay.startFen
