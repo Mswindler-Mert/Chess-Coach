@@ -68,6 +68,37 @@ function isProgress(v: unknown): v is PuzzleProgress {
   )
 }
 
+/** Keys that must never be copied into a plain object from untrusted data. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/** Own entries of an untrusted record, without prototype-related keys. */
+function safeEntries<T>(record: Record<string, T>): [string, T][] {
+  return Object.entries(record).filter(([key]) => !UNSAFE_KEYS.has(key))
+}
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+
+export function isEndgameProgress(v: unknown): v is EndgameProgress {
+  return (
+    isObject(v) &&
+    isCount(v.attempts) &&
+    typeof v.solved === 'boolean' &&
+    (v.bestMoves === null || isCount(v.bestMoves))
+  )
+}
+
+/** Copies the safe entries that pass `check` into a prototype-free object. */
+function cleanRecord<T>(record: Record<string, unknown>, check: (v: unknown) => v is T) {
+  const out: Record<string, T> = Object.create(null) as Record<string, T>
+  for (const [key, value] of safeEntries(record)) {
+    if (!check(value)) return null
+    out[key] = value
+  }
+  return out
+}
+
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
 export function readBackup(text: string): BackupCheck {
   let data: unknown
@@ -86,13 +117,18 @@ export function readBackup(text: string): BackupCheck {
     !puzzleProgress.every(isProgress) ||
     !isObject(endgameProgress) ||
     !isObject(activityLog) ||
-    !Object.values(activityLog).every((n) => typeof n === 'number') ||
     !Array.isArray(usernames) ||
     !usernames.every((u) => typeof u === 'string')
   ) {
     return { ok: false, error: 'shape' }
   }
-  return { ok: true, backup: data as unknown as Backup }
+  const endgames = cleanRecord(endgameProgress, isEndgameProgress)
+  const activity = cleanRecord(activityLog, isFiniteNumber)
+  if (!endgames || !activity) return { ok: false, error: 'shape' }
+  return {
+    ok: true,
+    backup: { ...(data as unknown as Backup), endgameProgress: endgames, activityLog: activity },
+  }
 }
 
 /** Incoming records that are new or newer than what is stored (by `stamp`). */
@@ -113,8 +149,12 @@ export function mergeEndgameProgress(
   a: Record<string, EndgameProgress>,
   b: Record<string, EndgameProgress>,
 ): Record<string, EndgameProgress> {
-  const merged: Record<string, EndgameProgress> = { ...a }
-  for (const [id, p] of Object.entries(b)) {
+  const merged: Record<string, EndgameProgress> = Object.create(null) as Record<
+    string,
+    EndgameProgress
+  >
+  for (const [id, p] of safeEntries(a)) merged[id] = p
+  for (const [id, p] of safeEntries(b)) {
     const q = merged[id]
     if (!q) {
       merged[id] = p
@@ -132,7 +172,8 @@ export function mergeEndgameProgress(
 
 /** Activity from two devices: the larger count per day (the same exercise is not counted twice). */
 export function mergeActivityLog(a: ActivityLog, b: ActivityLog): ActivityLog {
-  const merged: ActivityLog = { ...a }
-  for (const [day, n] of Object.entries(b)) merged[day] = Math.max(merged[day] ?? 0, n)
+  const merged: ActivityLog = Object.create(null) as ActivityLog
+  for (const [day, n] of safeEntries(a)) merged[day] = n
+  for (const [day, n] of safeEntries(b)) merged[day] = Math.max(merged[day] ?? 0, n)
   return merged
 }

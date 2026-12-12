@@ -98,6 +98,38 @@ describe('readBackup', () => {
     const badLog = { ...backup, activityLog: { '2026-11-22': 'many' } }
     expect(readBackup(JSON.stringify(badLog))).toEqual({ ok: false, error: 'shape' })
   })
+
+  it('rejects endgame progress with the wrong shape', () => {
+    const bad = [
+      { lucena: 'solved' },
+      { lucena: { attempts: '3', solved: true, bestMoves: 12 } },
+      { lucena: { attempts: 3, solved: 'yes', bestMoves: 12 } },
+      { lucena: { attempts: 3, solved: true, bestMoves: -1 } },
+      { lucena: { attempts: 1.5, solved: true, bestMoves: null } },
+      { lucena: { attempts: 3, solved: true } },
+    ]
+    for (const endgameProgress of bad) {
+      expect(readBackup(JSON.stringify({ ...backup, endgameProgress }))).toEqual({
+        ok: false,
+        error: 'shape',
+      })
+    }
+  })
+
+  it('drops prototype-related keys from progress and activity', () => {
+    const text = JSON.stringify(backup)
+      .replace(
+        '"lucena":',
+        '"__proto__":{"attempts":1,"solved":true,"bestMoves":null},"constructor":{"attempts":1,"solved":true,"bestMoves":null},"lucena":',
+      )
+      .replace('"2026-11-22":4', '"__proto__":7,"2026-11-22":4')
+    const result = readBackup(text)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(Object.keys(result.backup.endgameProgress)).toEqual(['lucena'])
+    expect(Object.keys(result.backup.activityLog)).toEqual(['2026-11-22'])
+    expect(Object.getPrototypeOf(result.backup.endgameProgress)).toBeNull()
+  })
 })
 
 describe('newerRecords', () => {
@@ -135,6 +167,16 @@ describe('mergeEndgameProgress', () => {
       'rook-mate': { attempts: 2, solved: false, bestMoves: null },
     })
   })
+
+  it('never copies prototype-related keys', () => {
+    const incoming = JSON.parse(
+      '{"__proto__":{"attempts":9,"solved":true,"bestMoves":1},"lucena":{"attempts":1,"solved":false,"bestMoves":null}}',
+    ) as Record<string, { attempts: number; solved: boolean; bestMoves: number | null }>
+    const merged = mergeEndgameProgress({}, incoming)
+    expect(Object.keys(merged)).toEqual(['lucena'])
+    expect(Object.getPrototypeOf(merged)).toBeNull()
+    expect(({} as Record<string, unknown>).attempts).toBeUndefined()
+  })
 })
 
 describe('mergeActivityLog', () => {
@@ -146,5 +188,13 @@ describe('mergeActivityLog', () => {
       '2026-11-21': 3,
       '2026-11-22': 5,
     })
+  })
+
+  it('never copies prototype-related keys', () => {
+    const incoming = JSON.parse('{"__proto__":3,"constructor":2,"2026-11-22":1}') as Record<
+      string,
+      number
+    >
+    expect(Object.keys(mergeActivityLog({}, incoming))).toEqual(['2026-11-22'])
   })
 })
