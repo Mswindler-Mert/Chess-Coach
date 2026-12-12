@@ -36,7 +36,8 @@ export default defineConfig({
       workbox: {
         // The app shell plus the Stockfish engine (≈1.8 MB wasm), so analysis, puzzles and
         // endgames work offline. Chess.com and Lichess requests always go to the network.
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}'],
+        // Fonts: only the Latin subsets (Turkish needs latin-ext); others load on demand.
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}', '**/*-latin-*.woff2'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
