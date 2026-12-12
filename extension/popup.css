@@ -176,6 +176,12 @@ h1 {
   font-size: 12px;
 }
 
+.url-error {
+  margin: 0;
+  font-size: 11px;
+  color: #fb7185;
+}
+
 .saved-hint {
   margin: 0;
   font-size: 11px;

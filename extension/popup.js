@@ -12,6 +12,7 @@
   const customUrlInput = document.getElementById('custom-url-input')
   const usernameInput = document.getElementById('username-input')
   const savedHint = document.getElementById('saved-hint')
+  const customUrlError = document.getElementById('custom-url-error')
 
   let activeTabId = null
   let savedTimer = null
@@ -26,7 +27,7 @@
 
   function loadSettings() {
     chrome.storage.local.get(['appBaseUrl', 'customUsername'], (items) => {
-      const currentUrl = items.appBaseUrl || bridge.DEFAULT_APP_URL
+      const currentUrl = bridge.normalizeAppBaseUrl(items.appBaseUrl)
       if (currentUrl === bridge.DEFAULT_APP_URL || currentUrl === bridge.LOCAL_APP_URL) {
         presetSelect.value = currentUrl
         customUrlField.hidden = true
@@ -50,6 +51,7 @@
   })
 
   customUrlInput.addEventListener('change', () => {
+    customUrlError.hidden = bridge.isAllowedAppBaseUrl(customUrlInput.value.trim())
     const val = bridge.normalizeAppBaseUrl(customUrlInput.value)
     customUrlInput.value = val
     chrome.storage.local.set({ appBaseUrl: val }, flashSaved)

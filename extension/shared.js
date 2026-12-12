@@ -82,9 +82,25 @@
     return true
   }
 
+  const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
+
+  /** Only https sites, or plain http on this computer (local development). */
+  function isAllowedAppBaseUrl(rawBase) {
+    let parsed
+    try {
+      parsed = new URL(String(rawBase || '').trim())
+    } catch {
+      return false
+    }
+    if (parsed.username || parsed.password) return false
+    if (parsed.protocol === 'https:') return true
+    return parsed.protocol === 'http:' && LOCAL_HOSTS.has(parsed.hostname)
+  }
+
   function normalizeAppBaseUrl(rawBase) {
-    const trimmed = String(rawBase || '').trim() || DEFAULT_APP_URL
-    const withoutHash = trimmed.split('#')[0] || DEFAULT_APP_URL
+    const trimmed = String(rawBase || '').trim()
+    const withoutHash = trimmed.split('#')[0]
+    if (!withoutHash || !isAllowedAppBaseUrl(withoutHash)) return DEFAULT_APP_URL
     return withoutHash.endsWith('/') ? withoutHash : `${withoutHash}/`
   }
 
@@ -148,6 +164,7 @@
     parseChessComGameUrl,
     evaluateGamePageSafety,
     isFinishedCallbackPayload,
+    isAllowedAppBaseUrl,
     normalizeAppBaseUrl,
     buildChessCoachImportUrl,
     buildDomPgn,

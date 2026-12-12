@@ -16,6 +16,8 @@ interface BridgeApi {
     hasFinishedIndicator: boolean
   }) => { state: string; gameInfo: unknown }
   isFinishedCallbackPayload: (payload: unknown) => boolean
+  isAllowedAppBaseUrl: (url: string) => boolean
+  normalizeAppBaseUrl: (url: string) => string
   buildChessCoachImportUrl: (args: Record<string, unknown>) => string
   buildDomPgn: (args: {
     whiteName: string
@@ -129,5 +131,38 @@ describe('Chess.com extension Fair Play & URL bridge', () => {
       pgn,
       analyze: true,
     })
+  })
+
+  it('accepts only https or local http app addresses', () => {
+    for (const ok of [
+      'https://mswindler-mert.github.io/Chess-Coach/',
+      'https://example.org/app',
+      'http://localhost:5173/Chess-Coach/',
+      'http://127.0.0.1:4173/',
+    ]) {
+      expect(bridge.isAllowedAppBaseUrl(ok)).toBe(true)
+    }
+    for (const bad of [
+      'http://example.org/',
+      'http://localhost.example.org/',
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'ftp://localhost/',
+      'https://user:pass@example.org/',
+      'not a url',
+      '',
+    ]) {
+      expect(bridge.isAllowedAppBaseUrl(bad)).toBe(false)
+    }
+  })
+
+  it('falls back to the default app address for rejected input', () => {
+    expect(bridge.normalizeAppBaseUrl('http://example.org/app')).toBe(bridge.DEFAULT_APP_URL)
+    expect(bridge.normalizeAppBaseUrl('javascript:alert(1)')).toBe(bridge.DEFAULT_APP_URL)
+    expect(bridge.normalizeAppBaseUrl('')).toBe(bridge.DEFAULT_APP_URL)
+    expect(bridge.normalizeAppBaseUrl('http://localhost:5173/Chess-Coach#/x')).toBe(
+      'http://localhost:5173/Chess-Coach/',
+    )
+    expect(bridge.normalizeAppBaseUrl('https://example.org/app')).toBe('https://example.org/app/')
   })
 })
