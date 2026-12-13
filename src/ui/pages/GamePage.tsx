@@ -20,6 +20,8 @@ import {
 } from '../../core/analysis/explore'
 import { hangingPieces } from '../../core/analysis/hanging'
 import { tagGame, type Motif } from '../../core/analysis/motifs'
+import { commentMove } from '../../core/analysis/moveComment'
+import { formatMoveComment } from '../moveComment'
 import { keyMoments, nextCriticalPly, prevCriticalPly } from '../../core/analysis/review'
 import { buildGameTimeline } from '../../core/analysis/timeline'
 import type { PositionEval, Score } from '../../core/analysis/types'
@@ -1362,8 +1364,34 @@ const MoveInsight = memo(function MoveInsight({
 
   const { better, nextBestMove, nextBest, pvSteps, coaching } = insightData
 
+  // One-line comment, computed only for the selected move (nothing is stored or precomputed).
+  const comment = useMemo(() => {
+    const after = analysis.positions[ply]
+    if (!move || !before || !after) return null
+    try {
+      return commentMove({
+        move,
+        before,
+        after,
+        fenBefore: prevFen,
+        fenAfter: fen,
+        motifs: moveMotifs,
+        prevOwnUci: analysis.moves[ply - 3]?.uci ?? null,
+      })
+    } catch {
+      return null
+    }
+  }, [analysis, before, fen, move, moveMotifs, ply, prevFen])
+
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-900 p-3.5 text-sm">
+      {comment && (
+        <p
+          className={`text-sm font-medium ${comment.tone === 'good' ? 'text-emerald-300' : 'text-amber-200'}`}
+        >
+          {formatMoveComment(comment)}
+        </p>
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         {move ? (
           <p className="font-medium">

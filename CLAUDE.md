@@ -918,3 +918,17 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **CI:** Node `26` sabit; iş akışında varsayılan yetki yok, her iş kendi yetkisini ister.
 - **npm audit:** `cross-spawn` güncellendi; kalan orta uyarılar (`glob`/`minimatch`, derleme zinciri) sadece
   `--force` ile gidiyor, beklemede.
+
+### Türkçe hamle yorumları (2026-12-13)
+- **Tek satırlık yorum (`core/analysis/moveComment.ts`, saf):** `commentMove` seçili hamle için yapısal bir yorum
+  (`kind` + parametreler) döner; metinler `i18n` `comment.*`, birleştirme `ui/moveComment.ts`. Oyun sayfasında
+  `MoveInsight` kutusunun **en üstünde** tek satır; hamle listesine eklenmedi, **hiçbir şey saklanmaz**, sadece
+  seçili hamle için hesaplanır (`ANALYSIS_VERSION`/Dexie değişmedi). Metin tarafsızdır ("sen" demez; iki taraf için de).
+  Ayrıntılı koç kutusu (`coachExplain`) aynen duruyor. `commentGame` tüm oyunu toplu üretir (testlerde).
+- **Yeni tespitler, sadece net sinyalle:** `arka yatay matı`: son pozisyon gerçekten mat, tek şah çeken kale/vezir
+  şahla aynı yatayda ve şahın önündeki üç kare kendi taşlarıyla dolu (motor hattı ≤ 8 yarım hamlede matla biterse
+  kaçan/izin verilen mat için de). `piyon yapısı`: sadece piyonla piyon alış, yeni **yalnız ve katlanmış** piyon
+  oluşturuyor ve hamle inaccuracy+; taktik motif varsa o öncelikli. `tempo kaybı`: sadece açılışta, aynı at/fil/vezir
+  üst üste iki kez, alışsız/şahsız, taş saldırı altında değilken ve hamle inaccuracy+.
+- **En iyi hamle** yorumu sadece materyal kazandıran alış ya da kazanma şansı ≥ %60 koruyan şahlı hamlede; sessiz
+  en iyi hamleler yorumsuz kalır (gürültü olmasın).
