@@ -33,7 +33,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     id: 'training',
     label: 'nav.group.training',
     icon: 'training',
-    sections: ['puzzles', 'hanging'],
+    sections: ['puzzles', 'hanging', 'mates'],
   },
   {
     id: 'lessons',

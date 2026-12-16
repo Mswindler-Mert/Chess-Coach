@@ -15,6 +15,7 @@ import {
   GamePage,
   HangingPage,
   ImportPage,
+  MatesPage,
   OpeningsPage,
   preloadAllPagesIdle,
   PuzzlePage,
@@ -248,6 +249,7 @@ export default function App() {
                 initialMode={route.mode ?? 'drills'}
               />
             )}
+            {route.name === 'mates' && <MatesPage key={route.username} username={route.username} />}
             {route.name === 'tactics' && (
               <TacticsPage
                 key={`${route.username}:${route.guide ?? ''}:${route.line ?? ''}`}

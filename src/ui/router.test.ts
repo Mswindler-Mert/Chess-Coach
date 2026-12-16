@@ -34,6 +34,7 @@ describe('router', () => {
     { name: 'openings', username: 'mswindler07', guide: 'e4-responses', line: 'scandinavian' },
     { name: 'hanging', username: 'mswindler07' },
     { name: 'hanging', username: 'mswindler07', mode: 'reflex' },
+    { name: 'mates', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape', line: 'guard-fork-square' },

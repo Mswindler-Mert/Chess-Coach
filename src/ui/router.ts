@@ -32,6 +32,7 @@ export type Route =
   /** Optional `guide` and `line` jump directly into an interactive opening variation. */
   | { name: 'openings'; username: string; guide?: string; line?: string }
   | { name: 'hanging'; username: string; mode?: 'drills' | 'reflex' }
+  | { name: 'mates'; username: string }
   /** Interactive middlegame tactical mini-lessons. */
   | { name: 'tactics'; username: string; guide?: string; line?: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
@@ -126,6 +127,7 @@ export function parseRoute(hash: string): Route {
         ? { name: 'hanging', username: parts[1], mode: 'reflex' }
         : { name: 'hanging', username: parts[1] }
     }
+    if (parts[2] === 'mates') return { name: 'mates', username: parts[1] }
     if (parts[2] === 'tactics') {
       if (parts[3] && parts[4]) {
         return { name: 'tactics', username: parts[1], guide: parts[3], line: parts[4] }
@@ -198,6 +200,8 @@ export function routeHref(route: Route): string {
       return route.mode === 'reflex'
         ? `#/u/${encodeURIComponent(route.username)}/hanging/reflex`
         : `#/u/${encodeURIComponent(route.username)}/hanging`
+    case 'mates':
+      return `#/u/${encodeURIComponent(route.username)}/mates`
     case 'tactics': {
       const base = `#/u/${encodeURIComponent(route.username)}/tactics`
       if (route.guide && route.line) {

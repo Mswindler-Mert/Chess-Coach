@@ -38,6 +38,7 @@ export const en: Record<MessageKey, string> = {
   'nav.rivals': 'Rivals',
   'nav.puzzles': 'Puzzles',
   'nav.hanging': 'Hanging',
+  'nav.mates': 'Checkmates',
   'nav.openings': 'Openings',
   'nav.tactics': 'Middlegame',
   'nav.endgames': 'Endgames',
@@ -1030,6 +1031,117 @@ export const en: Record<MessageKey, string> = {
   'tactics.guide.back': 'All middlegame lessons',
   'tactics.guide.variations': 'Tactical scenarios',
   'tactics.guide.offbook': 'Golden rule',
+
+  'mates.title': 'Checkmate patterns',
+  'mates.intro':
+    'Learn to spot the most common checkmate patterns and finish them in one or two moves.',
+  'mates.loading': 'Preparing checkmate patterns…',
+  'mates.allPatterns': 'All',
+  'mates.solvedTotal': '{solved}/{total} solved',
+  'mates.recognize': 'Spot the pattern',
+  'mates.mateIn': 'Mate in {count}',
+  'mates.prompt': 'Find the checkmate.',
+  'mates.promptStep2': 'Great! Now deliver checkmate.',
+  'mates.replying': 'Opponent plays the forced reply…',
+  'mates.correct': 'Checkmate! {move}',
+  'mates.correctAlt': 'Checkmate! {move} (alternative mate works too!)',
+  'mates.wrong': 'Not quite — {move} is not checkmate.',
+  'mates.wrongStep1': 'Not quite — {move} does not force mate.',
+  'mates.solutionLine': 'Solution: {line}',
+  'mates.retry': 'Try again',
+  'mates.next': 'Next position',
+  'mates.practiceAgain': 'Practise again',
+  'mates.empty.done':
+    'All done here for today! {waiting|# position is waiting for its|# positions are waiting for their} next review.',
+  'mates.practiceMode': 'Free practice mode — keep drilling as many as you like.',
+  'mates.pattern.back-rank': 'Back rank',
+  'mates.pattern.queen-kiss': 'Queen kiss',
+  'mates.pattern.ladder': 'Two-rook ladder',
+  'mates.pattern.bishop-queen': 'Bishop + Queen',
+  'mates.pattern.knight-queen': 'Knight + Queen',
+  'mates.pattern.smothered': 'Smothered mate',
+  'mates.pattern.edge': 'Edge mates',
+  'mates.pattern.opening-traps': 'Opening traps',
+  'mates.pattern.mate-in-2': 'Mate in 2',
+  'mates.desc.back-rank':
+    'When a castled king is trapped behind its own pawns, a rook or queen delivers mate on the back rank.',
+  'mates.desc.queen-kiss':
+    'Supported by your king or another piece, the queen steps right next to the enemy king to seal every escape.',
+  'mates.desc.ladder':
+    'Two heavy pieces (rooks or queen) slice off adjacent lines to mate the king on the edge.',
+  'mates.desc.bishop-queen':
+    'A bishop backs up a weak square next to the king while the queen lands the mating blow.',
+  'mates.desc.knight-queen':
+    'Knight and queen team up: one guards the escape squares while the other delivers checkmate.',
+  'mates.desc.smothered':
+    'Boxed in by its own pieces, the king has no flight squares and cannot block a knight check.',
+  'mates.desc.edge':
+    'A minor piece or king seals off escape squares on the edge while the rook delivers mate.',
+  'mates.desc.opening-traps':
+    'Classic early checkmates striking the weak f7/f2 square or an exposed king diagonal.',
+  'mates.desc.mate-in-2':
+    'Use a forcing check or sacrifice on move 1 to leave the opponent helpless on move 2.',
+  'mates.hint.back-rank-rook':
+    'The king is trapped behind its own pawns — slide your rook to the back rank.',
+  'mates.hint.back-rank-queen':
+    'The enemy king is boxed in by its pawns — check along the back rank with your queen.',
+  'mates.hint.back-rank-capture':
+    'Capture the lone rook guarding the back rank to deliver checkmate.',
+  'mates.hint.queen-kiss-king':
+    'Place your queen right next to the enemy king on a square defended by your king.',
+  'mates.hint.queen-kiss-pawn':
+    'Move your queen right beside the enemy king on the square protected by your pawn.',
+  'mates.hint.queen-kiss-rook':
+    'Take the pawn right next to the king with your queen, backed up by your rook.',
+  'mates.hint.ladder-rank':
+    'One rook cuts off the escape rank; send the other rook to the edge rank.',
+  'mates.hint.ladder-file':
+    'One rook cuts off the file; bring the other rook to the edge file to checkmate.',
+  'mates.hint.ladder-queen':
+    'Your rook seals off the b-file; slide your queen onto the a-file for checkmate.',
+  'mates.hint.bishop-queen-h7':
+    'Your bishop backs up h7 from afar — capture the h7 pawn with your queen.',
+  'mates.hint.bishop-queen-g7':
+    'Your bishop on the long diagonal supports g7 — land your queen there.',
+  'mates.hint.bishop-queen-f7':
+    'Your bishop aims at the weak f7 square — take on f7 with your queen.',
+  'mates.hint.bishop-queen-a7': 'Your bishop protects a7 — capture the a7 pawn with your queen.',
+  'mates.hint.bishop-queen-g2':
+    'Your bishop on the long diagonal defends g2 — capture on g2 with your queen.',
+  'mates.hint.knight-queen-h7': 'Your knight defends h7 — drop your queen onto h7 for checkmate.',
+  'mates.hint.knight-queen-knight':
+    'Your queen already guards every escape square — finish with a knight check.',
+  'mates.hint.knight-queen-f7': 'Your knight supports f7 — take the f7 pawn with your queen.',
+  'mates.hint.smothered-corner':
+    'The king is hemmed in by its own rook and pawns — check the corner with your knight.',
+  'mates.hint.smothered-center':
+    'The king is surrounded by its own pieces and nothing guards d6 — leap in with your knight.',
+  'mates.hint.edge-anastasia':
+    'Your knight covers both g8 and g6 — deliver check along the h-file with your rook.',
+  'mates.hint.edge-arabian':
+    'Your knight covers g8 and defends h7 — drop your rook right next to the king.',
+  'mates.hint.edge-opera':
+    'Your bishop covers e7 and supports d8 — slide your rook to the back rank.',
+  'mates.hint.edge-king-rook':
+    'Your king stands in opposition cutting off three squares — mate on the back rank with your rook.',
+  'mates.hint.opening-scholars':
+    'Scholar’s Mate: capture the weak f7 pawn with your queen, supported by your bishop.',
+  'mates.hint.opening-fools':
+    'The opponent weakened the e1–h4 diagonal — swing your queen to the edge to checkmate.',
+  'mates.hint.opening-legal-1':
+    'Your knight and bishop already seal the escape squares — jump in with your other knight.',
+  'mates.hint.opening-legal-2':
+    'First check on f7 with your bishop to force the king to e7, then mate with a knight.',
+  'mates.hint.m2-back-rank':
+    'Check on the back rank with your front rook to deflect the defender, then recapture for mate.',
+  'mates.hint.m2-philidor':
+    'Your knight defends g8! Sacrifice the queen on g8 to lure the rook, then smother with the knight.',
+  'mates.hint.m2-anastasia':
+    'Sacrifice the queen on h7 to drag the king onto the h-file, then bring the rook over for mate.',
+  'mates.hint.m2-ladder':
+    'Check on the 7th rank to push the king to the edge, then finish with the other rook.',
+  'mates.hint.m2-opera':
+    'Morphy’s Opera mate: sacrifice the queen on b8 to deflect the knight, then slide the rook to d8.',
 
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

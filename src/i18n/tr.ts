@@ -34,6 +34,7 @@ export const tr = {
   'nav.rivals': 'Rakipler',
   'nav.puzzles': 'Bulmaca',
   'nav.hanging': 'Boşa koyma',
+  'nav.mates': 'Mat kalıpları',
   'nav.openings': 'Açılışlar',
   'nav.tactics': 'Orta Oyun',
   'nav.endgames': 'Oyun sonu',
@@ -1024,6 +1025,105 @@ export const tr = {
   'tactics.guide.back': 'Tüm orta oyun dersleri',
   'tactics.guide.variations': 'Taktik senaryolar',
   'tactics.guide.offbook': 'Altın kural',
+
+  'mates.title': 'Mat kalıpları',
+  'mates.intro':
+    'En sık görülen mat kalıplarını tanı ve tahtada tek hamlede ya da iki hamlede bitir.',
+  'mates.loading': 'Mat kalıpları hazırlanıyor…',
+  'mates.allPatterns': 'Tümü',
+  'mates.solvedTotal': '{solved}/{total} çözüldü',
+  'mates.recognize': 'Kalıbı tanı',
+  'mates.mateIn': '{count} hamlede mat',
+  'mates.prompt': 'Mat eden hamleyi bul.',
+  'mates.promptStep2': 'Harika! Şimdi matı bitir.',
+  'mates.replying': 'Rakip zorunlu cevabını oynuyor…',
+  'mates.correct': 'Şah mat! {move}',
+  'mates.correctAlt': 'Şah mat! {move} (alternatif mat da doğru!)',
+  'mates.wrong': 'Olmadı — {move} mat etmiyor.',
+  'mates.wrongStep1': 'Olmadı — {move} zorunlu mat vermiyor.',
+  'mates.solutionLine': 'Çözüm: {line}',
+  'mates.retry': 'Tekrar dene',
+  'mates.next': 'Sonraki pozisyon',
+  'mates.practiceAgain': 'Tekrar pratik yap',
+  'mates.empty.done':
+    'Bu kalıpta bugünlük hepsi tamam! {waiting} pozisyon sıradaki tekrarını bekliyor.',
+  'mates.practiceMode': 'Serbest tekrar modu — istediğin kadar çözebilirsin.',
+  'mates.pattern.back-rank': 'Arka yatay',
+  'mates.pattern.queen-kiss': 'Öpücük matı',
+  'mates.pattern.ladder': 'İki kale merdiveni',
+  'mates.pattern.bishop-queen': 'Fil + Vezir',
+  'mates.pattern.knight-queen': 'At + Vezir',
+  'mates.pattern.smothered': 'Boğulmuş mat',
+  'mates.pattern.edge': 'Kenar matları',
+  'mates.pattern.opening-traps': 'Açılış tuzakları',
+  'mates.pattern.mate-in-2': '2 hamlede mat',
+  'mates.desc.back-rank':
+    'Rok yapmış şah kendi piyonlarının arkasında hapisken kale ya da vezir son sıradan mat eder.',
+  'mates.desc.queen-kiss':
+    'Vezir, bir taş ya da şahın korumasıyla rakip şahın tam dibine gelip tüm kaçış karelerini kapatır.',
+  'mates.desc.ladder':
+    'İki ağır taş (kale/vezir) yan yana hatları keserek şahı kenarda tek hamlede mat eder.',
+  'mates.desc.bishop-queen':
+    'Fil çaprazdan destek verirken vezir şahın dibindeki zayıf kareye girerek mat eder.',
+  'mates.desc.knight-queen':
+    'At ve vezir birlikte çalışır: biri kaçış karelerini tutarken diğeri mat darbesini vurur.',
+  'mates.desc.smothered':
+    'Rakip şah kendi taşlarıyla çevrili olduğundan atın şahından kaçamaz ve blok yapamaz.',
+  'mates.desc.edge':
+    'Kenarda sıkışan şahın kaçış kareleri hafif taş ya da şahla kesilir, kale son vuruşu yapar.',
+  'mates.desc.opening-traps':
+    'Oyunun ilk hamlelerinde zayıf f7/f2 karesi veya açık çapraz üzerinden gelen klasik matlar.',
+  'mates.desc.mate-in-2':
+    'İlk zorlayıcı şah ya da feda hamlesiyle rakibi tek cevaba zorlayıp ikinci hamlede mat et.',
+  'mates.hint.back-rank-rook': 'Şah kendi piyonlarının arkasında sıkışmış — kalenle son yataya in.',
+  'mates.hint.back-rank-queen':
+    'Rakip şahın önü piyonlarla kapalı — vezirinle son sıradan şah çek.',
+  'mates.hint.back-rank-capture': 'Son yatayı koruyan tek kaleyi alarak arka yatay matını yap.',
+  'mates.hint.queen-kiss-king': 'Şahının koruduğu kareye vezirini rakip şahın tam dibine koy.',
+  'mates.hint.queen-kiss-pawn': 'Piyonunun koruduğu kareye vezirle girip şahı sıkıştır.',
+  'mates.hint.queen-kiss-rook': 'Kalenin dikeyden koruduğu karede vezirinle piyonu alıp mat et.',
+  'mates.hint.ladder-rank': 'Bir kale şahın kaçış yatayını kesiyor; diğer kaleyle son yataya in.',
+  'mates.hint.ladder-file': 'Bir kale dikey hattı kesiyor; diğer kaleyle kenar sütundan şah çek.',
+  'mates.hint.ladder-queen': 'Kalen b-hattını kapatıyor; vezirinle a-hattına geçip şahı mat et.',
+  'mates.hint.bishop-queen-h7': 'Filin h7 karesini uzaktan koruyor — vezirle h7 piyonunu al.',
+  'mates.hint.bishop-queen-g7':
+    'Uzun çaprazdaki filin g7 karesini koruyor — veziri oraya yerleştir.',
+  'mates.hint.bishop-queen-f7':
+    'Filin zayıf f7 karesine bakıyor — vezirinle f7 piyonunu alıp mat et.',
+  'mates.hint.bishop-queen-a7': 'Filin köşedeki a7 karesini koruyor — vezirinle a7 piyonunu al.',
+  'mates.hint.bishop-queen-g2':
+    'Uzun çaprazdaki filin g2 karesini koruyor — vezirle g2 piyonunu al.',
+  'mates.hint.knight-queen-h7': 'Atın h7 karesini koruyor — vezirle h7 karesine girip mat et.',
+  'mates.hint.knight-queen-knight':
+    'Vezirin şahın tüm kaçış karelerini tutuyor — atla şah çekip bitir.',
+  'mates.hint.knight-queen-f7': 'Atın f7 karesini koruyor — vezirinle f7 piyonunu alıp mat et.',
+  'mates.hint.smothered-corner':
+    'Şah kendi kale ve piyonları arasında sıkışık — atla köşeye şah çek.',
+  'mates.hint.smothered-center':
+    'Şah kendi taşlarıyla çevrili ve hiçbir taş d6 karesini tutmuyor — atla sıçra.',
+  'mates.hint.edge-anastasia':
+    'Atın g8 ve g6 kaçış karelerini tutuyor — kalenle kenar hattan şah çek.',
+  'mates.hint.edge-arabian': 'Atın hem g8’i kesiyor hem h7’yi koruyor — kaleyi şahın dibine koy.',
+  'mates.hint.edge-opera': 'Filin e7’yi kesiyor ve d8’i koruyor — kalenle arka yataya in.',
+  'mates.hint.edge-king-rook':
+    'Şahın rakip şahın karşısında üç kareyi kesiyor — kalenle son yataydan mat et.',
+  'mates.hint.opening-scholars': 'Çoban matı: filinin koruduğu zayıf f7 piyonunu vezirle al.',
+  'mates.hint.opening-fools':
+    'Rakip f ve g piyonlarını açıp şah çaprazını zayıflattı — vezirle kenardan şah çek.',
+  'mates.hint.opening-legal-1':
+    'Atın ve filin şahın tüm kaçış karelerini kesiyor — diğer atınla merkeze sıçrayıp mat et.',
+  'mates.hint.opening-legal-2':
+    'Önce filinle f7’den şah çekip şahı e7’ye zorla, sonra atla mat et.',
+  'mates.hint.m2-back-rank':
+    'Önce öndeki kalenle son yataydan şah çekip rakip kaleyi çek, sonra ikinci kaleyle mat et.',
+  'mates.hint.m2-philidor':
+    'Atın g8’i koruyor! Önce veziri g8’e feda edip kaleyi çek, sonra atla boğulmuş mat yap.',
+  'mates.hint.m2-anastasia':
+    'Önce veziri h7’de feda edip şahı h-hattına çek, sonra kalenle kenardan mat et.',
+  'mates.hint.m2-ladder':
+    'Önce bir kaleyle 7. yataydan şah çekip şahı son sıraya it, sonra diğer kaleyle bitir.',
+  'mates.hint.m2-opera':
+    'Morphy’nin Opera matı: önce veziri b8’de feda edip atı d-hattından çek, sonra kalenle d8’den mat et.',
 
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const
