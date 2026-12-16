@@ -19,6 +19,7 @@ import { planPuzzles } from '../core/training/leitner'
 import type { Puzzle } from '../core/training/puzzles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
 import { getGameFilter, listGames } from './games'
@@ -48,6 +49,7 @@ export async function recordActivity(): Promise<void> {
     const log = await getActivityLog()
     await db.settings.put({ key: LOG_KEY, value: addActivity(log, new Date()) })
   })
+  broadcast({ type: 'progress-changed' })
 }
 
 /** Counts one finished exercise toward both the daily total and its category goal (puzzles / openings / sparring). */
@@ -61,6 +63,7 @@ export async function recordCategoryActivity(category: DailyCategory): Promise<v
       value: addCategoryActivity(breakdown, now, category),
     })
   })
+  broadcast({ type: 'progress-changed' })
 }
 
 export interface DailyData {

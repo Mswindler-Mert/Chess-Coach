@@ -19,6 +19,7 @@ import { DiagnosisCard } from '../DiagnosisCard'
 import { timeClassLabel } from '../format'
 import { dashboardPageCache, filterCacheKey } from '../pageCache'
 import { routeHref } from '../router'
+import { SkillRadarSection } from '../SkillRadarSection'
 
 const weekFormat = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' })
 const monthFormat = new Intl.DateTimeFormat(locale(), { month: 'short', year: '2-digit' })
@@ -68,19 +69,9 @@ function Dashboard({ username }: { username: string }) {
     }
   }, [data, now])
 
-  const back = (
-    <a
-      href={routeHref({ name: 'games', username })}
-      className="self-start text-sm text-emerald-400 hover:underline"
-    >
-      ← {t('nav.backToGames')}
-    </a>
-  )
-
   if (!data || !stats) {
     return (
       <div className="flex flex-col gap-3">
-        {back}
         <p className="text-slate-400">{t('dashboard.loading')}</p>
       </div>
     )
@@ -100,13 +91,14 @@ function Dashboard({ username }: { username: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {back}
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
         <p className="text-sm text-slate-400">
           {t('dashboard.scope', { scope, analyzed: summary.games, games: data.games.length })}
         </p>
       </header>
+
+      <SkillRadarSection skills={data.skills} fourteenDays={data.fourteenDays} />
 
       <DiagnosisCard username={username} diagnosis={data.diagnosis} />
 

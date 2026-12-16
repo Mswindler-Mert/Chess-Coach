@@ -1,3 +1,4 @@
+import type { MessageKey } from '../i18n'
 import type { Route } from './router'
 
 export type Section =
@@ -10,6 +11,18 @@ export type Section =
   | 'tactics'
   | 'endgames'
   | 'dashboard'
+
+export const SECTION_LABELS: Record<Section, MessageKey> = {
+  overview: 'nav.overview',
+  games: 'nav.games',
+  rivals: 'nav.rivals',
+  puzzles: 'nav.puzzles',
+  hanging: 'nav.hanging',
+  openings: 'nav.openings',
+  tactics: 'nav.tactics',
+  endgames: 'nav.endgames',
+  dashboard: 'nav.dashboard',
+}
 
 export interface SectionStyle {
   /** Subtle ambient background tint for the active page. */

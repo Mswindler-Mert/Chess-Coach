@@ -2,6 +2,7 @@ import { applyGameFilter, type GameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
 import type { PrincipleWarning } from '../core/openings/principles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
@@ -26,6 +27,7 @@ export async function markGuideLineDone(
   const current = await getGuideProgress(storageKey)
   const next = { ...current, [lineKey]: true }
   await db.settings.put({ key: storageKey, value: next })
+  broadcast({ type: 'progress-changed' })
   return next
 }
 

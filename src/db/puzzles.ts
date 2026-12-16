@@ -4,6 +4,7 @@ import type { PuzzleProgress } from '../core/training/leitner'
 import type { Puzzle } from '../core/training/puzzles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
@@ -59,4 +60,5 @@ export async function listPuzzleProgress(username: string): Promise<Map<string, 
 
 export async function savePuzzleProgress(progress: PuzzleProgress): Promise<void> {
   await db.puzzleProgress.put(progress)
+  broadcast({ type: 'progress-changed', username: progress.username })
 }

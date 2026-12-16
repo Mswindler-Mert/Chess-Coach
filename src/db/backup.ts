@@ -7,6 +7,7 @@ import {
   type Backup,
 } from '../core/backup/backup'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { getActivityLog } from './daily'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
@@ -92,5 +93,6 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
   derived.clear()
   invalidateGames()
   analysisStore.invalidate()
+  broadcast({ type: 'all-changed' })
   return result
 }

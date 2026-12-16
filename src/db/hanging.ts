@@ -6,6 +6,7 @@ import { generateReflexQuestions, type ReflexQuestion } from '../core/training/b
 import type { HangingDrill } from '../core/training/hangingDrills'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db, type AnalysisRecord } from './schema'
@@ -117,4 +118,5 @@ export async function getReflexBest(username: string): Promise<ReflexBestRecord>
 
 export async function saveReflexBest(username: string, best: ReflexBestRecord): Promise<void> {
   await db.settings.put({ key: reflexKey(username), value: best })
+  broadcast({ type: 'progress-changed', username })
 }

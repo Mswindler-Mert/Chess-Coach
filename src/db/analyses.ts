@@ -2,6 +2,7 @@ import type { ClassCounts } from '../core/analysis/types'
 import type { Color } from '../core/games/model'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { db, type AnalysisRecord } from './schema'
 
@@ -23,6 +24,7 @@ export function getAnalysis(gameId: string): Promise<AnalysisRecord | undefined>
 export async function saveAnalysis(record: AnalysisRecord): Promise<void> {
   await db.analyses.put(record)
   analysisStore.put(record)
+  broadcast({ type: 'analysis-saved', username: record.username, gameId: record.gameId })
 }
 
 export async function analyzedGameIds(username: string): Promise<Set<string>> {

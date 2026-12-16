@@ -1,4 +1,12 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import { OPENING_GUIDES } from '../core/openings/guides'
+import { TACTIC_LESSONS } from '../core/openings/tacticLessons'
+import { isAbortError } from '../core/util/chunked'
+import { loadDailyPlan } from '../db/daily'
+import { getGameFilter } from '../db/games'
+import { getGuideProgress, getOpeningProgress, TACTIC_PROGRESS_KEY } from '../db/openings'
+import { trainingResolver } from '../db/training'
+import { analysisRunner } from '../engine/runner'
 import { t } from '../i18n'
 import { startBackgroundWork } from './background'
 import {
@@ -14,17 +22,123 @@ import {
   TacticsPage,
 } from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
-import { activeSection, SECTION_STYLES } from './sections'
+import {
+  hasCompletedOnboarding,
+  markOnboardingCompleted,
+  rememberGroupSection,
+  type NavBadgeCounts,
+} from './navGroups'
+import { Onboarding } from './Onboarding'
 import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
 import { OverviewPage } from './pages/OverviewPage'
 import { useRoute } from './router'
+import { activeSection, SECTION_STYLES } from './sections'
+import { SectionTabs } from './SectionTabs'
+
+const OPENINGS_TOTAL = OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0)
+const TACTICS_TOTAL = TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0)
+
+function useNavCounts(username: string | null): NavBadgeCounts {
+  const [counts, setCounts] = useState<NavBadgeCounts>({
+    puzzles: 0,
+    hanging: 0,
+    openingsDone: 0,
+    openingsTotal: OPENINGS_TOTAL,
+    tacticsDone: 0,
+    tacticsTotal: TACTICS_TOTAL,
+  })
+
+  useEffect(() => {
+    if (!username) return
+    const controller = new AbortController()
+    let inFlight = false
+    let pending = false
+
+    const loadOnce = async () => {
+      const [filter, opProg, tacProg] = await Promise.all([
+        getGameFilter(),
+        getOpeningProgress(),
+        getGuideProgress(TACTIC_PROGRESS_KEY),
+      ])
+      if (controller.signal.aborted) return
+      // Read-only: count stored training data, never compute it here. Otherwise, on a first fill,
+      // the badges would compete with the page for the main thread (P7).
+      const daily = await loadDailyPlan(username, Date.now(), filter, {
+        signal: controller.signal,
+        mode: 'read-only',
+      })
+      if (controller.signal.aborted) return
+      const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
+      const hangingItem = daily.plan.find((i) => i.kind === 'hanging')
+      const openingsDone = Object.values(opProg).filter(Boolean).length
+      const tacticsDone = Object.values(tacProg).filter(Boolean).length
+      setCounts({
+        puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
+        hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
+        openingsDone,
+        openingsTotal: OPENINGS_TOTAL,
+        tacticsDone,
+        tacticsTotal: TACTICS_TOTAL,
+      })
+    }
+
+    const scheduleLoad = async () => {
+      if (inFlight) {
+        pending = true
+        return
+      }
+      inFlight = true
+      try {
+        do {
+          pending = false
+          await loadOnce()
+        } while (pending && !controller.signal.aborted)
+      } catch (error) {
+        if (!isAbortError(error)) {
+          // Ignore transient db errors in navigation badges.
+        }
+      } finally {
+        inFlight = false
+      }
+    }
+
+    void scheduleLoad()
+    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
+    const unsubscribeTraining = trainingResolver.subscribe(() => void scheduleLoad())
+    return () => {
+      controller.abort()
+      unsubscribe()
+      unsubscribeTraining()
+    }
+  }, [username])
+
+  return counts
+}
 
 export default function App() {
   const route = useRoute()
   const routeUsername = route.name !== 'import' && 'username' in route ? route.username : null
+  const section = activeSection(route)
+  const counts = useNavCounts(routeUsername)
+
+  // Auto-open once for a first-time user; afterwards only via the "show tour again" link.
+  const [onboardingState, setOnboardingState] = useState<'auto' | 'open' | 'closed'>('auto')
+  const onboardingOpen =
+    onboardingState === 'open' ||
+    (onboardingState === 'auto' && routeUsername !== null && !hasCompletedOnboarding())
 
   useEffect(() => preloadAllPagesIdle(), [])
+
+  useEffect(() => {
+    if (section) rememberGroupSection(section)
+  }, [section])
+
+  const openOnboarding = useCallback(() => setOnboardingState('open'), [])
+  const closeOnboarding = useCallback(() => {
+    markOnboardingCompleted()
+    setOnboardingState('closed')
+  }, [])
 
   useEffect(() => {
     // Allow deep links arriving via `?gameId=...` / `?pgn=...` search params to route to `#/import`.
@@ -73,12 +187,16 @@ export default function App() {
     )
   }
 
-  const section = activeSection(route)
   const sectionGlow = section ? SECTION_STYLES[section].pageGlow : undefined
 
   return (
     <div className="min-h-dvh text-slate-100 lg:flex">
-      <DesktopSidebar route={route} username={routeUsername} />
+      <DesktopSidebar
+        route={route}
+        username={routeUsername}
+        counts={counts}
+        onShowOnboarding={openOnboarding}
+      />
 
       <div
         className="flex min-w-0 flex-1 flex-col transition-[background-image] duration-300"
@@ -90,9 +208,11 @@ export default function App() {
             : undefined
         }
       >
-        <MobileTopBar username={routeUsername} />
+        <MobileTopBar username={routeUsername} onShowOnboarding={openOnboarding} />
 
         <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pb-6">
+          <SectionTabs route={route} username={routeUsername} counts={counts} />
+
           <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
             {route.name === 'overview' && (
               <OverviewPage key={route.username} username={route.username} />
@@ -165,7 +285,9 @@ export default function App() {
         </main>
       </div>
 
-      <BottomNav route={route} username={routeUsername} />
+      <BottomNav route={route} username={routeUsername} counts={counts} />
+
+      {onboardingOpen && <Onboarding onClose={closeOnboarding} />}
     </div>
   )
 }

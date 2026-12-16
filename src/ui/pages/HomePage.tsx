@@ -17,8 +17,6 @@ const features: { num: string; title: MessageKey; body: MessageKey }[] = [
   { num: '02', title: 'home.features.hanging.title', body: 'home.features.hanging.body' },
   { num: '03', title: 'home.features.openings.title', body: 'home.features.openings.body' },
   { num: '04', title: 'home.features.daily.title', body: 'home.features.daily.body' },
-  { num: '05', title: 'home.features.endgames.title', body: 'home.features.endgames.body' },
-  { num: '06', title: 'home.features.dashboard.title', body: 'home.features.dashboard.body' },
 ]
 
 export function HomePage() {
@@ -207,7 +205,7 @@ export function HomePage() {
         <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-100">
           {t('home.features.title')}
         </h2>
-        <ol className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((feature) => (
             <li
               key={feature.title}

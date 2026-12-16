@@ -10,6 +10,7 @@ import {
 } from '../core/games/importReview'
 import { normalizeGame, type Game } from '../core/games/model'
 import { buildPgnFromTcn } from '../core/games/tcn'
+import { broadcast } from './crossTab'
 import {
   createSyncStore,
   findGameByChessComId,
@@ -169,6 +170,7 @@ export async function confirmImport(preview: ImportPreview): Promise<Game> {
   } else {
     await db.games.put(preview.game)
     invalidateGames(preview.game.username)
+    broadcast({ type: 'games-changed', username: preview.game.username })
   }
   if (preview.match !== 'none') await setLastUsername(saved.username)
   return saved

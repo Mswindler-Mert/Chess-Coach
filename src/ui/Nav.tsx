@@ -1,149 +1,64 @@
-﻿import { useEffect, useState, useSyncExternalStore } from 'react'
-import { OPENING_GUIDES } from '../core/openings/guides'
-import { TACTIC_LESSONS } from '../core/openings/tacticLessons'
-import { isAbortError } from '../core/util/chunked'
-import { loadDailyPlan } from '../db/daily'
-import { getGameFilter } from '../db/games'
-import { getGuideProgress, getOpeningProgress, TACTIC_PROGRESS_KEY } from '../db/openings'
-import { trainingResolver } from '../db/training'
+﻿import { useSyncExternalStore } from 'react'
 import { analysisRunner } from '../engine/runner'
-import { t, type MessageKey } from '../i18n'
+import { t } from '../i18n'
 import { AnalysisBadge } from './analysis'
 import { useAnalysisRunner } from './analysisStyles'
 import { accountLabel } from './format'
 import { LanguageSwitch } from './LanguageSwitch'
 import { preloadSection } from './lazyPages'
+import {
+  groupBadge,
+  groupForRoute,
+  NAV_GROUPS,
+  resolveGroupSection,
+  type NavBadgeCounts,
+  type NavGroup,
+  type NavGroupIcon,
+} from './navGroups'
 import { routeHref, type Route } from './router'
-import { activeSection, SECTION_STYLES, type Section } from './sections'
+import { SECTION_STYLES } from './sections'
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound } from './sound'
 import { ThemeSwitch } from './ThemeSwitch'
 
-interface NavItem {
-  id: Section
-  label: MessageKey
-  mobile?: boolean
-  icon: (className: string) => React.ReactNode
+const GROUP_ICONS: Record<NavGroupIcon, (className: string) => React.ReactNode> = {
+  today: (c) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  ),
+  games: (c) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+      <circle cx="12" cy="12" r="9" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 2" />
+    </svg>
+  ),
+  training: (c) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3" />
+      <path strokeLinecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+    </svg>
+  ),
+  lessons: (c) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22V5.5Zm16 0A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 2V5.5Z"
+      />
+    </svg>
+  ),
 }
 
-const ITEMS: readonly NavItem[] = [
-  {
-    id: 'overview',
-    label: 'nav.overview',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-    ),
-  },
-  {
-    id: 'games',
-    label: 'nav.games',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <circle cx="12" cy="12" r="9" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 2" />
-      </svg>
-    ),
-  },
-  {
-    id: 'rivals',
-    label: 'nav.rivals',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M14.5 5.5 19 10m-9.5 4.5L5 19m3-1 2 2m-5-5 2 2M14 6l4-4 4 4-4 4M3 21l8-8m2-2 8-8"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'puzzles',
-    label: 'nav.puzzles',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'hanging',
-    label: 'nav.hanging',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <circle cx="12" cy="12" r="8" />
-        <circle cx="12" cy="12" r="3" />
-        <path strokeLinecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-      </svg>
-    ),
-  },
-  {
-    id: 'openings',
-    label: 'nav.openings',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22V5.5Zm16 0A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 2V5.5Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'tactics',
-    label: 'nav.tactics',
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M12 3 3 8l9 5 9-5-9-5Zm-6 7.5v5.2a8 8 0 0 0 12 0v-5.2"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'endgames',
-    label: 'nav.endgames',
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M12 3v4m-2-2h4m-6 14h8l1.5-8-3.5 2-2-4-2 4-3.5-2L8 19Zm-1 2h10"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'dashboard',
-    label: 'nav.dashboard',
-    mobile: true,
-    icon: (c) => (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} className={c}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16M7 16v-5m5 5V7m5 9v-8" />
-      </svg>
-    ),
-  },
-]
+function groupHref(group: NavGroup, username: string): string {
+  return routeHref({ name: resolveGroupSection(group), username })
+}
 
-function sectionHref(section: Section, username: string): string {
-  return routeHref({ name: section, username })
+function preloadGroup(group: NavGroup): void {
+  for (const section of group.sections) preloadSection(section)
 }
 
 export function SoundToggle() {
@@ -195,92 +110,6 @@ export function SoundToggle() {
   )
 }
 
-interface SidebarCounts {
-  puzzles: number
-  hanging: number
-  openingsDone: number
-  openingsTotal: number
-  tacticsDone: number
-  tacticsTotal: number
-}
-
-function useSidebarCounts(username: string): SidebarCounts {
-  const [counts, setCounts] = useState<SidebarCounts>({
-    puzzles: 0,
-    hanging: 0,
-    openingsDone: 0,
-    openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
-    tacticsDone: 0,
-    tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
-  })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let inFlight = false
-    let pending = false
-
-    const loadOnce = async () => {
-      const [filter, opProg, tacProg] = await Promise.all([
-        getGameFilter(),
-        getOpeningProgress(),
-        getGuideProgress(TACTIC_PROGRESS_KEY),
-      ])
-      if (controller.signal.aborted) return
-      // Read-only: count stored training data, never compute it here. Otherwise, on a first fill,
-      // the badges would compete with the page for the main thread (P7).
-      const daily = await loadDailyPlan(username, Date.now(), filter, {
-        signal: controller.signal,
-        mode: 'read-only',
-      })
-      if (controller.signal.aborted) return
-      const puzzleItem = daily.plan.find((i) => i.kind === 'puzzles')
-      const hangingItem = daily.plan.find((i) => i.kind === 'hanging')
-      const openingsDone = Object.values(opProg).filter(Boolean).length
-      const tacticsDone = Object.values(tacProg).filter(Boolean).length
-      setCounts({
-        puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
-        hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
-        openingsDone,
-        openingsTotal: OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0),
-        tacticsDone,
-        tacticsTotal: TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0),
-      })
-    }
-
-    const scheduleLoad = async () => {
-      if (inFlight) {
-        pending = true
-        return
-      }
-      inFlight = true
-      try {
-        do {
-          pending = false
-          await loadOnce()
-        } while (pending && !controller.signal.aborted)
-      } catch (error) {
-        if (!isAbortError(error)) {
-          // Ignore transient db errors in sidebar badges.
-        }
-      } finally {
-        inFlight = false
-      }
-    }
-
-    void scheduleLoad()
-    const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
-    const unsubscribeTraining = trainingResolver.subscribe(() => void scheduleLoad())
-    return () => {
-      controller.abort()
-      unsubscribe()
-      unsubscribeTraining()
-    }
-  }, [username])
-
-  return counts
-}
-
-/** Roomier fixed left desktop sidebar with colour-coded sections. */
 async function clearPwaCacheAndReload(): Promise<void> {
   try {
     if ('serviceWorker' in navigator) {
@@ -296,10 +125,20 @@ async function clearPwaCacheAndReload(): Promise<void> {
   }
 }
 
-export function DesktopSidebar({ route, username }: { route: Route; username: string }) {
-  const current = activeSection(route)
+/** Roomier fixed left desktop sidebar with 4 colour-coded navigation groups. */
+export function DesktopSidebar({
+  route,
+  username,
+  counts,
+  onShowOnboarding,
+}: {
+  route: Route
+  username: string
+  counts: NavBadgeCounts
+  onShowOnboarding: () => void
+}) {
+  const activeGroup = groupForRoute(route)
   const runner = useAnalysisRunner()
-  const counts = useSidebarCounts(username)
   const running = runner.status === 'running' && runner.username === username
 
   return (
@@ -381,28 +220,19 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
         </div>
       </div>
 
-      {/* Colour-coded primary navigation */}
+      {/* 4 grouped primary navigation items */}
       <nav aria-label={t('app.title')} className="flex flex-1 flex-col gap-1.5 overflow-y-auto">
-        {ITEMS.map((item) => {
-          const active = current === item.id
-          const style = SECTION_STYLES[item.id]
-          const badge =
-            item.id === 'puzzles' && counts.puzzles > 0
-              ? String(counts.puzzles)
-              : item.id === 'hanging' && counts.hanging > 0
-                ? String(counts.hanging)
-                : item.id === 'openings' && counts.openingsDone < counts.openingsTotal
-                  ? `${counts.openingsDone}/${counts.openingsTotal}`
-                  : item.id === 'tactics' && counts.tacticsDone < counts.tacticsTotal
-                    ? `${counts.tacticsDone}/${counts.tacticsTotal}`
-                    : null
+        {NAV_GROUPS.map((group) => {
+          const active = activeGroup?.id === group.id
+          const style = SECTION_STYLES[group.sections[0]]
+          const badge = groupBadge(group, counts)
           return (
             <a
-              key={item.id}
-              href={sectionHref(item.id, username)}
+              key={group.id}
+              href={groupHref(group, username)}
               aria-current={active ? 'page' : undefined}
-              onPointerEnter={() => preloadSection(item.id)}
-              onFocus={() => preloadSection(item.id)}
+              onPointerEnter={() => preloadGroup(group)}
+              onFocus={() => preloadGroup(group)}
               className={`flex items-center justify-between gap-2.5 rounded-xl border-l-[3px] px-3 py-2.5 text-[15px] font-medium transition-all ${
                 active
                   ? `${style.activeBg} ${style.activeBorder} font-semibold shadow-sm`
@@ -414,9 +244,9 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
                   aria-hidden="true"
                   className={`grid size-8 shrink-0 place-items-center rounded-lg ${style.iconBg} ${style.iconText}`}
                 >
-                  {item.icon('size-4')}
+                  {GROUP_ICONS[group.icon]('size-4')}
                 </span>
-                <span>{t(item.label)}</span>
+                <span>{t(group.label)}</span>
               </span>
               {badge && (
                 <span
@@ -431,16 +261,32 @@ export function DesktopSidebar({ route, username }: { route: Route; username: st
       </nav>
 
       {/* Footer utility controls */}
-      <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-        <SoundToggle />
-        <LanguageSwitch />
+      <div className="flex flex-col gap-2.5 border-t border-slate-800/80 pt-3">
+        <button
+          type="button"
+          onClick={onShowOnboarding}
+          className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-800/90 bg-slate-900/60 px-3 text-xs font-medium text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+        >
+          <span aria-hidden="true">?</span>
+          <span>{t('nav.showOnboarding')}</span>
+        </button>
+        <div className="flex items-center justify-between gap-2">
+          <SoundToggle />
+          <LanguageSwitch />
+        </div>
       </div>
     </aside>
   )
 }
 
 /** Compact top header shown only on mobile / tablet screens. */
-export function MobileTopBar({ username }: { username: string }) {
+export function MobileTopBar({
+  username,
+  onShowOnboarding,
+}: {
+  username: string
+  onShowOnboarding: () => void
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 backdrop-blur-md lg:hidden">
       <div className="mx-auto flex items-center justify-between gap-2 px-4 py-2.5">
@@ -460,6 +306,15 @@ export function MobileTopBar({ username }: { username: string }) {
         </a>
         <div className="flex items-center gap-1.5">
           <AnalysisBadge />
+          <button
+            type="button"
+            onClick={onShowOnboarding}
+            aria-label={t('nav.showOnboarding')}
+            title={t('nav.showOnboarding')}
+            className="grid size-9 place-items-center rounded-lg border border-slate-800 bg-slate-900 font-mono text-xs font-bold text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+          >
+            ?
+          </button>
           <ThemeSwitch />
           <SoundToggle />
           <LanguageSwitch />
@@ -469,32 +324,49 @@ export function MobileTopBar({ username }: { username: string }) {
   )
 }
 
-/** Fixed bottom tab bar on mobile screens so every key module is one tap away. */
-export function BottomNav({ route, username }: { route: Route; username: string }) {
-  const current = activeSection(route)
-  const mobileItems = ITEMS.filter((i) => i.mobile)
+/** Fixed bottom tab bar on mobile screens showing the exact same 4 navigation groups. */
+export function BottomNav({
+  route,
+  username,
+  counts,
+}: {
+  route: Route
+  username: string
+  counts: NavBadgeCounts
+}) {
+  const activeGroup = groupForRoute(route)
   return (
     <nav
       aria-label={t('app.title')}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <div className="grid grid-cols-6">
-        {mobileItems.map((item) => {
-          const active = current === item.id
-          const style = SECTION_STYLES[item.id]
+      <div className="grid grid-cols-4">
+        {NAV_GROUPS.map((group) => {
+          const active = activeGroup?.id === group.id
+          const style = SECTION_STYLES[group.sections[0]]
+          const badge = groupBadge(group, counts)
           return (
             <a
-              key={item.id}
-              href={sectionHref(item.id, username)}
+              key={group.id}
+              href={groupHref(group, username)}
               aria-current={active ? 'page' : undefined}
-              onPointerEnter={() => preloadSection(item.id)}
-              onFocus={() => preloadSection(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] leading-tight font-medium transition-colors ${
+              onPointerEnter={() => preloadGroup(group)}
+              onFocus={() => preloadGroup(group)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] leading-tight font-medium transition-colors ${
                 active ? style.mobileText : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <span aria-hidden="true">{item.icon('size-5')}</span>
-              <span className="max-w-full truncate px-0.5">{t(item.label)}</span>
+              <span className="relative" aria-hidden="true">
+                {GROUP_ICONS[group.icon]('size-5')}
+                {badge && (
+                  <span
+                    className={`absolute -top-1.5 -right-3 rounded-full px-1.5 py-px font-mono text-[9px] leading-tight font-bold ${style.badgeBg}`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate px-1">{t(group.label)}</span>
             </a>
           )
         })}

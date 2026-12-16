@@ -3,6 +3,7 @@ import type { OwnEndgame } from '../core/endgames/fromGames'
 import { applyGameFilter } from '../core/games/filter'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
+import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getGameFilter, listGames } from './games'
 import { db } from './schema'
@@ -60,7 +61,7 @@ export async function recordEndgameAttempt(
   solved: boolean,
   moves: number,
 ): Promise<EndgameProgress> {
-  return db.transaction('rw', db.settings, async () => {
+  const result = await db.transaction('rw', db.settings, async () => {
     const all = await getEndgameProgress()
     const previous = all[id] ?? { attempts: 0, solved: false, bestMoves: null }
     const next: EndgameProgress = {
@@ -74,4 +75,6 @@ export async function recordEndgameAttempt(
     await db.settings.put({ key: PROGRESS_KEY, value: { ...all, [id]: next } })
     return next
   })
+  broadcast({ type: 'progress-changed' })
+  return result
 }

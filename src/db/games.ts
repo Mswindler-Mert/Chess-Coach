@@ -14,6 +14,7 @@ import { extractChessComGameInfo, IMPORTED_GAME_PREFIX } from '../core/games/imp
 import { normalizeGame, type Game, type TimeClass } from '../core/games/model'
 import { sameMoveSequence } from '../core/games/replay'
 import { analysisStore } from './analysisStore'
+import { broadcast, registerGamesInvalidator } from './crossTab'
 import { db, type ChessCoachDb } from './schema'
 
 export function createSyncStore(username: string, database: ChessCoachDb = db): SyncStore {
@@ -65,6 +66,11 @@ export function createSyncStore(username: string, database: ChessCoachDb = db): 
       )
       invalidateGames(username)
       if (reconciledAnalysis && database === db) analysisStore.invalidate(username)
+      if (database === db) {
+        broadcast(
+          reconciledAnalysis ? { type: 'all-changed' } : { type: 'games-changed', username },
+        )
+      }
     },
   }
 }
@@ -93,6 +99,9 @@ export function createLichessStore(account: string, database: ChessCoachDb = db)
         })
       })
       invalidateGames(account)
+      if (database === db) {
+        broadcast({ type: 'games-changed', username: account })
+      }
     },
   }
 }
@@ -156,6 +165,8 @@ export function invalidateGames(username?: string): void {
   }
 }
 
+registerGamesInvalidator(invalidateGames)
+
 export function listGames(username: string): Promise<Game[]> {
   let pending = gamesCache.get(username)
   if (!pending) {
@@ -200,6 +211,7 @@ export async function findGameByChessComId(
 export async function saveSparringGame(game: Game): Promise<void> {
   await db.games.put(game)
   invalidateGames(game.username)
+  broadcast({ type: 'games-changed', username: game.username })
 }
 
 export async function lastSyncedAt(username: string): Promise<number | null> {

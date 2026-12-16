@@ -17,16 +17,14 @@ export const en: Record<MessageKey, string> = {
   'home.continue': 'Continue as {username}',
   'home.features.title': 'What’s inside?',
   'home.features.puzzles.title': 'Puzzles from my mistakes',
-  'home.features.puzzles.body': 'Find the best move in the position before each of your mistakes.',
+  'home.features.puzzles.body': 'Find the best move right before each of your real mistakes.',
   'home.features.hanging.title': 'Spot the hanging piece',
-  'home.features.hanging.body':
-    'Practise with real moments from your games to stop hanging pieces and missing free ones.',
+  'home.features.hanging.body': 'Train yourself to stop dropping pieces and spot free ones.',
   'home.features.daily.title': 'Daily training plan',
-  'home.features.daily.body':
-    'A short personalised plan every day with streak tracking to keep you improving.',
-  'home.features.openings.title': 'Openings',
+  'home.features.daily.body': 'Stay consistent with a 10-minute daily goal and streak tracker.',
+  'home.features.openings.title': 'Guided lessons',
   'home.features.openings.body':
-    'See which openings you play and where you break opening principles.',
+    'Step-by-step opening guides, middlegame tactics, and endgame lessons.',
   'home.features.endgames.title': 'Endgames',
   'home.features.endgames.body':
     'Replay the endgames you let slip and the basic mates against Stockfish.',
@@ -44,6 +42,11 @@ export const en: Record<MessageKey, string> = {
   'nav.tactics': 'Middlegame',
   'nav.endgames': 'Endgames',
   'nav.dashboard': 'Stats',
+  'nav.group.today': 'Today',
+  'nav.group.games': 'My Games',
+  'nav.group.training': 'Training',
+  'nav.group.lessons': 'Lessons',
+  'nav.showOnboarding': 'Show intro again',
   'nav.changeUser': 'Change user',
   'nav.backToGames': 'Back to games',
   'nav.language': 'Language',
@@ -615,6 +618,43 @@ export const en: Record<MessageKey, string> = {
   'overview.recent.all': 'All games →',
   'overview.sidebar.engineIdle': 'Engine ready',
   'overview.sidebar.engineWorking': 'Analysing {remaining|# game|# games}',
+  'overview.weakness.kicker': 'BIGGEST WEAKNESS',
+  'overview.weakness.hungPiece':
+    'In recent games you hung your {piece} most often ({count|# time|# times}).',
+  'overview.weakness.motif': 'Your most frequent mistake: {motif} ({count|# time|# times}).',
+  'overview.weakness.empty':
+    'As your games are analysed, your biggest weakness and a targeted drill will appear here.',
+  'overview.weakness.ctaHanging': 'Practise hanging pieces →',
+  'overview.weakness.ctaPuzzles': 'Practise this →',
+  'overview.weakness.ctaGames': 'View my games →',
+  'overview.moreDetails': 'More details',
+  'overview.moreDetailsHint': 'Skill radar, personal diagnosis, mistake motifs and recent games',
+  'onboarding.dialogLabel': 'App introduction',
+  'onboarding.stepCounter': '{current} / {total}',
+  'onboarding.skip': 'Skip',
+  'onboarding.back': 'Back',
+  'onboarding.next': 'Next →',
+  'onboarding.start': 'Get started',
+  'onboarding.stepDot': 'Step {step}',
+  'onboarding.step1.title': 'Learn from your own games',
+  'onboarding.step1.body':
+    'Chess Coach scans your Chess.com or Lichess games right in your browser, spots the mistakes you repeat, and turns them into personal practice.',
+  'onboarding.step2.title': 'Games are analysed automatically',
+  'onboarding.step2.body':
+    'Stockfish runs in the background starting with your newest games and saves every finished game on your device. While it works, you can jump straight into Openings or Endgames under Lessons.',
+  'onboarding.step3.title': '4 simple sections',
+  'onboarding.step3.body':
+    'Everything is grouped into four places, with sub-tabs at the top of each section:',
+  'onboarding.step3.today': 'Your daily goal, one clear next step, and your streak.',
+  'onboarding.step3.games': 'Your game list, stats dashboard, and rival prep.',
+  'onboarding.step3.training': 'Puzzles from your mistakes and hanging-piece drills.',
+  'onboarding.step3.lessons': 'Opening guides, middlegame tactics, and endgames.',
+  'onboarding.step4.title': 'Just 10 minutes a day',
+  'onboarding.step4.body':
+    'The fastest way to climb is stopping piece drops and spotting free pieces. Solve a few puzzles and hanging-piece drills each day to keep your streak alive.',
+  'onboarding.step5.title': 'You’re ready to start!',
+  'onboarding.step5.body':
+    'Tap “Start now” on your Today screen to jump into your first drill. You can reopen this intro anytime from the bottom of the menu.',
   'app.crashed': 'Something went wrong',
   'app.crashedHint':
     'This page could not be shown. Your data is still on this device; try reloading or going back home.',
