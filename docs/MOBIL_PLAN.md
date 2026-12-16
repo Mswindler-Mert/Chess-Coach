@@ -5,6 +5,7 @@
 ## Aşama 1 – PWA'yı gerçek telefonda denemek (≈ 1 akşam)
 
 ### Hazırlık
+
 - Service worker sadece HTTPS'te (ya da localhost'ta) çalışır. Bu yüzden kurulum denemesi yayındaki siteyle yapılır:
   https://mswindler-mert.github.io/Chess-Coach/ . Denenecek sürüm önce `main`'e alınıp yayınlanmalı.
 - Sadece düzen ve dokunmatik his için hızlı deneme yerel ağdan da olur: `npm run dev -- --host`. Telefon
@@ -13,6 +14,7 @@
   sayfasından telefondaki sekmenin konsoluna bak.
 
 ### Kontrol listesi (Android Chrome ve iPhone Safari, ikisinde de)
+
 1. **Kurulum:** "Ana ekrana ekle"/"Uygulamayı yükle" çıkıyor mu? İkon, açılış ekranı ve tam ekran açılış doğru mu?
 2. **Çevrimdışı:** Uygulamayı bir kez açtıktan sonra uçak modunda aç. Oyun listesi, bir bulmaca ve bir oyun
    sonu dersi (motor hamlesi) çalışıyor mu?
@@ -31,11 +33,13 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
 ## Aşama 2 – Android uygulaması (Capacitor) (≈ 2–3 akşam)
 
 ### Gerekenler (Windows)
+
 - Android Studio (SDK + emülatör), JDK 21 (Android Studio ile gelir).
 - Yeni bağımlılıklar: `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`. Gerekirse sonra
   `@capacitor/filesystem` + `@capacitor/share` (yedek dosyası için).
 
 ### Adımlar
+
 1. **Ayrı derleme modu:** `vite build --mode capacitor`.
    - `base: './'` (GitHub Pages'teki `/Chess-Coach/` uygulamada çalışmaz).
    - PWA eklentisi bu modda kapalı. Uygulama dosyaları zaten cihazda olduğu için SW gereksiz, üstelik güncellemeyi karıştırır.
@@ -54,10 +58,12 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
 6. **CI:** İsteğe bağlı olarak GitHub Actions'ta APK derleyen ayrı bir iş. İmza anahtarı GitHub Secrets'ta tutulur, repoya asla girmez.
 
 ### Lisans notu
+
 Stockfish GPL-3.0 olduğundan APK'yı dağıtırken kaynak kod bağlantısı (GitHub reposu) uygulamanın
 "Hakkında" kısmında ve mağaza açıklamasında yer almalı.
 
 ## Sıra
+
 1. Bu daldaki yeni özellikler bitip `main`'e alınır ve yayınlanır.
 2. Telefonda Aşama 1'in kontrol listesi (Mert yapar, sonuçları not eder).
 3. Bulunan sorunlar düzeltilir.
