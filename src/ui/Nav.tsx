@@ -1,7 +1,6 @@
-﻿import { useSyncExternalStore } from 'react'
+﻿import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { analysisRunner } from '../engine/runner'
 import { t } from '../i18n'
-import { AnalysisBadge } from './analysis'
 import { useAnalysisRunner } from './analysisStyles'
 import { accountLabel } from './format'
 import { LanguageSwitch } from './LanguageSwitch'
@@ -287,16 +286,40 @@ export function MobileTopBar({
   username: string
   onShowOnboarding: () => void
 }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const runner = useAnalysisRunner()
+  const showAnalysis =
+    runner.status === 'running' && runner.username !== null && runner.remaining > 0
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 backdrop-blur-md lg:hidden">
-      <div className="mx-auto flex items-center justify-between gap-2 px-4 py-2.5">
+      <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2">
         <a
           href={routeHref({ name: 'overview', username })}
-          className="flex items-center gap-2 font-semibold text-slate-100"
+          className="flex min-w-0 items-center gap-2 font-semibold text-slate-100"
         >
           <span
             aria-hidden="true"
-            className="grid size-7 place-items-center rounded-md border border-emerald-500/40 bg-emerald-600/20 text-sm text-emerald-300"
+            className="grid size-7 shrink-0 place-items-center rounded-md border border-emerald-500/40 bg-emerald-600/20 text-sm text-emerald-300"
           >
             ♞
           </span>
@@ -304,20 +327,96 @@ export function MobileTopBar({
             {t('app.title')}
           </span>
         </a>
-        <div className="flex items-center gap-1.5">
-          <AnalysisBadge />
-          <button
-            type="button"
-            onClick={onShowOnboarding}
-            aria-label={t('nav.showOnboarding')}
-            title={t('nav.showOnboarding')}
-            className="grid size-9 place-items-center rounded-lg border border-slate-800 bg-slate-900 font-mono text-xs font-bold text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
-          >
-            ?
-          </button>
-          <ThemeSwitch />
-          <SoundToggle />
-          <LanguageSwitch />
+
+        <div className="flex shrink-0 items-center gap-2">
+          {showAnalysis && runner.username && (
+            <a
+              href={routeHref({ name: 'games', username: runner.username })}
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-emerald-300 hover:text-emerald-200"
+              title={t('analysis.badgeTitle')}
+              role="status"
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-400"
+              />
+              <span className="sm:hidden">
+                {t('analysis.badgeShort', { remaining: runner.remaining })}
+              </span>
+              <span className="hidden sm:inline">
+                {t('analysis.badge', { remaining: runner.remaining })}
+              </span>
+            </a>
+          )}
+
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={t('nav.settings')}
+              aria-expanded={menuOpen}
+              aria-haspopup="true"
+              title={t('nav.settings')}
+              className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="size-5"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.066 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"
+                />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+
+            {menuOpen && (
+              <div
+                role="region"
+                aria-label={t('nav.settings')}
+                className="absolute top-full right-0 z-40 mt-2 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-2xl border border-slate-700/90 bg-slate-900 p-3.5 shadow-2xl shadow-black/70"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <span className="px-0.5 font-mono text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                    {t('nav.theme')}
+                  </span>
+                  <ThemeSwitch showLabel />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
+                  <SoundToggle />
+                  <LanguageSwitch />
+                </div>
+
+                <div className="flex flex-col gap-2 border-t border-slate-800 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      onShowOnboarding()
+                    }}
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+                  >
+                    <span aria-hidden="true">?</span>
+                    <span>{t('nav.showOnboarding')}</span>
+                  </button>
+                  <a
+                    href={routeHref({ name: 'home' })}
+                    onClick={() => setMenuOpen(false)}
+                    className="grid min-h-11 place-items-center rounded-xl border border-slate-800 bg-slate-950/40 px-3 text-sm font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                  >
+                    {t('nav.changeUser')}
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
@@ -356,11 +455,14 @@ export function BottomNav({
                 active ? style.mobileText : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <span className="relative" aria-hidden="true">
-                {GROUP_ICONS[group.icon]('size-5')}
+              <span
+                className="inline-flex h-5 items-center justify-center gap-1"
+                aria-hidden="true"
+              >
+                {GROUP_ICONS[group.icon]('size-5 shrink-0')}
                 {badge && (
                   <span
-                    className={`absolute -top-1.5 -right-3 rounded-full px-1.5 py-px font-mono text-[9px] leading-tight font-bold ${style.badgeBg}`}
+                    className={`rounded-full px-1.5 py-px font-mono text-[10px] leading-tight font-bold whitespace-nowrap ring-1 ring-inset ring-current/20 ${style.badgeBg}`}
                   >
                     {badge}
                   </span>

@@ -163,8 +163,8 @@ export default function App() {
 
   if (!routeUsername) {
     return (
-      <div className="min-h-dvh text-slate-100">
-        <main className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 sm:py-10">
+      <div className="min-h-dvh max-w-full min-w-0 text-slate-100">
+        <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-8 px-4 py-6 sm:py-10">
           {route.name === 'import' ? (
             <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
               <ImportPage
@@ -192,7 +192,7 @@ export default function App() {
   const sectionGlow = section ? SECTION_STYLES[section].pageGlow : undefined
 
   return (
-    <div className="min-h-dvh text-slate-100 lg:flex">
+    <div className="min-h-dvh max-w-full min-w-0 text-slate-100 lg:flex">
       <DesktopSidebar
         route={route}
         username={routeUsername}
@@ -201,7 +201,7 @@ export default function App() {
       />
 
       <div
-        className="flex min-w-0 flex-1 flex-col transition-[background-image] duration-300"
+        className="flex max-w-full min-w-0 flex-1 flex-col transition-[background-image] duration-300"
         style={
           sectionGlow
             ? {
@@ -212,7 +212,7 @@ export default function App() {
       >
         <MobileTopBar username={routeUsername} onShowOnboarding={openOnboarding} />
 
-        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pb-6">
+        <main className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pb-6">
           <SectionTabs route={route} username={routeUsername} counts={counts} />
 
           <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>

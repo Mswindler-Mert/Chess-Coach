@@ -958,3 +958,8 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   blunder, boşa koyulan taş, isabet. Dış veri yok.
 - **Lichess bulmaca paketi yapılmadı:** `lichess_db_puzzle.csv.zst` (~250 MB) indirmesi onay bekliyor.
 - **Mobil plan:** `docs/MOBIL_PLAN.md` (telefonda deneme listesi + Capacitor adımları).
+- **Telefon düzeltmesi (2026-12-17, kullanıcının telefon videosu Gemini Neon ile incelendi):** 360px'te mobil üst çubuk
+  494px'e taşıyor, bütün sayfa yatay kayıyordu. Mobil üst çubukta artık sadece logo, analiz rozeti ve ⚙ ayarlar paneli
+  (tema, ses, dil, tanıtımı tekrar göster, kullanıcı değiştir) var. `html, body`: `overflow-x: clip` ve
+  `overscroll-behavior-y: contain` (aşağı çekince yenileme analizi kesmesin). Tanıtım `max-h-[85dvh]`, düğme satırı hep
+  görünür, tek "Atla". Alt çubuk rozetleri simgenin yanında.

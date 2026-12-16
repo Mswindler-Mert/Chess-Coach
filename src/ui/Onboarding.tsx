@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { t, type MessageKey } from '../i18n'
 import { NAV_GROUPS, type NavGroupId } from './navGroups'
 import { SECTION_STYLES } from './sections'
@@ -74,9 +75,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, stepIndex, total])
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-slate-950/80 p-4 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -85,27 +86,29 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-2xl border border-slate-700/90 bg-slate-900 p-5 shadow-2xl shadow-black/60 sm:p-6"
+        className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-900 p-5 shadow-2xl shadow-black/60 sm:p-6"
       >
         {/* Top bar: step counter + Skip */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 pb-4">
           <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
             {t('onboarding.stepCounter', { current: stepIndex + 1, total })}
           </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-8 rounded-lg px-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
-          >
-            {t('onboarding.skip')}
-          </button>
+          {!isLast && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-8 rounded-lg px-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+            >
+              {t('onboarding.skip')}
+            </button>
+          )}
         </div>
 
         {/* Step content */}
-        <div className="flex flex-col gap-3.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain pr-1">
           <div
             aria-hidden="true"
-            className={`grid size-12 place-items-center rounded-2xl border text-xl ${step.iconClass}`}
+            className={`grid size-12 shrink-0 place-items-center rounded-2xl border text-xl ${step.iconClass}`}
           >
             {step.icon}
           </div>
@@ -139,7 +142,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         {/* Step indicator dots */}
         <nav
           aria-label={t('onboarding.dialogLabel')}
-          className="flex items-center justify-center gap-2 pt-1"
+          className="flex shrink-0 items-center justify-center gap-2 pt-4 pb-3"
         >
           {STEPS.map((_, index) => {
             const active = index === stepIndex
@@ -159,15 +162,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         </nav>
 
         {/* Bottom navigation controls */}
-        <div className="flex items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
           {isFirst ? (
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-11 rounded-xl border border-slate-800 px-4 text-sm font-medium text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
-            >
-              {t('onboarding.skip')}
-            </button>
+            <span />
           ) : (
             <button
               type="button"
@@ -197,6 +194,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
