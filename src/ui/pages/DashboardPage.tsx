@@ -10,6 +10,7 @@ import {
   summarize,
   weeklyFocus,
 } from '../../core/stats/dashboard'
+import type { PeerComparison } from '../../core/stats/peers'
 import { isAbortError } from '../../core/util/chunked'
 import { loadDashboard, type DashboardData } from '../../db/dashboard'
 import { getGameFilter } from '../../db/games'
@@ -101,6 +102,8 @@ function Dashboard({ username }: { username: string }) {
       <SkillRadarSection skills={data.skills} fourteenDays={data.fourteenDays} />
 
       <DiagnosisCard username={username} diagnosis={data.diagnosis} />
+
+      {data.peers.games > 0 && <PeersComparisonCard username={username} peers={data.peers} />}
 
       {summary.games === 0 ? (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-slate-300">
@@ -272,4 +275,147 @@ function Dashboard({ username }: { username: string }) {
       <p className="text-xs text-slate-500">{t('dashboard.note')}</p>
     </div>
   )
+}
+
+function PeersComparisonCard({ username, peers }: { username: string; peers: PeerComparison }) {
+  const verdictText = formatPeerVerdict(peers)
+  const suggestCheck = peers.verdict === 'hung-worse' || peers.verdict === 'blunders-worse'
+
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border border-slate-800 border-t-[3px] border-t-cyan-400 bg-slate-900/95 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <p className="font-mono text-[10px] font-semibold tracking-wider text-cyan-400 uppercase">
+            {t('dashboard.peers.kicker')}
+          </p>
+          <h2 className="text-base font-bold text-slate-100">{t('dashboard.peers.title')}</h2>
+          <p className="text-xs text-slate-400">
+            {t('dashboard.peers.subtitle', { count: peers.games })}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <PeerMetricTile
+          label={t('dashboard.peers.blunders')}
+          youText={fmt1(peers.you.blundersPerGame)}
+          oppText={fmt1(peers.opponents.blundersPerGame)}
+          delta={peers.blunderDelta}
+          higherIsBetter={false}
+          formatDelta={(d) => `${d > 0 ? '+' : ''}${fmt1(d)}`}
+        />
+        <PeerMetricTile
+          label={t('dashboard.peers.hung')}
+          youText={fmt1(peers.you.hungPerGame)}
+          oppText={fmt1(peers.opponents.hungPerGame)}
+          delta={peers.hungDelta}
+          higherIsBetter={false}
+          formatDelta={(d) => `${d > 0 ? '+' : ''}${fmt1(d)}`}
+        />
+        <PeerMetricTile
+          label={t('dashboard.peers.accuracy')}
+          youText={peers.you.accuracy !== null ? fmt1(peers.you.accuracy) : '—'}
+          oppText={peers.opponents.accuracy !== null ? fmt1(peers.opponents.accuracy) : '—'}
+          delta={peers.accuracyDelta}
+          higherIsBetter
+          formatDelta={(d) => `${d > 0 ? '+' : ''}${fmt1(d)}`}
+        />
+      </div>
+
+      {verdictText && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-950/65 px-4 py-3">
+          <p className="text-sm text-slate-200">{verdictText}</p>
+          {suggestCheck && (
+            <a
+              href={routeHref({ name: 'hanging', username, mode: 'check' })}
+              className="shrink-0 text-xs font-semibold text-cyan-300 hover:underline"
+            >
+              {t('dashboard.peers.practiceCheck')} →
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function PeerMetricTile({
+  label,
+  youText,
+  oppText,
+  delta,
+  higherIsBetter,
+  formatDelta,
+}: {
+  label: string
+  youText: string
+  oppText: string
+  delta: number | null
+  higherIsBetter: boolean
+  formatDelta: (delta: number) => string
+}) {
+  const isNeutral = delta === null || Math.abs(delta) < 0.05
+  const better = delta !== null && !isNeutral && (higherIsBetter ? delta > 0 : delta < 0)
+  const badgeClass = isNeutral
+    ? 'bg-slate-800 text-slate-300'
+    : better
+      ? 'bg-emerald-500/20 text-emerald-300'
+      : 'bg-rose-500/20 text-rose-300'
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-slate-800/80 bg-slate-950/65 p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-slate-300">{label}</span>
+        <span
+          className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${badgeClass}`}
+        >
+          {delta === null ? '—' : formatDelta(delta)}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 pt-0.5">
+        <div>
+          <p className="text-[11px] text-slate-400">{t('dashboard.peers.you')}</p>
+          <p className="font-mono text-xl font-bold text-slate-100 tabular-nums">{youText}</p>
+        </div>
+        <div>
+          <p className="text-[11px] text-slate-400">{t('dashboard.peers.opponents')}</p>
+          <p className="font-mono text-xl font-bold text-slate-400 tabular-nums">{oppText}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function formatPeerVerdict(peers: PeerComparison): string | null {
+  switch (peers.verdict) {
+    case 'hung-worse':
+      return t('dashboard.peers.verdict.hungWorse', {
+        opp: fmt1(peers.opponents.hungPerGame),
+        you: fmt1(peers.you.hungPerGame),
+      })
+    case 'blunders-worse':
+      return t('dashboard.peers.verdict.blundersWorse', {
+        opp: fmt1(peers.opponents.blundersPerGame),
+        you: fmt1(peers.you.blundersPerGame),
+      })
+    case 'accuracy-worse':
+      return t('dashboard.peers.verdict.accuracyWorse', {
+        opp: peers.opponents.accuracy !== null ? fmt1(peers.opponents.accuracy) : '—',
+        you: peers.you.accuracy !== null ? fmt1(peers.you.accuracy) : '—',
+      })
+    case 'hung-better':
+      return t('dashboard.peers.verdict.hungBetter', {
+        opp: fmt1(peers.opponents.hungPerGame),
+        you: fmt1(peers.you.hungPerGame),
+      })
+    case 'ahead':
+      return t('dashboard.peers.verdict.ahead')
+    case 'even':
+      return t('dashboard.peers.verdict.even', {
+        you: fmt1(peers.you.hungPerGame),
+        opp: fmt1(peers.opponents.hungPerGame),
+      })
+    case null:
+      return null
+  }
 }

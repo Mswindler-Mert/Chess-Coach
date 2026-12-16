@@ -35,6 +35,7 @@ export const tr = {
   'nav.puzzles': 'Bulmaca',
   'nav.hanging': 'Boşa koyma',
   'nav.mates': 'Mat kalıpları',
+  'nav.vision': 'Görselleştirme',
   'nav.openings': 'Açılışlar',
   'nav.tactics': 'Orta Oyun',
   'nav.endgames': 'Oyun sonu',
@@ -358,6 +359,7 @@ export const tr = {
   'daily.item.puzzles': '{count} bulmaca çöz',
   'daily.item.puzzlesDue': '{count} bulmaca çöz ({due} tekrar zamanı gelmiş)',
   'daily.item.hanging': '{count} boşa koyma alıştırması',
+  'daily.item.mates': '{count} mat kalıbı',
   'daily.item.endgame': 'Oyun sonu: {lesson}',
   'daily.item.review': 'Son oyununun kritik anına bak',
 
@@ -994,6 +996,7 @@ export const tr = {
 
   'hanging.tab.drills': 'Tahtada Bul',
   'hanging.tab.reflex': 'Boşa Koyma Avcısı',
+  'hanging.tab.check': 'Kontrol Alışkanlığı',
   'reflex.title': 'Boşa Koyma Avcısı (10 sn)',
   'reflex.intro':
     'Kendi maçlarından gelen pozisyonlarda 10 saniye içinde güvenli hamleyi seç, seriyi büyüt.',
@@ -1124,6 +1127,92 @@ export const tr = {
     'Önce bir kaleyle 7. yataydan şah çekip şahı son sıraya it, sonra diğer kaleyle bitir.',
   'mates.hint.m2-opera':
     'Morphy’nin Opera matı: önce veziri b8’de feda edip atı d-hattından çek, sonra kalenle d8’den mat et.',
+
+  'vision.title': 'Görselleştirme',
+  'vision.intro':
+    '60 saniyelik hızlı turlarla kare renklerini, koordinatları ve taş hareketlerini ezberle.',
+  'vision.mode.color': 'Kare rengi',
+  'vision.mode.find': 'Kare bul',
+  'vision.mode.moves': 'Taş nereye gider',
+  'vision.desc.color':
+    'Verilen karenin açık mı yoksa koyu mu olduğunu söyle. 60 saniyede en yüksek skoru yap.',
+  'vision.desc.find':
+    'Koordinatları gizli boş tahtada istenen kareye dokun. Tahta yönünü üstten değiştirebilirsin.',
+  'vision.desc.moves':
+    'Boş tahtadaki taşın gidebileceği tüm kareleri seç ve kontrol et. Yeşil doğru, kırmızı kaçan, turuncu yanlış.',
+  'vision.orientation': 'Tahta yönü',
+  'vision.score': 'Skor',
+  'vision.best': 'En iyi',
+  'vision.streak': 'Seri',
+  'vision.timeLeft': 'Kalan süre',
+  'vision.start': 'Turu başlat ({seconds} sn)',
+  'vision.done.title': 'Süre doldu!',
+  'vision.done.newBest': 'Yeni rekor!',
+  'vision.done.summary': 'Skor: {score}/{attempts} doğru · En iyi skor: {best}',
+  'vision.done.accuracy': 'İsabet: {pct}',
+  'vision.done.bestStreak': 'Bu turdaki en uzun seri: {count}',
+  'vision.playAgain': 'Tekrar oyna',
+  'vision.color.prompt': '{square} açık mı koyu mu?',
+  'vision.color.light': 'Açık',
+  'vision.color.dark': 'Koyu',
+  'vision.color.shortcut': 'Klavye kısayolu: 1 (Açık) · 2 (Koyu)',
+  'vision.color.feedback': '{square} {shade} kare',
+  'vision.find.prompt': 'Tahtada bu kareye dokun:',
+  'vision.find.orientationNote': 'Tahta {color} açısından dönük · koordinatlar gizli',
+  'vision.find.correct': '{square} doğru!',
+  'vision.find.wrong': '{picked} değil, doğrusu {target}',
+  'vision.moves.prompt': '{square} {piece} hangi karelere gidebilir?',
+  'vision.moves.how': 'Gidebileceği tüm karelere dokun, sonra “Kontrol et”e bas.',
+  'vision.moves.selected': 'Seçilen: {count} / {total} kare',
+  'vision.moves.correct': 'Tam isabet! Tüm kareleri doğru seçtin.',
+  'vision.moves.wrong': '{found}/{total} doğru, {wrong} fazla seçim.',
+  'vision.moves.legend': 'Yeşil: doğru · Kırmızı: kaçan · Turuncu: yanlış',
+  'vision.moves.clear': 'Temizle',
+  'vision.moves.next': 'Sonraki taş',
+
+  'check.title': 'Kontrol Alışkanlığı',
+  'check.intro':
+    'Hamle yapmadan önce durup rakibin son hamlesinin neyi tehdit ettiğini gör, ardından taş boşa koymayan güvenli bir hamle oyna.',
+  'check.empty':
+    'Bu alıştırma için analiz edilmiş oyunlarında rakibin tehdit yarattığı hata/blunder pozisyonu bulunamadı.',
+  'check.stepBadge': 'Adım {step}/2',
+  'check.oppPlayed': 'Rakip son hamlesinde {move} oynadı.',
+  'check.step1.prompt': 'Rakibin son hamlesi neyi tehdit ediyor?',
+  'check.step1.hint':
+    'Tehdit altındaki taşının karesine dokun (birden fazla olabilir) ya da “Tehdit yok” de.',
+  'check.step1.correct': 'Doğru! Tehdidi yakaladın.',
+  'check.step1.wrong': 'Tehdidi tam yakalayamadın.',
+  'check.step1.answer': 'Tehdit altında: {pieces}.',
+  'check.noThreat': 'Tehdit yok',
+  'check.step2.prompt': 'Şimdi güvenli bir hamle oyna.',
+  'check.step2.hint':
+    'En iyi hamle ya da sonrasında taşını boşa koymayan her yasal hamle doğru sayılır.',
+  'check.step2.correctBest': 'Harika! Motorun en iyi hamlesini oynadın ({move}).',
+  'check.step2.correctSafe': 'Güvenli hamle ({move}) — hiçbir taşın boşta kalmadı!',
+  'check.step2.wrong': 'Dikkat: {move} sonrasında hâlâ boşa koyulan taşın var.',
+  'check.viewYourMove': 'Hamleni gör',
+
+  'dashboard.peers.kicker': 'SEVİYE KIYASI',
+  'dashboard.peers.title': 'Benzer reytingli rakiplerinle kıyas',
+  'dashboard.peers.subtitle': 'Aynı {count} analiz edilmiş oyunda sen ve rakiplerin',
+  'dashboard.peers.blunders': 'Oyun başı blunder',
+  'dashboard.peers.hung': 'Oyun başı boşa koyulan taş',
+  'dashboard.peers.accuracy': 'Ortalama isabet',
+  'dashboard.peers.you': 'Sen',
+  'dashboard.peers.opponents': 'Rakiplerin',
+  'dashboard.peers.practiceCheck': 'Kontrol alışkanlığı çalış',
+  'dashboard.peers.verdict.hungWorse':
+    'Rakiplerin oyun başı {opp} taş boşa koyuyor, sen {you} — en hızlı gelişim burada.',
+  'dashboard.peers.verdict.blundersWorse':
+    'Rakiplerin oyun başı {opp} blunder yapıyor, sen {you} — büyük hataları azaltmak seni hızla öne taşır.',
+  'dashboard.peers.verdict.accuracyWorse':
+    'Ortalama isabette rakiplerin ({opp}) biraz önünde ({you}) — kritik anlarda durup tehditleri kontrol etmek fark yaratır.',
+  'dashboard.peers.verdict.hungBetter':
+    'Rakiplerin oyun başı {opp} taş boşa koyuyor, sen yalnızca {you} — taşlarını korumada seviyenden öndesin!',
+  'dashboard.peers.verdict.ahead':
+    'Benzer reytingli rakiplerinden daha temiz oynuyorsun — bu disiplinle reytingin yukarı taşınır.',
+  'dashboard.peers.verdict.even':
+    'Rakiplerinle başa baş gidiyorsun (oyun başı {you} vs {opp} boşa koyulan taş) — küçük bir dikkat artışı seni öne geçirir.',
 
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const

@@ -39,6 +39,7 @@ export const en: Record<MessageKey, string> = {
   'nav.puzzles': 'Puzzles',
   'nav.hanging': 'Hanging',
   'nav.mates': 'Checkmates',
+  'nav.vision': 'Vision',
   'nav.openings': 'Openings',
   'nav.tactics': 'Middlegame',
   'nav.endgames': 'Endgames',
@@ -366,6 +367,7 @@ export const en: Record<MessageKey, string> = {
   'daily.item.puzzles': 'Solve {count|# puzzle|# puzzles}',
   'daily.item.puzzlesDue': 'Solve {count|# puzzle|# puzzles} ({due} due for review)',
   'daily.item.hanging': '{count|# hanging-piece drill|# hanging-piece drills}',
+  'daily.item.mates': '{count|# mate pattern|# mate patterns}',
   'daily.item.endgame': 'Endgame: {lesson}',
   'daily.item.review': 'Look at the key moment of your last game',
 
@@ -1000,6 +1002,7 @@ export const en: Record<MessageKey, string> = {
 
   'hanging.tab.drills': 'Find on Board',
   'hanging.tab.reflex': 'Blunder Hunter',
+  'hanging.tab.check': 'Blunder Check',
   'reflex.title': 'Blunder Hunter (10s)',
   'reflex.intro':
     'Pick the safe move from your own game positions within 10 seconds and build a streak.',
@@ -1142,6 +1145,91 @@ export const en: Record<MessageKey, string> = {
     'Check on the 7th rank to push the king to the edge, then finish with the other rook.',
   'mates.hint.m2-opera':
     'Morphy’s Opera mate: sacrifice the queen on b8 to deflect the knight, then slide the rook to d8.',
+
+  'vision.title': 'Board Vision',
+  'vision.intro':
+    'Build instant board sight with 60-second sprints on square colours, coordinates, and piece movement.',
+  'vision.mode.color': 'Square colour',
+  'vision.mode.find': 'Find square',
+  'vision.mode.moves': 'Where can it go',
+  'vision.desc.color':
+    'Call whether each square is light or dark. Score as many as you can in 60 seconds.',
+  'vision.desc.find':
+    'Tap the requested square on an empty board with coordinates hidden. Flip the board orientation above.',
+  'vision.desc.moves':
+    'Select every square the piece can reach on an empty board and check. Green = right, red = missed, orange = wrong.',
+  'vision.orientation': 'Orientation',
+  'vision.score': 'Score',
+  'vision.best': 'Best',
+  'vision.streak': 'Streak',
+  'vision.timeLeft': 'Time left',
+  'vision.start': 'Start round ({seconds}s)',
+  'vision.done.title': 'Time’s up!',
+  'vision.done.newBest': 'New best!',
+  'vision.done.summary': 'Score: {score}/{attempts} correct · Best: {best}',
+  'vision.done.accuracy': 'Accuracy: {pct}',
+  'vision.done.bestStreak': 'Best streak this round: {count}',
+  'vision.playAgain': 'Play again',
+  'vision.color.prompt': 'Is {square} light or dark?',
+  'vision.color.light': 'Light',
+  'vision.color.dark': 'Dark',
+  'vision.color.shortcut': 'Keyboard: 1 (Light) · 2 (Dark)',
+  'vision.color.feedback': '{square} is a {shade} square',
+  'vision.find.prompt': 'Tap this square on the board:',
+  'vision.find.orientationNote': 'Board facing {color} · coordinates hidden',
+  'vision.find.correct': '{square} — spot on!',
+  'vision.find.wrong': 'Not {picked} — that was {target}',
+  'vision.moves.prompt': 'Where can the {piece} on {square} move?',
+  'vision.moves.how': 'Tap every legal destination square, then press “Check”.',
+  'vision.moves.selected': 'Selected: {count} / {total} squares',
+  'vision.moves.correct': 'Spot on! You found every square.',
+  'vision.moves.wrong': '{found}/{total} right, {wrong} extra.',
+  'vision.moves.legend': 'Green: right · Red: missed · Orange: wrong',
+  'vision.moves.clear': 'Clear',
+  'vision.moves.next': 'Next piece',
+
+  'check.title': 'Blunder Check Habit',
+  'check.intro':
+    'Pause before moving: spot what your opponent’s last move threatens, then play a safe move that leaves no piece hanging.',
+  'check.empty':
+    'No mistakes or blunders where the opponent created a threat were found in your analysed games.',
+  'check.stepBadge': 'Step {step}/2',
+  'check.oppPlayed': 'Your opponent just played {move}.',
+  'check.step1.prompt': 'What does your opponent’s last move threaten?',
+  'check.step1.hint': 'Tap the threatened piece(s) on the board, or press “No threat”.',
+  'check.step1.correct': 'Right! You spotted the threat.',
+  'check.step1.wrong': 'Not quite — check the highlighted threat.',
+  'check.step1.answer': 'Threatened: {pieces}.',
+  'check.noThreat': 'No threat',
+  'check.step2.prompt': 'Now play a safe move.',
+  'check.step2.hint':
+    'The engine’s best move or any legal move that leaves none of your pieces hanging counts as right.',
+  'check.step2.correctBest': 'Great! You found the engine’s best move ({move}).',
+  'check.step2.correctSafe': 'Safe move ({move}) — none of your pieces are left hanging!',
+  'check.step2.wrong': 'Watch out: after {move}, you still have a hanging piece.',
+  'check.viewYourMove': 'View your move',
+
+  'dashboard.peers.kicker': 'PEER BENCHMARK',
+  'dashboard.peers.title': 'You vs similarly rated opponents',
+  'dashboard.peers.subtitle': 'Across the same {count|# analysed game|# analysed games}',
+  'dashboard.peers.blunders': 'Blunders per game',
+  'dashboard.peers.hung': 'Hung pieces per game',
+  'dashboard.peers.accuracy': 'Average accuracy',
+  'dashboard.peers.you': 'You',
+  'dashboard.peers.opponents': 'Opponents',
+  'dashboard.peers.practiceCheck': 'Train blunder check',
+  'dashboard.peers.verdict.hungWorse':
+    'Your opponents hang {opp} pieces per game vs your {you} — this is your fastest rating gain.',
+  'dashboard.peers.verdict.blundersWorse':
+    'Your opponents make {opp} blunders per game vs your {you} — cutting big blunders will move you ahead fast.',
+  'dashboard.peers.verdict.accuracyWorse':
+    'Your opponents average slightly higher accuracy ({opp} vs your {you}) — pausing to check threats in key moments closes the gap.',
+  'dashboard.peers.verdict.hungBetter':
+    'Your opponents hang {opp} pieces per game vs only {you} for you — you’re ahead of your rating in piece safety!',
+  'dashboard.peers.verdict.ahead':
+    'You’re playing cleaner than your similarly rated opponents — keep this discipline up and your rating will follow.',
+  'dashboard.peers.verdict.even':
+    'You’re neck and neck with your opponents ({you} vs {opp} hung pieces per game) — a small boost in blunder-checking will lift you above this level.',
 
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

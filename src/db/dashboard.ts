@@ -3,6 +3,7 @@ import type { Game } from '../core/games/model'
 import { userErrors, type GameErrors } from '../core/stats/dashboard'
 import { mergeGameDiagnoses, type PlayerDiagnosis } from '../core/stats/diagnosis'
 import type { DiagnosisResolverItem } from '../core/stats/diagnosisPersistence'
+import { compareWithPeers, type PeerComparison, type PeerGameInput } from '../core/stats/peers'
 import {
   compareFourteenDays,
   computeSkillRadar,
@@ -29,6 +30,8 @@ export interface DashboardData {
   skills: SkillRadarReport
   /** Last 14 days vs previous 14 days comparison (same tempo filter). */
   fourteenDays: FourteenDayComparison
+  /** User vs similarly rated opponents across the analysed games in the shared filter. */
+  peers: PeerComparison
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -62,6 +65,7 @@ export async function loadDashboard(
   const errorsById = new Map<string, GameErrors>()
   const diagItems: DiagnosisResolverItem[] = []
   const skillInputs: SkillGameInput[] = []
+  const peerInputs: PeerGameInput[] = []
 
   await forEachChunked(
     neededGames,
@@ -75,6 +79,12 @@ export async function loadDashboard(
         errors.push(err)
         diagItems.push({ game, analysis })
         skillInputs.push({ game, analysis, motifs })
+        peerInputs.push({
+          userColor: game.userColor,
+          analysis,
+          motifs,
+          accuracy: derived.accuracyOf(analysis),
+        })
       }
     },
     { signal },
@@ -89,5 +99,6 @@ export async function loadDashboard(
     diagnosis: mergeGameDiagnoses(diagParts),
     skills: computeSkillRadar(skillInputs),
     fourteenDays: compareFourteenDays(tempo28d, errorsById, now),
+    peers: compareWithPeers(peerInputs),
   }
 }

@@ -8,6 +8,7 @@ export type Section =
   | 'puzzles'
   | 'hanging'
   | 'mates'
+  | 'vision'
   | 'openings'
   | 'tactics'
   | 'endgames'
@@ -20,6 +21,7 @@ export const SECTION_LABELS: Record<Section, MessageKey> = {
   puzzles: 'nav.puzzles',
   hanging: 'nav.hanging',
   mates: 'nav.mates',
+  vision: 'nav.vision',
   openings: 'nav.openings',
   tactics: 'nav.tactics',
   endgames: 'nav.endgames',
@@ -92,6 +94,15 @@ export const SECTION_STYLES: Record<Section, SectionStyle> = {
     activeBorder: 'border-l-lime-400',
     badgeBg: 'bg-lime-500 text-slate-950',
     mobileText: 'text-lime-400',
+  },
+  vision: {
+    pageGlow: 'rgba(16, 185, 129, 0.11)',
+    iconBg: 'bg-emerald-500/15',
+    iconText: 'text-emerald-400',
+    activeBg: 'bg-emerald-500/18 text-emerald-100',
+    activeBorder: 'border-l-emerald-400',
+    badgeBg: 'bg-emerald-500 text-slate-950',
+    mobileText: 'text-emerald-400',
   },
   openings: {
     pageGlow: 'rgba(16, 185, 129, 0.11)',

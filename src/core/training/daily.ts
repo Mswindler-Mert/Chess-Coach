@@ -3,6 +3,7 @@ export const DAILY_GOAL = 10
 /** How many items of each kind the daily plan suggests. */
 export const PLAN_PUZZLES = 5
 export const PLAN_DRILLS = 3
+export const PLAN_MATES = 3
 /** Activity older than this is dropped from the log. */
 export const LOG_DAYS = 400
 
@@ -68,12 +69,15 @@ export function streakOf(log: ActivityLog, today: Date): Streak {
 export type PlanItem =
   | { kind: 'puzzles'; count: number; due: number }
   | { kind: 'hanging'; count: number; due: number }
+  | { kind: 'mates'; count: number; due: number }
   | { kind: 'endgame'; lessonId: string }
   | { kind: 'review'; gameId: string; ply: number | null }
 
 export interface PlanInput {
   puzzles: { due: number; fresh: number }
   drills: { due: number; fresh: number }
+  /** Mate-pattern positions (left out when not given). */
+  mates?: { due: number; fresh: number }
   /** First curriculum lesson not solved yet, if any. */
   nextLesson: string | null
   /** The newest analysed game and its first key moment (ply), if any. */
@@ -81,7 +85,7 @@ export interface PlanInput {
 }
 
 /**
- * Today's plan, in order: due reviews first (puzzles, then hanging-piece drills), one endgame
+ * Today's plan, in order: due reviews first (puzzles, hanging-piece drills, mate patterns), one endgame
  * lesson, and a look at the latest game. Kinds with nothing to do are left out.
  */
 export function buildDailyPlan(input: PlanInput): PlanItem[] {
@@ -91,6 +95,8 @@ export function buildDailyPlan(input: PlanInput): PlanItem[] {
   if (puzzles > 0) items.push({ kind: 'puzzles', count: puzzles, due: input.puzzles.due })
   const drills = take(input.drills, PLAN_DRILLS)
   if (drills > 0) items.push({ kind: 'hanging', count: drills, due: input.drills.due })
+  const mates = input.mates ? take(input.mates, PLAN_MATES) : 0
+  if (mates > 0 && input.mates) items.push({ kind: 'mates', count: mates, due: input.mates.due })
   if (input.nextLesson) items.push({ kind: 'endgame', lessonId: input.nextLesson })
   if (input.lastGame) items.push({ kind: 'review', ...input.lastGame })
   return items

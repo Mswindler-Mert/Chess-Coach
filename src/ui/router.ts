@@ -31,8 +31,9 @@ export type Route =
   | { name: 'dashboard'; username: string }
   /** Optional `guide` and `line` jump directly into an interactive opening variation. */
   | { name: 'openings'; username: string; guide?: string; line?: string }
-  | { name: 'hanging'; username: string; mode?: 'drills' | 'reflex' }
+  | { name: 'hanging'; username: string; mode?: 'drills' | 'reflex' | 'check' }
   | { name: 'mates'; username: string }
+  | { name: 'vision'; username: string }
   /** Interactive middlegame tactical mini-lessons. */
   | { name: 'tactics'; username: string; guide?: string; line?: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
@@ -123,11 +124,12 @@ export function parseRoute(hash: string): Route {
       return { name: 'openings', username: parts[1] }
     }
     if (parts[2] === 'hanging') {
-      return parts[3] === 'reflex'
-        ? { name: 'hanging', username: parts[1], mode: 'reflex' }
-        : { name: 'hanging', username: parts[1] }
+      if (parts[3] === 'reflex') return { name: 'hanging', username: parts[1], mode: 'reflex' }
+      if (parts[3] === 'check') return { name: 'hanging', username: parts[1], mode: 'check' }
+      return { name: 'hanging', username: parts[1] }
     }
     if (parts[2] === 'mates') return { name: 'mates', username: parts[1] }
+    if (parts[2] === 'vision') return { name: 'vision', username: parts[1] }
     if (parts[2] === 'tactics') {
       if (parts[3] && parts[4]) {
         return { name: 'tactics', username: parts[1], guide: parts[3], line: parts[4] }
@@ -197,11 +199,13 @@ export function routeHref(route: Route): string {
       return route.guide ? `${base}/${encodeURIComponent(route.guide)}` : base
     }
     case 'hanging':
-      return route.mode === 'reflex'
-        ? `#/u/${encodeURIComponent(route.username)}/hanging/reflex`
-        : `#/u/${encodeURIComponent(route.username)}/hanging`
+      if (route.mode === 'reflex') return `#/u/${encodeURIComponent(route.username)}/hanging/reflex`
+      if (route.mode === 'check') return `#/u/${encodeURIComponent(route.username)}/hanging/check`
+      return `#/u/${encodeURIComponent(route.username)}/hanging`
     case 'mates':
       return `#/u/${encodeURIComponent(route.username)}/mates`
+    case 'vision':
+      return `#/u/${encodeURIComponent(route.username)}/vision`
     case 'tactics': {
       const base = `#/u/${encodeURIComponent(route.username)}/tactics`
       if (route.guide && route.line) {

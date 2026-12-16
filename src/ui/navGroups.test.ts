@@ -69,6 +69,7 @@ describe('groupForRoute & groupForSection', () => {
     expect(groupForRoute({ name: 'puzzles', username: 'alice' })?.id).toBe('training')
     expect(groupForRoute({ name: 'hanging', username: 'alice' })?.id).toBe('training')
     expect(groupForRoute({ name: 'mates', username: 'alice' })?.id).toBe('training')
+    expect(groupForRoute({ name: 'vision', username: 'alice' })?.id).toBe('training')
     expect(groupForRoute({ name: 'openings', username: 'alice' })?.id).toBe('lessons')
     expect(groupForRoute({ name: 'tactics', username: 'alice' })?.id).toBe('lessons')
     expect(groupForRoute({ name: 'endgames', username: 'alice' })?.id).toBe('lessons')
@@ -140,6 +141,7 @@ describe('sectionBadge & groupBadge', () => {
     expect(sectionBadge('tactics', baseCounts)).toBe('1/6')
     expect(sectionBadge('endgames', baseCounts)).toBeNull()
     expect(sectionBadge('mates', baseCounts)).toBeNull()
+    expect(sectionBadge('vision', baseCounts)).toBeNull()
     expect(sectionBadge('games', baseCounts)).toBeNull()
   })
 

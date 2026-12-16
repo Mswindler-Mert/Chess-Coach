@@ -655,6 +655,8 @@ function routeFor(item: PlanItem, username: string): Route {
       return { name: 'puzzles', username }
     case 'hanging':
       return { name: 'hanging', username }
+    case 'mates':
+      return { name: 'mates', username }
     case 'endgame':
       return { name: 'endgames', username, lesson: item.lessonId }
     case 'review':
@@ -672,6 +674,8 @@ function labelFor(item: PlanItem): string {
         : t('daily.item.puzzles', { count: item.count })
     case 'hanging':
       return t('daily.item.hanging', { count: item.count })
+    case 'mates':
+      return t('daily.item.mates', { count: item.count })
     case 'endgame':
       return t('daily.item.endgame', {
         lesson: t(`endgame.lesson.${item.lessonId}` as Parameters<typeof t>[0]),

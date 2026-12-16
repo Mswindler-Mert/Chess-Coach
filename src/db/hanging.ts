@@ -2,6 +2,7 @@ import type { Motif } from '../core/analysis/motifs'
 import { applyGameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
 import type { Replay } from '../core/games/replay'
+import { generateBlunderChecks, type BlunderCheckDrill } from '../core/training/blunderCheck'
 import { generateReflexQuestions, type ReflexQuestion } from '../core/training/blunderHunter'
 import type { HangingDrill } from '../core/training/hangingDrills'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
@@ -93,6 +94,24 @@ export async function loadReflexQuestions(
     { signal: options?.signal },
   )
   return questions
+}
+
+/** Two-step "check before you move" drills from mistakes where the opponent created a threat. */
+export async function loadBlunderChecks(
+  username: string,
+  now: number,
+  options?: { signal?: AbortSignal },
+): Promise<BlunderCheckDrill[]> {
+  const bundles = await loadAnalysedBundles(username, now, options)
+  const drills: BlunderCheckDrill[] = []
+  await forEachChunked(
+    bundles,
+    (b) => {
+      drills.push(...generateBlunderChecks(b.game, b.replay, b.analysis, b.motifs))
+    },
+    { signal: options?.signal },
+  )
+  return drills
 }
 
 export interface ReflexBestRecord {

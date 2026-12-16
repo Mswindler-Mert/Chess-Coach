@@ -7,6 +7,12 @@ import type { Motif } from '../../core/analysis/motifs'
 import { normalizeUsername } from '../../core/api/username'
 import type { Color } from '../../core/games/model'
 import {
+  checkSafeMove,
+  checkThreatAnswer,
+  type BlunderCheckDrill,
+  type SafeMoveResult,
+} from '../../core/training/blunderCheck'
+import {
   buildReflexOptions,
   pickReflexDeck,
   REFLEX_SECONDS,
@@ -30,6 +36,7 @@ import { isAbortError } from '../../core/util/chunked'
 import { recordActivity } from '../../db/daily'
 import {
   getReflexBest,
+  loadBlunderChecks,
   loadHangingDrills,
   loadReflexQuestions,
   saveReflexBest,
@@ -39,6 +46,7 @@ import { formatNumber, t } from '../../i18n'
 import { MotifChips } from '../analysis'
 import { formatDate } from '../format'
 import {
+  formatEnemyReply,
   formatMoveAction,
   formatMoveBadge,
   formatPlayedSentence,
@@ -58,14 +66,19 @@ const ARROW_THREAT = 'rgba(244, 63, 94, 0.9)'
 const ARROW_GOOD = 'rgba(16, 185, 129, 0.9)'
 const ARROW_OPT_A = 'rgba(56, 189, 248, 0.9)'
 const ARROW_OPT_B = 'rgba(245, 158, 11, 0.9)'
+const TARGET_STYLE: CSSProperties = {
+  background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)',
+}
 const REFLEX_DURATION_MS = REFLEX_SECONDS * 1000
+
+type HangingMode = 'drills' | 'reflex' | 'check'
 
 export function HangingPage({
   username: rawUsername,
   initialMode = 'drills',
 }: {
   username: string
-  initialMode?: 'drills' | 'reflex'
+  initialMode?: HangingMode
 }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
@@ -77,9 +90,9 @@ function HangingWorkspace({
   initialMode,
 }: {
   username: string
-  initialMode: 'drills' | 'reflex'
+  initialMode: HangingMode
 }) {
-  const [mode, setMode] = useState<'drills' | 'reflex'>(initialMode)
+  const [mode, setMode] = useState<HangingMode>(initialMode)
 
   const back = (
     <a
@@ -95,9 +108,13 @@ function HangingWorkspace({
       {back}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">
-          {mode === 'reflex' ? t('reflex.title') : t('hanging.title')}
+          {mode === 'reflex'
+            ? t('reflex.title')
+            : mode === 'check'
+              ? t('check.title')
+              : t('hanging.title')}
         </h1>
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
           <button
             type="button"
             aria-pressed={mode === 'drills'}
@@ -118,13 +135,25 @@ function HangingWorkspace({
           >
             ⚡ {t('hanging.tab.reflex')}
           </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'check'}
+            onClick={() => setMode('check')}
+            className={`min-h-9 rounded-lg px-3.5 text-sm font-medium transition-colors ${
+              mode === 'check' ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            🛡️ {t('hanging.tab.check')}
+          </button>
         </div>
       </div>
 
       {mode === 'drills' ? (
         <HangingTrainer username={username} />
-      ) : (
+      ) : mode === 'reflex' ? (
         <BlunderHunterMode username={username} />
+      ) : (
+        <BlunderCheckMode username={username} />
       )}
     </div>
   )
@@ -941,6 +970,448 @@ function Drill({
             </>
           )}
           {result && (
+            <>
+              <button
+                type="button"
+                onClick={onNext}
+                className="min-h-11 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+              >
+                {t('puzzles.next')}
+              </button>
+              <a
+                href={routeHref({ name: 'game', username, id: drill.gameId, ply: drill.ply })}
+                className="grid min-h-11 place-items-center rounded-lg border border-slate-700 px-4 text-slate-200 hover:border-slate-500"
+              >
+                {t('puzzles.viewGame')}
+              </a>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function BlunderCheckMode({ username }: { username: string }) {
+  const [now] = useState(() => Date.now())
+  const [drills, setDrills] = useState<BlunderCheckDrill[] | null>(null)
+  const [progress, setProgress] = useState<Map<string, PuzzleProgress> | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [session, setSession] = useState({ correct: 0, total: 0 })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.all([
+      loadBlunderChecks(username, now, { signal: controller.signal }),
+      listPuzzleProgress(username),
+    ])
+      .then(([list, saved]) => {
+        if (controller.signal.aborted) return
+        setDrills(list)
+        setProgress(saved)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
+  }, [username, now])
+
+  const plan = useMemo(
+    () => (drills && progress ? planPuzzles(drills, progress, now) : null),
+    [drills, progress, now],
+  )
+  const current = (currentId && drills?.find((d) => d.id === currentId)) || plan?.queue[0] || null
+
+  function onCompleted(drill: BlunderCheckDrill, correct: boolean) {
+    playSound(correct ? 'correct' : 'wrong')
+    void recordActivity()
+    setCurrentId(drill.id)
+    setSession((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }))
+    const next = recordAttempt(
+      progress?.get(drill.id),
+      { puzzleId: drill.id, username },
+      correct,
+      Date.now(),
+    )
+    setProgress((map) => new Map(map).set(drill.id, next))
+    void savePuzzleProgress(next)
+  }
+
+  if (!drills || !plan) {
+    return <p className="text-slate-400">{t('hanging.loading')}</p>
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm text-slate-400">
+          {t('puzzles.queue', { due: plan.due, fresh: plan.fresh })}
+          {session.total > 0 && ` · ${t('puzzles.session', session)}`}
+        </p>
+        <p className="text-sm text-slate-400">{t('check.intro')}</p>
+      </header>
+
+      {current ? (
+        <BlunderCheckCard
+          key={current.id}
+          drill={current}
+          username={username}
+          box={currentId === current.id ? progress?.get(current.id)?.box : undefined}
+          onCompleted={onCompleted}
+          onNext={() => setCurrentId(null)}
+        />
+      ) : (
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-slate-300">
+          <p>
+            {drills.length === 0
+              ? t('check.empty')
+              : t('puzzles.empty.done', { waiting: plan.waiting })}
+          </p>
+          <a
+            href={routeHref({ name: 'games', username })}
+            className="self-start text-emerald-400 hover:underline"
+          >
+            {t('puzzles.goToGames')}
+          </a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BlunderCheckCard({
+  drill,
+  username,
+  box,
+  onCompleted,
+  onNext,
+}: {
+  drill: BlunderCheckDrill
+  username: string
+  box: number | undefined
+  onCompleted: (drill: BlunderCheckDrill, correct: boolean) => void
+  onNext: () => void
+}) {
+  const boardColors = useBoardColors()
+  const [step, setStep] = useState<'threat' | 'move' | 'done'>('threat')
+  const [selectedThreats, setSelectedThreats] = useState<string[]>([])
+  const [threatResult, setThreatResult] = useState<SquareCheck | null>(null)
+  const [selectedSquare, setSelectedSquare] = useState<Square | null>(null)
+  const [moveResult, setMoveResult] = useState<SafeMoveResult | null>(null)
+  const [revealed, setRevealed] = useState(false)
+  const [showBest, setShowBest] = useState(false)
+
+  const enemy: Color = drill.color === 'white' ? 'black' : 'white'
+  const myPrefix = drill.color === 'white' ? 'w' : 'b'
+
+  const oppMove = useMemo(
+    () => describeMove(drill.fenBeforeOpp, drill.opponentMove.uci),
+    [drill.fenBeforeOpp, drill.opponentMove.uci],
+  )
+  const bestMove = useMemo(
+    () => (drill.bestUci ? describeMove(drill.fen, drill.bestUci) : null),
+    [drill.fen, drill.bestUci],
+  )
+  const threats = useMemo(
+    () =>
+      drill.threatSquares
+        .map((sq) => cheapestCapturer(drill.fen, sq, enemy))
+        .filter((item): item is ThreatCapture => item !== null),
+    [drill.fen, drill.threatSquares, enemy],
+  )
+  const afterWrongThreats = useMemo(
+    () =>
+      moveResult?.status === 'wrong'
+        ? moveResult.hangingAfter
+            .map((sq) => cheapestCapturer(moveResult.fenAfter, sq, enemy))
+            .filter((item): item is ThreatCapture => item !== null)
+        : [],
+    [moveResult, enemy],
+  )
+  const legalTargets = useMemo(() => {
+    if (!selectedSquare || step !== 'move') return []
+    return new Chess(drill.fen).moves({ square: selectedSquare, verbose: true }).map((m) => m.to)
+  }, [drill.fen, selectedSquare, step])
+
+  function submitThreats(picks: string[]) {
+    if (step !== 'threat') return
+    const res = checkThreatAnswer(picks, drill.threatSquares)
+    playSound(res.correct ? 'correct' : 'wrong')
+    setThreatResult(res)
+    setStep('move')
+  }
+
+  function trySafeMove(from: string, to: string): boolean {
+    if (step !== 'move') return false
+    const res = checkSafeMove(drill, `${from}${to}`)
+    if (res.status === 'illegal') return false
+    playMoveSan(res.san)
+    setSelectedSquare(null)
+    setMoveResult(res)
+    setStep('done')
+    onCompleted(drill, Boolean(threatResult?.correct) && res.status === 'correct')
+    return true
+  }
+
+  function onRevealMove() {
+    if (step !== 'move') return
+    setSelectedSquare(null)
+    setRevealed(true)
+    setShowBest(true)
+    setStep('done')
+    onCompleted(drill, false)
+  }
+
+  function onBoardSquareClick(square: string, pieceType: string | undefined) {
+    if (step === 'threat') {
+      if (!pieceType) return
+      setSelectedThreats((list) =>
+        list.includes(square) ? list.filter((s) => s !== square) : [...list, square],
+      )
+      return
+    }
+    if (step === 'move') {
+      if (selectedSquare && legalTargets.includes(square as Square)) {
+        trySafeMove(selectedSquare, square)
+        return
+      }
+      setSelectedSquare(pieceType?.startsWith(myPrefix) ? (square as Square) : null)
+    }
+  }
+
+  const playedResult =
+    step === 'done' && !showBest && moveResult && moveResult.status !== 'illegal'
+      ? moveResult
+      : null
+  const boardFen = playedResult ? playedResult.fenAfter : drill.fen
+
+  const squareStyles: Record<string, CSSProperties> = {}
+  if (!playedResult) {
+    squareStyles[drill.opponentMove.from] = LAST_MOVE
+    squareStyles[drill.opponentMove.to] = LAST_MOVE
+    if (step === 'threat') {
+      for (const s of selectedThreats) squareStyles[s] = { ...squareStyles[s], ...SELECTED }
+    } else if (step === 'move') {
+      if (threatResult) {
+        for (const s of threatResult.found) squareStyles[s] = { ...squareStyles[s], ...FOUND }
+        for (const s of threatResult.missed) squareStyles[s] = { ...squareStyles[s], ...MISSED }
+        for (const s of threatResult.wrong) squareStyles[s] = { ...squareStyles[s], ...WRONG }
+      }
+      if (selectedSquare) {
+        squareStyles[selectedSquare] = { ...squareStyles[selectedSquare], ...SELECTED }
+        for (const sq of legalTargets) squareStyles[sq] = { ...squareStyles[sq], ...TARGET_STYLE }
+      }
+    }
+  } else if (playedResult.status === 'wrong') {
+    for (const s of playedResult.hangingAfter) squareStyles[s] = MISSED
+  }
+
+  const arrows: { startSquare: string; endSquare: string; color: string }[] = []
+  if (step === 'move') {
+    for (const th of threats) {
+      arrows.push({ startSquare: th.from, endSquare: th.to, color: ARROW_THREAT })
+    }
+  } else if (step === 'done') {
+    if ((showBest || revealed) && bestMove) {
+      arrows.push({ startSquare: bestMove.from, endSquare: bestMove.to, color: ARROW_GOOD })
+    } else if (moveResult?.status === 'wrong') {
+      for (const th of afterWrongThreats) {
+        arrows.push({ startSquare: th.from, endSquare: th.to, color: ARROW_THREAT })
+      }
+    }
+  }
+
+  const threatListText = drill.threatSquares
+    .map((s) => t('hanging.square', { square: s, piece: pieceName(drill.fen, s) }))
+    .join(', ')
+
+  return (
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
+        <div className="club-board-frame w-full">
+          <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
+            <Chessboard
+              options={{
+                id: 'blunder-check-board',
+                position: boardFen,
+                boardOrientation: drill.color,
+                allowDragging: step === 'move',
+                canDragPiece: ({ piece }) =>
+                  step === 'move' && piece.pieceType.startsWith(myPrefix),
+                onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                  targetSquare ? trySafeMove(sourceSquare, targetSquare) : false,
+                onSquareClick: ({ piece, square }) => onBoardSquareClick(square, piece?.pieceType),
+                arrows,
+                allowDrawingArrows: false,
+                squareStyles,
+                animationDurationInMs: 150,
+                ...boardColors,
+              }}
+            />
+          </div>
+        </div>
+
+        {step === 'done' && moveResult?.status === 'wrong' && bestMove && (
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-2">
+            <button
+              type="button"
+              aria-pressed={!showBest}
+              onClick={() => setShowBest(false)}
+              className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${
+                !showBest
+                  ? 'bg-rose-600/25 text-rose-200 ring-1 ring-rose-500/70'
+                  : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              🎯 {t('check.viewYourMove')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={showBest}
+              onClick={() => setShowBest(true)}
+              className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${
+                showBest
+                  ? 'bg-emerald-600/25 text-emerald-200 ring-1 ring-emerald-500/70'
+                  : 'bg-slate-950/60 text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              ✓ {t('coach.showBetter')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <aside className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-semibold text-slate-100">
+              <span
+                aria-hidden="true"
+                className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
+                  drill.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
+                }`}
+              />
+              {t('coach.turnYours', { color: t(`color.${drill.color}`) })}
+            </span>
+            <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-200">
+              {t('check.stepBadge', { step: step === 'threat' ? 1 : 2 })}
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300">
+            {oppMove
+              ? formatEnemyReply(oppMove)
+              : t('check.oppPlayed', { move: drill.opponentMove.san })}
+          </p>
+
+          <p className="text-base font-semibold text-white">
+            {step === 'threat' ? t('check.step1.prompt') : t('check.step2.prompt')}
+          </p>
+          <p className="text-xs text-slate-400">
+            {step === 'threat' ? t('check.step1.hint') : t('check.step2.hint')}
+          </p>
+          <p className="text-xs text-slate-500">{formatDate(drill.endTime)}</p>
+        </div>
+
+        {threatResult && (
+          <div
+            role="status"
+            className={`flex flex-col gap-1.5 rounded-xl border p-3.5 ${
+              threatResult.correct
+                ? 'border-emerald-700 bg-emerald-950/35'
+                : 'border-rose-800 bg-rose-950/30'
+            }`}
+          >
+            <p
+              className={`font-semibold ${
+                threatResult.correct ? 'text-emerald-300' : 'text-rose-300'
+              }`}
+            >
+              {threatResult.correct
+                ? `✓ ${t('check.step1.correct')}`
+                : `✕ ${t('check.step1.wrong')}`}
+            </p>
+            <p className="text-slate-200">{t('check.step1.answer', { pieces: threatListText })}</p>
+            {!threatResult.correct && (
+              <p className="text-xs text-slate-400">{t('hanging.legend')}</p>
+            )}
+          </div>
+        )}
+
+        {step === 'done' && (
+          <div
+            role="status"
+            className={`flex flex-col gap-2 rounded-xl border p-3.5 ${
+              moveResult?.status === 'correct'
+                ? 'border-emerald-700 bg-emerald-950/40'
+                : 'border-rose-800 bg-rose-950/30'
+            }`}
+          >
+            <p
+              className={`text-base font-semibold ${
+                moveResult?.status === 'correct' ? 'text-emerald-300' : 'text-rose-300'
+              }`}
+            >
+              {revealed
+                ? t('puzzles.revealed')
+                : moveResult?.status === 'correct'
+                  ? moveResult.reason === 'best'
+                    ? `✓ ${t('check.step2.correctBest', { move: moveResult.san })}`
+                    : `✓ ${t('check.step2.correctSafe', { move: moveResult.san })}`
+                  : `✕ ${t('check.step2.wrong', {
+                      move: moveResult?.status === 'wrong' ? moveResult.san : '',
+                    })}`}
+            </p>
+            {moveResult?.status === 'wrong' && afterWrongThreats.length > 0 && (
+              <ul className="flex flex-col gap-1 text-slate-200">
+                {afterWrongThreats.map((th) => (
+                  <li key={th.to}>{formatThreatSentence(th, 'own')}</li>
+                ))}
+              </ul>
+            )}
+            {bestMove && (
+              <p className="border-t border-slate-800/80 pt-2 font-medium text-emerald-300">
+                ✓ {t('coach.betterSuggestion', { action: formatMoveAction(bestMove) })}
+              </p>
+            )}
+            {box !== undefined && (
+              <p className="text-xs text-slate-400">
+                {t('puzzles.nextDue', { days: intervalDays(box) })}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {step === 'threat' && (
+            <>
+              <button
+                type="button"
+                disabled={selectedThreats.length === 0}
+                onClick={() => submitThreats(selectedThreats)}
+                className="min-h-11 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                {t('hanging.check')}
+              </button>
+              <button
+                type="button"
+                onClick={() => submitThreats([])}
+                className="min-h-11 rounded-lg border border-slate-600 px-4 font-medium text-slate-200 hover:border-slate-400"
+              >
+                {t('check.noThreat')}
+              </button>
+            </>
+          )}
+          {step === 'move' && (
+            <button
+              type="button"
+              onClick={onRevealMove}
+              className="min-h-11 rounded-lg border border-slate-600 px-4 font-medium hover:border-slate-400"
+            >
+              {t('puzzles.reveal')}
+            </button>
+          )}
+          {step === 'done' && (
             <>
               <button
                 type="button"

@@ -97,6 +97,20 @@ describe('buildDailyPlan', () => {
     })
     expect(plan).toEqual([])
   })
+
+  it('adds up to 3 mate patterns after the hanging-piece drills', () => {
+    const plan = buildDailyPlan({
+      puzzles: { due: 0, fresh: 0 },
+      drills: { due: 0, fresh: 2 },
+      mates: { due: 1, fresh: 39 },
+      nextLesson: null,
+      lastGame: null,
+    })
+    expect(plan).toEqual([
+      { kind: 'hanging', count: 2, due: 0 },
+      { kind: 'mates', count: 3, due: 1 },
+    ])
+  })
 })
 
 describe('todayCategoryProgress', () => {

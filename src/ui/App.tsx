@@ -21,6 +21,7 @@ import {
   PuzzlePage,
   RivalsPage,
   TacticsPage,
+  VisionPage,
 } from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
 import {
@@ -250,6 +251,9 @@ export default function App() {
               />
             )}
             {route.name === 'mates' && <MatesPage key={route.username} username={route.username} />}
+            {route.name === 'vision' && (
+              <VisionPage key={route.username} username={route.username} />
+            )}
             {route.name === 'tactics' && (
               <TacticsPage
                 key={`${route.username}:${route.guide ?? ''}:${route.line ?? ''}`}

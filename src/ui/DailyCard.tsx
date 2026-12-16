@@ -122,6 +122,8 @@ function iconFor(kind: PlanItem['kind']): string {
       return '♞'
     case 'hanging':
       return '🎯'
+    case 'mates':
+      return '♛'
     case 'endgame':
       return '♚'
     case 'review':
@@ -135,6 +137,8 @@ function badgeStyle(kind: PlanItem['kind']): string {
       return 'bg-emerald-500/15 text-emerald-300'
     case 'hanging':
       return 'bg-rose-500/15 text-rose-300'
+    case 'mates':
+      return 'bg-lime-500/15 text-lime-300'
     case 'endgame':
       return 'bg-amber-500/15 text-amber-300'
     case 'review':
@@ -148,6 +152,8 @@ function routeFor(item: PlanItem, username: string): Route {
       return { name: 'puzzles', username }
     case 'hanging':
       return { name: 'hanging', username }
+    case 'mates':
+      return { name: 'mates', username }
     case 'endgame':
       return { name: 'endgames', username, lesson: item.lessonId }
     case 'review':
@@ -165,6 +171,8 @@ function labelFor(item: PlanItem): string {
         : t('daily.item.puzzles', { count: item.count })
     case 'hanging':
       return t('daily.item.hanging', { count: item.count })
+    case 'mates':
+      return t('daily.item.mates', { count: item.count })
     case 'endgame':
       return t('daily.item.endgame', {
         lesson: t(`endgame.lesson.${item.lessonId}` as Parameters<typeof t>[0]),

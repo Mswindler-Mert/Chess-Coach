@@ -932,3 +932,29 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   üst üste iki kez, alışsız/şahsız, taş saldırı altında değilken ve hamle inaccuracy+.
 - **En iyi hamle** yorumu sadece materyal kazandıran alış ya da kazanma şansı ≥ %60 koruyan şahlı hamlede; sessiz
   en iyi hamleler yorumsuz kalır (gürültü olmasın).
+
+### Sade menü, tanıtım, sekmeler arası senkron ve yeni antrenmanlar (2026-12-17)
+- **Menü grupları (`ui/navGroups.ts`, `ui/SectionTabs.tsx`):** sol menü ve mobil alt çubukta 4 grup: Bugün (`overview`),
+  Oyunlarım (`games`, `dashboard`, `rivals`), Antrenman (`puzzles`, `hanging`, `mates`, `vision`), Dersler (`openings`,
+  `tactics`, `endgames`). Alt sekme çubuğu `App.tsx`'te tek yerde çizilir (oyun inceleme ekranında gizli). Adresler
+  değişmedi. Grubun son açılan alt sayfası `sessionStorage`'da. **Yeni antrenman = `NAV_GROUPS`'a bir satır** + rota +
+  `lazyPages` + `SECTION_STYLES`.
+- **Özet sadeleşti:** 3 blok (bugünkü antrenman, en büyük zayıflık, seri); diğer kartlar "Daha fazla ayrıntı" içinde.
+- **Tanıtım (`ui/Onboarding.tsx`):** 5 adım, ilk kullanıcı ekranında bir kez (`localStorage` `chess-coach:onboarded`),
+  menüdeki "Tanıtımı tekrar göster" ile yeniden.
+- **Sekmeler arası senkron (`core/util/crossTab.ts`, `db/crossTab.ts`):** `BroadcastChannel('chess-coach')` ile
+  `games-changed`, `analysis-saved`, `progress-changed`, `all-changed` mesajları; alan sekme önbellekleri geçersiz kılar
+  ve mevcut dinleyicileri tetikler (kendi mesajını `tabId` ile yok sayar, tekrar yayın yapmaz). Analiz çalıştırıcısı
+  `navigator.locks` ile kullanıcı başına kilit alır; kilit başka sekmedeyse bekler (`RunnerState.lockedByOtherTab`).
+  P1/P5 "çoklu sekme" bilinen eksikleri bununla kapandı. Arayüzde "başka sekmede analiz sürüyor" metni henüz yok.
+- **Mat kalıpları (`core/training/matePatterns.ts`, `#/u/:user/mates`):** 10 kalıpta 40 elle seçilmiş pozisyon; test her
+  pozisyonu chess.js ile doğrular (2 hamlelikte rakibin her savunmasına karşı). Çözümden farklı mat eden hamle de doğru.
+  Leitner kimliği `mate:<id>`; günlük planda en fazla 3 (`PLAN_MATES`).
+- **Görselleştirme (`core/training/vision.ts`, `#/u/:user/vision`):** kare rengi, kare bul, taş nereye gider; 60 sn tur,
+  en iyi skor `settings.visionBest:<mod>`.
+- **Kontrol alışkanlığı (`core/training/blunderCheck.ts`, `#/u/:user/hanging/check`):** kendi hata/blunder anlarından,
+  rakibin son hamlesinin tehdit yarattığı pozisyonlar: önce tehdidi bul, sonra taş asmayan hamle oyna. Kimlik `check:...`.
+- **Rakiplerle kıyas (`core/stats/peers.ts`, İstatistikler):** aynı analizli oyunlarda sen vs rakiplerin: oyun başı
+  blunder, boşa koyulan taş, isabet. Dış veri yok.
+- **Lichess bulmaca paketi yapılmadı:** `lichess_db_puzzle.csv.zst` (~250 MB) indirmesi onay bekliyor.
+- **Mobil plan:** `docs/MOBIL_PLAN.md` (telefonda deneme listesi + Capacitor adımları).

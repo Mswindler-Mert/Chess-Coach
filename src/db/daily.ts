@@ -16,6 +16,7 @@ import {
 } from '../core/training/daily'
 import type { HangingDrill } from '../core/training/hangingDrills'
 import { planPuzzles } from '../core/training/leitner'
+import { MATE_PUZZLES, planMateQueue } from '../core/training/matePatterns'
 import type { Puzzle } from '../core/training/puzzles'
 import { forEachChunked, throwIfAborted } from '../core/util/chunked'
 import { analysisStore } from './analysisStore'
@@ -142,11 +143,13 @@ export async function loadDailyPlan(
   )
   const p = planPuzzles(puzzles, progress, now)
   const d = planPuzzles(drills, progress, now)
+  const m = planMateQueue(MATE_PUZZLES, 'all', progress, now)
   const nextLesson = CURRICULUM.find((l) => !endgames[l.id]?.solved)?.id ?? null
   return {
     plan: buildDailyPlan({
       puzzles: { due: p.due, fresh: p.fresh },
       drills: { due: d.due, fresh: d.fresh },
+      mates: { due: m.due, fresh: m.fresh },
       nextLesson,
       lastGame,
     }),
