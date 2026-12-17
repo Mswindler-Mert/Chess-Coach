@@ -2,6 +2,7 @@ import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import type { Color } from '../games/model'
 import { sideToMove } from './analyzeGame'
 import { buildLineSteps, describeMove, type LineStep, type MoveDetails } from './explainMove'
+import { compareLines, type LineComparison } from './lineCompare'
 import { cheapestCapturer, hangingPieces, staticExchange, type ThreatCapture } from './hanging'
 import { materialBalance, type Motif } from './motifs'
 import {
@@ -49,6 +50,16 @@ export type BestReason =
   | { kind: 'checkmate' }
   | { kind: 'forced-mate' }
   | { kind: 'free-capture'; gain: number }
+  | {
+      /** Captures, the opponent takes something of similar value back, the user recaptures. */
+      kind: 'trade-capture'
+      captured: SquarePiece
+      recapture: MoveDetails
+      followUp: MoveDetails | null
+      /** User's material balance before the move and once the line settles. */
+      startBalance: number
+      endBalance: number
+    }
   | { kind: 'tactical-capture'; followUp: MoveDetails | null }
   | { kind: 'fork'; targetCount: number }
   | { kind: 'pin' }
@@ -115,6 +126,8 @@ export interface MistakeCoaching {
   }
   tip: CoachTipKey
   hintSquare: string
+  /** Best line vs the game move's line, step by step (null when a line is missing). */
+  comparison: LineComparison | null
 }
 
 export interface MistakeExplainInput {
@@ -151,6 +164,12 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
 
   const bestPvOutcome = inspectPvOutcome(input.fen, solutionSteps, input.color)
   const afterPvOutcome = inspectPvOutcome(playedMove.fenAfter, refutationSteps, input.color)
+  const comparison = compareLines({
+    fen: input.fen,
+    color: input.color,
+    bestLine: input.bestPv && input.bestPv.length > 0 ? input.bestPv : [input.bestUci],
+    playedLine: [input.playedUci, ...input.afterPlayedPv],
+  })
 
   const bestReason = classifyBestReason(
     input.fen,
@@ -163,6 +182,7 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
     refutationSteps,
     bestPvOutcome,
     afterPvOutcome,
+    comparison,
   )
   const playedReason = classifyPlayedReason(
     input.fen,
@@ -171,6 +191,7 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
     input.color,
     motifs,
     input.afterPlayedPv,
+    comparison,
   )
 
   const tip = chooseCoachTip(motifs, bestReason, afterPvOutcome)
@@ -186,6 +207,7 @@ export function explainMistake(input: MistakeExplainInput): MistakeCoaching | nu
     },
     tip,
     hintSquare: bestMove.from,
+    comparison,
   }
 }
 
@@ -530,6 +552,7 @@ function classifyBestReason(
   refutationSteps: readonly LineStep[],
   bestOutcome: PvOutcome | null,
   afterOutcome: PvOutcome | null,
+  comparison: LineComparison | null = null,
 ): BestReason {
   if (best.checkmate) return { kind: 'checkmate' }
   if (motifs.includes('missed-mate')) return { kind: 'forced-mate' }
@@ -551,6 +574,26 @@ function classifyBestReason(
     }
   }
   if (best.captured) {
+    // Not free when the opponent wins back similar value elsewhere in the same line
+    // (e.g. Nxd5 Bxd1 Rxd1: the queens are traded, nothing is won for free).
+    const recouped = comparison?.bestCaptureRecouped
+    if (recouped && comparison) {
+      const recaptureIndex = comparison.best.steps.findIndex((s) => s.move === recouped.recapture)
+      const followUp = comparison.best.steps[recaptureIndex + 1]?.move ?? null
+      // Taking something else right after the recapture is a tactic (removing the defender,
+      // e.g. Bxf3 gxf3 Qxg5), not a plain trade.
+      const tactical = followUp?.captured && followUp.to !== recouped.recapture.to
+      if (!tactical) {
+        return {
+          kind: 'trade-capture',
+          captured: recouped.captured,
+          recapture: recouped.recapture,
+          followUp,
+          startBalance: comparison.best.startBalance,
+          endBalance: comparison.best.endBalance,
+        }
+      }
+    }
     const see = staticExchange(fenBefore, best.to, color)
     if (see >= 2) {
       return { kind: 'free-capture', gain: see }
@@ -651,6 +694,7 @@ function classifyPlayedReason(
   color: Color,
   motifs: readonly Motif[],
   afterPlayedPv: readonly string[],
+  comparison: LineComparison | null = null,
 ): PlayedReason {
   const enemy: Color = color === 'white' ? 'black' : 'white'
   if (motifs.includes('walked-into-mate')) return { kind: 'walked-into-mate' }
@@ -677,7 +721,7 @@ function classifyPlayedReason(
     return { kind: 'hanging-piece', threat }
   }
   if (motifs.includes('missed-free-piece') && best.captured) {
-    if (staticExchange(fenBefore, best.to, color) >= 2) {
+    if (!comparison?.bestCaptureRecouped && staticExchange(fenBefore, best.to, color) >= 2) {
       return { kind: 'missed-free-piece', targetSquare: best.to, targetPiece: best.captured }
     }
     return { kind: 'missed-tactic' }

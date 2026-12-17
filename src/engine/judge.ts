@@ -49,6 +49,6 @@ export async function judgeAttempt(
   return {
     ...checkAnswer(puzzle, uci, result.score),
     attemptScore: result.score,
-    attemptPvUci: [uci, ...result.pv].slice(0, 6),
+    attemptPvUci: [uci, ...result.pv].slice(0, 8),
   }
 }

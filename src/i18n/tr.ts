@@ -931,6 +931,13 @@ export const tr = {
 
   'puzzles.prev': 'Önceki bulmaca',
   'puzzles.nextShort': 'Sonraki',
+  'puzzles.compare.title': 'Neden? İki yolu karşılaştır',
+  'puzzles.compare.bestLine': 'Doğru yol',
+  'puzzles.compare.yourLine': 'Senin hamlen',
+  'puzzles.compare.gameLine': 'Oyunda oynadığın',
+  'puzzles.compare.end': 'Sonunda:',
+  'puzzles.compare.watch': 'Tahtada izle',
+  'puzzles.compare.material': 'Taş durumu:',
   'puzzles.compare.mine': 'Benim hamlem',
   'puzzles.compare.best': 'Motorun en iyisi',
   'puzzles.compare.exactDiff': 'Eşit (0.0)',

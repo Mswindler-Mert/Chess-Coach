@@ -15,7 +15,7 @@ import {
  * generation (`training/puzzles.ts`) or hanging drills (`training/hangingDrills.ts`).
  * Stored records with another version are recomputed lazily and overwritten in place.
  */
-export const TRAINING_VERSION = 1
+export const TRAINING_VERSION = 2
 
 export const DEFAULT_TRAINING_BATCH_SIZE = 50
 

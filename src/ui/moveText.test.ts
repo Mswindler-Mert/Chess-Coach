@@ -4,6 +4,7 @@ import { describeMove } from '../core/analysis/explainMove'
 import { t, setLanguage } from '../i18n'
 import {
   formatBestReason,
+  formatLineComparison,
   formatMoveAction,
   formatMoveBadge,
   formatPlayedReason,
@@ -122,5 +123,53 @@ describe('moveText', () => {
     } finally {
       setLanguage('tr')
     }
+  })
+})
+
+describe('formatLineComparison', () => {
+  // Nxd5 Bxd1 Rxd1 (level) vs Qxf3? Qxf3 gxf3 Nd4! Rd1 Nxc2 from a real puzzle.
+  const fen = 'r3k2r/ppp2ppp/2nb4/3qp3/8/2NP1b2/PPP2PPP/R1BQR1K1 w kq - 0 10'
+  const coaching = explainMistake({
+    fen,
+    color: 'white',
+    playedUci: 'd1f3',
+    bestUci: 'c3d5',
+    bestPv: ['c3d5', 'f3d1', 'e1d1', 'e8c8', 'd5e3', 'd8d7', 'c1d2', 'h8d8'],
+    afterPlayedPv: ['d5f3', 'g2f3', 'c6d4', 'e1d1', 'd4c2', 'a1b1', 'c2d4'],
+    motifs: ['missed-free-piece'],
+  })!
+
+  it('explains the difference in Turkish', () => {
+    const text = formatLineComparison(coaching.comparison!, 'tr')
+    expect(text.bestResult).toBe('taşlar eşit')
+    expect(text.playedResult).toBe('1 puan geridesin')
+    expect(text.reasons).toEqual([
+      'İki yolda da vezirler değişiyor; fark sonrasında çıkıyor.',
+      'Kilit hamle ♞ At → d4 (Nd4): rakip aynı anda f3’teki piyonuna ve c2’deki piyonuna saldırıyor ve hepsini koruyamazsın.',
+      'Ardından ♞ At × c2 (Nxc2) ile c2’deki piyonunu alıyor.',
+      'Şahının önündeki piyon duvarı bozuluyor; şahın açıkta kalıyor.',
+      'f hattında çift piyonun oluşuyor: üst üste duran piyonlar birbirini koruyamaz, kolay hedef olur.',
+    ])
+  })
+
+  it('says why the best capture is not free', () => {
+    expect(formatBestReason(coaching.best.move, coaching.best.reason, 'tr')).toBe(
+      'D5’teki veziri atınla almak (Nxd5) bedava değil: rakip de vezirini alır (Bxd1), sen de ♜ Kale × d1 ile geri alırsın. Sonuçta 3 puan kazanıyorsun: taşlar eşit.',
+    )
+  })
+
+  it('gives nothing when there is nothing concrete to say', () => {
+    const quiet = formatLineComparison(
+      {
+        ...coaching.comparison!,
+        sharedTrade: 'q',
+        playedDoubleAttack: null,
+        playedLoss: null,
+        structure: { doubledFiles: [], kingShieldOpened: false },
+        materialGap: 0,
+      },
+      'tr',
+    )
+    expect(quiet.reasons).toEqual([])
   })
 })

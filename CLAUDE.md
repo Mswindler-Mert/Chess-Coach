@@ -963,3 +963,28 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   (tema, ses, dil, tanıtımı tekrar göster, kullanıcı değiştir) var. `html, body`: `overflow-x: clip` ve
   `overscroll-behavior-y: contain` (aşağı çekince yenileme analizi kesmesin). Tanıtım `max-h-[85dvh]`, düğme satırı hep
   görünür, tek "Atla". Alt çubuk rozetleri simgenin yanında.
+
+### Bulmaca açıklaması: iki yolu karşılaştırma (2026-12-17)
+- **Sorun:** "Bedava taş" kararı tek karedeki statik takasa (`staticExchange`) bakıyordu. Nxd5 Bxd1 Rxd1'de d5'i
+  kimse geri alamadığı için vezir "bedava" sayılıyordu; oysa rakip başka karede vezirini alıyor (takas).
+  Oyundaki Qxf3?'ün asıl cezası (Qxf3 gxf3 Nd4! f3+c2'ye çifte saldırı, Nxc2, bozuk şah önü) hiç anlatılmıyordu.
+- **Hat karşılaştırma (`core/analysis/lineCompare.ts`, saf):** `compareLines` en iyi hattı ve oynanan hattı
+  (oynanan hamle + rakibin en iyi devamı) 8 yarım hamleye kadar adım adım inceler: her adımdan sonra taş dengesi
+  (çift sayıda yarım hamlede ölçülen son denge), iki hatta ortak takas (`sharedTrade`), en iyi hamlenin aldığını
+  rakibin geri alması (`bestCaptureRecouped`), rakibin iki ve daha fazla zayıf hedefe (piyon dahil, SEE > 0) aynı
+  anda saldırdığı ilk hamle (`playedDoubleAttack`), oynanan hatta kalıcı taş kaybı (`playedLoss`), sonda yeni çift
+  piyon ve açılan şah önü (`kingShield`: kanattaki şahın önündeki 3 hattan kaçında piyon var).
+- **Yeni `BestReason`: `trade-capture`.** Alınan taşı rakip aynı hatta benzer değerle geri alıyorsa "bedava" denmez;
+  "bedava değil: rakip de vezirini alır, sen geri alırsın, sonuçta …" anlatılır. Geri almanın hemen ardından başka
+  karede alış varsa (Bxf3 gxf3 Qxg5) bu savunmacıyı kaldırma taktiğidir, eski `tactical-capture` kalır.
+- **Saklanan bulmaca hatları uzadı:** `solutionPvUci` ve `refutationUci` 4/6 → 8 yarım hamle, deneme hattı
+  (`judge.ts`) 6 → 8. `TRAINING_VERSION` 2 oldu (eski kayıtlar tembel olarak yeniden üretilir).
+- **Ekran (`PuzzlePage.tsx`):** "Neden? İki yolu karşılaştır" kartı: solda doğru yol, sağda yanlış deneme (yoksa
+  oyundaki hamle), her birinin sonundaki taş durumu ve "Tahtada izle" (hat 1,1 sn arayla kendini oynar, elle ◀/▶
+  oynatmayı durdurur). Altında numaralı somut sebepler (`formatLineComparison`, `ui/moveText.ts`). Tahtada her adımda
+  "Taş durumu" rozeti; rakibin çifte saldırı hamlesinde hedeflere turuncu oklar ve halkalar. Somut sebep yoksa eski
+  "Oyundaki hamlen neden kötüydü?" kartı gösterilir.
+- **Sonraki aşamalar (onaylandı):** 2) tahta etkileşimi (alınabilir taş halkası, rakibin son hamlesi, yanlışta
+  "Tekrar dene"), 3) sayfa düzeni (filtre çekmecesi, büyük tahta, tek koç balonu, oturum ilerlemesi), 4) kişisel
+  hata imzası + "bu hatayı N. kez yaptın" (Beta-Binom), sonra zayıf motiflere göre bulmaca seçimi, 5) Checkpaper
+  tarzı temalar (parıltılı degrade zemin, cam bento kartlar, halka göstergeler).

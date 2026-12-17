@@ -14,8 +14,8 @@ export const PUZZLE_CLASSES: readonly MoveClass[] = ['mistake', 'blunder']
 export const ACCEPT_MARGIN = 5
 
 /** Plies of the refutation / solution continuation lines shown after an attempt. */
-const REFUTATION_PLIES = 4
-const SOLUTION_PV_PLIES = 6
+const REFUTATION_PLIES = 8
+const SOLUTION_PV_PLIES = 8
 
 export interface PuzzleMove {
   uci: string

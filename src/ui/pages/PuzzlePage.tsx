@@ -38,14 +38,17 @@ import { getSharedEngine } from '../../engine/shared'
 import { formatNumber, t } from '../../i18n'
 import { explainMistake, type MistakeCoaching } from '../../core/analysis/coachExplain'
 import { buildLineSteps, describeMove } from '../../core/analysis/explainMove'
+import { compareLines, type LineComparison } from '../../core/analysis/lineCompare'
 import { isMotif, MOTIFS, type Motif } from '../../core/analysis/motifs'
 import { MotifChips } from '../analysis'
 import { MOVE_CLASS_TEXT } from '../analysisStyles'
 import { formatDate } from '../format'
 import {
+  formatBalance,
   formatBestReason,
   formatCoachTip,
   formatEnemyReply,
+  formatLineComparison,
   formatMoveAction,
   formatMoveBadge,
   formatPlayedReason,
@@ -61,6 +64,12 @@ const TARGET_STYLE: CSSProperties = {
   background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)',
 }
 const ARROW_GOOD = 'rgba(16, 185, 129, 0.92)'
+const ARROW_THREAT = 'rgba(249, 115, 22, 0.9)'
+const THREAT_TARGET_STYLE: CSSProperties = {
+  boxShadow: 'inset 0 0 0 4px rgba(249, 115, 22, 0.95)',
+}
+/** Pause between moves when a line plays itself on the board. */
+const AUTOPLAY_MS = 1100
 const ARROW_MINE = 'rgba(56, 189, 248, 0.92)'
 const ARROW_BAD = 'rgba(244, 63, 94, 0.85)'
 
@@ -527,10 +536,24 @@ function PuzzleBoard({
   const mySteps = useMemo(() => {
     if (!done?.uci) return []
     const line = done.result.attemptPvUci.length > 0 ? done.result.attemptPvUci : [done.uci]
-    return buildLineSteps(puzzle.fen, line, 6)
+    return buildLineSteps(puzzle.fen, line, 8)
   }, [done, puzzle.fen])
-  const solSteps = coaching?.best.solutionSteps ?? []
-  const refSteps = coaching?.played.refutationSteps ?? []
+  // A wrong attempt is compared with the best line; otherwise the game move is.
+  const attemptComparison = useMemo<LineComparison | null>(() => {
+    if (!done?.uci || done.result.correct || done.uci === puzzle.played.uci) return null
+    return compareLines({
+      fen: puzzle.fen,
+      color: puzzle.color,
+      bestLine: puzzle.solutionPvUci.length > 0 ? puzzle.solutionPvUci : [puzzle.solution.uci],
+      playedLine: done.result.attemptPvUci.length > 0 ? done.result.attemptPvUci : [done.uci],
+    })
+  }, [done, puzzle])
+  const gameComparison = coaching?.comparison ?? null
+  const solSteps = gameComparison?.best.steps ?? coaching?.best.solutionSteps ?? []
+  const refSteps = gameComparison
+    ? gameComparison.played.steps.slice(1)
+    : (coaching?.played.refutationSteps ?? [])
+  const [autoplay, setAutoplay] = useState<'mine' | 'best' | 'played' | null>(null)
   const evalCmp = useMemo(
     () =>
       done?.uci ? comparePuzzleEval(puzzle, done.result.attemptScore, done.result.exact) : null,
@@ -621,6 +644,40 @@ function PuzzleBoard({
     }
   }
 
+  // Show the opponent's double attack while a line is on that move.
+  const shownLine: { comparison: LineComparison; index: number } | null =
+    done && reviewMode === 'played' && gameComparison
+      ? { comparison: gameComparison, index: refStep }
+      : done && reviewMode === 'mine' && attemptComparison && myStep > 0
+        ? { comparison: attemptComparison, index: myStep - 1 }
+        : null
+  const shownAttack = shownLine?.comparison.playedDoubleAttack
+  if (shownLine && shownAttack && shownAttack.index === shownLine.index) {
+    arrows = [
+      ...arrows,
+      ...shownAttack.targets.map((target) => ({
+        startSquare: shownAttack.move.to,
+        endSquare: target.square,
+        color: ARROW_THREAT,
+      })),
+    ]
+    for (const target of shownAttack.targets) squareStyles[target.square] = THREAT_TARGET_STYLE
+  }
+
+  const balanceNow: number | null = !done
+    ? null
+    : reviewMode === 'best' && gameComparison
+      ? bestStep === 0
+        ? gameComparison.best.startBalance
+        : (gameComparison.best.balances[bestStep - 1] ?? null)
+      : reviewMode === 'played' && gameComparison
+        ? (gameComparison.played.balances[refStep] ?? null)
+        : reviewMode === 'mine' && attemptComparison
+          ? myStep === 0
+            ? attemptComparison.played.startBalance
+            : (attemptComparison.played.balances[myStep - 1] ?? null)
+          : null
+
   function stepMine(next: number) {
     const clamped = Math.max(0, Math.min(mySteps.length, next))
     if (clamped !== myStep && clamped > 0) {
@@ -650,6 +707,37 @@ function PuzzleBoard({
       }
     }
     setRefStep(clamped)
+  }
+
+  useEffect(() => {
+    if (!autoplay) return
+    const id = window.setTimeout(() => {
+      if (autoplay === 'best') {
+        if (bestStep < solSteps.length) stepSolution(bestStep + 1)
+        else setAutoplay(null)
+      } else if (autoplay === 'played') {
+        if (refStep < refSteps.length) stepRefutation(refStep + 1)
+        else setAutoplay(null)
+      } else if (myStep < mySteps.length) {
+        stepMine(myStep + 1)
+      } else {
+        setAutoplay(null)
+      }
+    }, AUTOPLAY_MS)
+    return () => window.clearTimeout(id)
+    // The step functions are recreated each render; the step values drive the effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoplay, bestStep, refStep, myStep, solSteps.length, refSteps.length, mySteps.length])
+
+  function watchLine(mode: 'mine' | 'best' | 'played') {
+    setReviewMode(mode)
+    if (mode === 'best') setBestStep(0)
+    if (mode === 'mine') setMyStep(0)
+    if (mode === 'played') {
+      setRefStep(0)
+      if (coaching) playMoveSan(coaching.played.move.san)
+    }
+    setAutoplay(mode)
   }
 
   const moveNumber = Math.ceil(puzzle.ply / 2)
@@ -709,6 +797,7 @@ function PuzzleBoard({
                   type="button"
                   aria-pressed={reviewMode === 'mine'}
                   onClick={() => {
+                    setAutoplay(null)
                     setReviewMode('mine')
                     setMyStep(0)
                   }}
@@ -725,6 +814,7 @@ function PuzzleBoard({
                 type="button"
                 aria-pressed={reviewMode === 'best'}
                 onClick={() => {
+                  setAutoplay(null)
                   setReviewMode('best')
                   setBestStep(0)
                 }}
@@ -741,6 +831,7 @@ function PuzzleBoard({
                   type="button"
                   aria-pressed={reviewMode === 'played'}
                   onClick={() => {
+                    setAutoplay(null)
                     setReviewMode('played')
                     setRefStep(0)
                     playMoveSan(coaching.played.move.san)
@@ -786,6 +877,23 @@ function PuzzleBoard({
               </div>
             )}
 
+            {balanceNow !== null && (
+              <p className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                {t('puzzles.compare.material')}
+                <span
+                  className={`rounded-md px-2 py-0.5 font-semibold ${
+                    balanceNow > 0
+                      ? 'bg-emerald-500/15 text-emerald-200'
+                      : balanceNow < 0
+                        ? 'bg-rose-500/15 text-rose-200'
+                        : 'bg-slate-700/60 text-slate-100'
+                  }`}
+                >
+                  {formatBalance(balanceNow)}
+                </span>
+              </p>
+            )}
+
             {reviewMode === 'mine' && mySteps.length > 0 && (
               <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -797,7 +905,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={myStep === 0}
-                      onClick={() => stepMine(myStep - 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepMine(myStep - 1)
+                      }}
                       className="min-h-8 rounded-md bg-slate-800 px-3 text-xs font-semibold hover:bg-slate-700 disabled:opacity-40"
                     >
                       ◀
@@ -805,7 +916,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={myStep >= mySteps.length}
-                      onClick={() => stepMine(myStep + 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepMine(myStep + 1)
+                      }}
                       className="min-h-8 rounded-md bg-sky-600/85 px-3 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-40"
                     >
                       ▶
@@ -842,7 +956,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={bestStep === 0}
-                      onClick={() => stepSolution(bestStep - 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepSolution(bestStep - 1)
+                      }}
                       className="min-h-8 rounded-md bg-slate-800 px-3 text-xs font-semibold hover:bg-slate-700 disabled:opacity-40"
                     >
                       ◀
@@ -850,7 +967,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={bestStep >= solSteps.length}
-                      onClick={() => stepSolution(bestStep + 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepSolution(bestStep + 1)
+                      }}
                       className="min-h-8 rounded-md bg-emerald-600/85 px-3 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
                     >
                       ▶
@@ -879,7 +999,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={refStep === 0}
-                      onClick={() => stepRefutation(refStep - 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepRefutation(refStep - 1)
+                      }}
                       className="min-h-8 rounded-md bg-slate-800 px-3 text-xs font-semibold hover:bg-slate-700 disabled:opacity-40"
                     >
                       ◀
@@ -887,7 +1010,10 @@ function PuzzleBoard({
                     <button
                       type="button"
                       disabled={refStep >= refSteps.length}
-                      onClick={() => stepRefutation(refStep + 1)}
+                      onClick={() => {
+                        setAutoplay(null)
+                        stepRefutation(refStep + 1)
+                      }}
                       className="min-h-8 rounded-md bg-rose-600/80 px-3 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-40"
                     >
                       ▶
@@ -958,7 +1084,15 @@ function PuzzleBoard({
           </div>
         )}
 
-        <Feedback puzzle={puzzle} coaching={coaching} answer={answer} box={answeredBox} />
+        <Feedback
+          puzzle={puzzle}
+          coaching={coaching}
+          answer={answer}
+          box={answeredBox}
+          comparison={attemptComparison ?? gameComparison}
+          comparesAttempt={attemptComparison !== null}
+          onWatch={watchLine}
+        />
 
         <div className="flex flex-wrap gap-2">
           {solving && coaching && hintLevel < 2 && (
@@ -1017,11 +1151,18 @@ function Feedback({
   coaching,
   answer,
   box,
+  comparison,
+  comparesAttempt,
+  onWatch,
 }: {
   puzzle: Puzzle
   coaching: MistakeCoaching | null
   answer: Answer
   box: number | undefined
+  /** Best line vs the wrong attempt (or vs the game move). */
+  comparison: LineComparison | null
+  comparesAttempt: boolean
+  onWatch: (mode: 'mine' | 'best' | 'played') => void
 }) {
   if (answer.status === 'solving') return null
   if (answer.status === 'checking') {
@@ -1043,6 +1184,13 @@ function Feedback({
   const attemptedMove = uci ? describeMove(puzzle.fen, uci) : null
   const attemptBadge = attemptedMove ? formatMoveBadge(attemptedMove) : (san ?? '')
   const bestBadge = coaching ? formatMoveBadge(coaching.best.move) : puzzle.solution.san
+  const compareText = comparison ? formatLineComparison(comparison) : null
+  const subjectMove = comparison?.played.steps[0]?.move ?? null
+  const winChance = t('viewer.analysis.winChance', {
+    color: t(`color.${puzzle.color}`),
+    before: Math.round(puzzle.winBefore),
+    after: Math.round(puzzle.winAfter),
+  })
 
   return (
     <div role="status" className="flex min-w-0 flex-col gap-3">
@@ -1091,28 +1239,64 @@ function Feedback({
         )}
       </div>
 
+      {compareText && compareText.reasons.length > 0 && subjectMove && (
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-800 border-t-[3px] border-t-sky-400 bg-slate-900/95 p-4">
+          <p className="font-mono text-xs font-bold tracking-wider text-sky-300 uppercase">
+            ⚖ {t('puzzles.compare.title')}
+          </p>
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+            <LineCard
+              tone="good"
+              label={t('puzzles.compare.bestLine')}
+              move={bestBadge}
+              result={compareText.bestResult}
+              onWatch={() => onWatch('best')}
+            />
+            <LineCard
+              tone="bad"
+              label={
+                comparesAttempt ? t('puzzles.compare.yourLine') : t('puzzles.compare.gameLine')
+              }
+              move={formatMoveBadge(subjectMove)}
+              result={compareText.playedResult}
+              onWatch={() => onWatch(comparesAttempt ? 'mine' : 'played')}
+            />
+          </div>
+          <ol className="flex min-w-0 flex-col gap-2">
+            {compareText.reasons.map((reason, i) => (
+              <li
+                key={i}
+                className="flex min-w-0 gap-2.5 text-[15px] leading-relaxed text-slate-100"
+              >
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-sky-500/20 text-[11px] font-bold text-sky-200">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 break-words">{reason}</span>
+              </li>
+            ))}
+          </ol>
+          {!comparesAttempt && <p className="text-xs text-slate-400">{winChance}</p>}
+        </div>
+      )}
+
       {coaching ? (
         <>
-          <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-rose-400 bg-slate-900/95 p-4">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-xs font-bold tracking-wider text-rose-300 uppercase">
-                ✕ {t('coach.whyBad')}
+          {(comparesAttempt || !compareText || compareText.reasons.length === 0) && (
+            <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-rose-400 bg-slate-900/95 p-4">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs font-bold tracking-wider text-rose-300 uppercase">
+                  ✕ {t('coach.whyBad')}
+                </p>
+                <span className="max-w-full rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-200">
+                  {formatMoveBadge(coaching.played.move)}
+                </span>
+              </div>
+              <p className="break-words text-[15px] leading-relaxed text-slate-200">
+                {formatPlayedReason(coaching)}
               </p>
-              <span className="max-w-full rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-200">
-                {formatMoveBadge(coaching.played.move)}
-              </span>
+              <p className="text-xs text-slate-400">{winChance}</p>
             </div>
-            <p className="break-words text-[15px] leading-relaxed text-slate-200">
-              {formatPlayedReason(coaching)}
-            </p>
-            <p className="text-xs text-slate-400">
-              {t('viewer.analysis.winChance', {
-                color: t(`color.${puzzle.color}`),
-                before: Math.round(puzzle.winBefore),
-                after: Math.round(puzzle.winAfter),
-              })}
-            </p>
-          </div>
+          )}
 
           <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 border-t-[3px] border-t-amber-400 bg-amber-950/20 p-4">
             <p className="font-mono text-xs font-bold tracking-wider text-amber-300 uppercase">
@@ -1139,6 +1323,46 @@ function Feedback({
           {t('puzzles.nextDue', { days: intervalDays(box) })}
         </p>
       )}
+    </div>
+  )
+}
+
+function LineCard({
+  tone,
+  label,
+  move,
+  result,
+  onWatch,
+}: {
+  tone: 'good' | 'bad'
+  label: string
+  move: string
+  result: string
+  onWatch: () => void
+}) {
+  const good = tone === 'good'
+  return (
+    <div
+      className={`flex min-w-0 flex-col gap-1.5 rounded-xl border p-3 ${
+        good ? 'border-emerald-700/60 bg-emerald-950/30' : 'border-rose-800/60 bg-rose-950/25'
+      }`}
+    >
+      <p className={`text-xs font-semibold ${good ? 'text-emerald-300' : 'text-rose-300'}`}>
+        {good ? '✓' : '✕'} {label}
+      </p>
+      <p className="break-words text-base font-bold text-white">{move}</p>
+      <p className="text-xs text-slate-300">
+        {t('puzzles.compare.end')} <strong className="text-slate-100">{result}</strong>
+      </p>
+      <button
+        type="button"
+        onClick={onWatch}
+        className={`mt-1 min-h-9 rounded-lg px-3 text-sm font-semibold text-white transition-colors ${
+          good ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600/90 hover:bg-rose-500'
+        }`}
+      >
+        ▶ {t('puzzles.compare.watch')}
+      </button>
     </div>
   )
 }

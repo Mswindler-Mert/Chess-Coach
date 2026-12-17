@@ -938,6 +938,13 @@ export const en: Record<MessageKey, string> = {
 
   'puzzles.prev': 'Previous puzzle',
   'puzzles.nextShort': 'Next',
+  'puzzles.compare.title': 'Why? Compare the two lines',
+  'puzzles.compare.bestLine': 'Best line',
+  'puzzles.compare.yourLine': 'Your move',
+  'puzzles.compare.gameLine': 'Played in the game',
+  'puzzles.compare.end': 'At the end:',
+  'puzzles.compare.watch': 'Watch on the board',
+  'puzzles.compare.material': 'Material:',
   'puzzles.compare.mine': 'My move',
   'puzzles.compare.best': 'Engine best',
   'puzzles.compare.exactDiff': 'Equal (0.0)',

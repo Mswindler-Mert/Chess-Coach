@@ -7,6 +7,7 @@ import type {
   SquarePiece,
 } from '../core/analysis/coachExplain'
 import type { MoveDetails } from '../core/analysis/explainMove'
+import type { LineComparison } from '../core/analysis/lineCompare'
 import type { ThreatCapture } from '../core/analysis/hanging'
 import { getLanguage, t } from '../i18n'
 
@@ -326,6 +327,8 @@ export function formatBestReason(
         return `${cap(action)} starts a forced checkmate sequence.`
       case 'free-capture':
         return `${cap(action)} wins material (+${reason.gain} points) that the opponent cannot recover.`
+      case 'trade-capture':
+        return `${cap(action)} is not free: the opponent takes your ${EN_PIECES[reason.recapture.captured ?? 'p']} back (${reason.recapture.san})${reason.followUp ? ` and you recapture with ${formatMoveBadge(reason.followUp, 'en')}` : ''}. ${tradeOutcome(reason.startBalance, reason.endBalance, 'en')}`
       case 'tactical-capture':
         return reason.followUp
           ? `${cap(action)} isn’t free on its own — it’s a tactic (removing a defender) that sets up ${formatMoveBadge(reason.followUp, 'en')} next${gainSuffix}!`
@@ -408,6 +411,8 @@ export function formatBestReason(
       return `${cap(action)} zorunlu mat yolunu açıyor.`
     case 'free-capture':
       return `${cap(action)} rakibin geri alamayacağı bedava taş kazandırıyor (+${reason.gain} puan).`
+    case 'trade-capture':
+      return `${cap(action)} bedava değil: rakip de ${TR_PIECES[reason.recapture.captured ?? 'p'].myAcc} alır (${reason.recapture.san})${reason.followUp ? `, sen de ${formatMoveBadge(reason.followUp, 'tr')} ile geri alırsın` : ''}. ${tradeOutcome(reason.startBalance, reason.endBalance, 'tr')}`
     case 'tactical-capture':
       return reason.followUp
         ? `${cap(action)} tek başına bedava değil — ama savunmayı kaldırarak devamında ${formatMoveBadge(reason.followUp, 'tr')} ile taş kazanan bir taktik başlatıyor${gainSuffix}!`
@@ -717,6 +722,130 @@ function playedReasonDetail(
 /** Returns the coaching thinking tip for a motif/situation from i18n. */
 export function formatCoachTip(coaching: MistakeCoaching): string {
   return t(`coach.tip.${coaching.tip}`)
+}
+
+/** "Taşlar eşit" / "2 puan öndesin" / "1 puan geridesin" for a material balance. */
+export function formatBalance(balance: number, lang = getLanguage()): string {
+  if (balance === 0) return lang === 'tr' ? 'taşlar eşit' : 'material is level'
+  if (lang === 'tr') return balance > 0 ? `${balance} puan öndesin` : `${-balance} puan geridesin`
+  return balance > 0 ? `you are ${balance} up` : `you are ${-balance} down`
+}
+
+function tradeOutcome(start: number, end: number, lang: 'tr' | 'en'): string {
+  const gained = end - start
+  if (lang === 'tr') {
+    return gained > 0
+      ? `Sonuçta ${gained} puan kazanıyorsun: ${formatBalance(end, 'tr')}.`
+      : `Sonuçta ${formatBalance(end, 'tr')}.`
+  }
+  return gained > 0
+    ? `In the end you gain ${gained}: ${formatBalance(end, 'en')}.`
+    : `In the end ${formatBalance(end, 'en')}.`
+}
+
+const TR_TRADED: Record<PieceSymbol, string> = {
+  q: 'vezirler',
+  r: 'kaleler',
+  b: 'filler',
+  n: 'atlar',
+  p: 'piyonlar',
+  k: 'şahlar',
+}
+const EN_TRADED: Record<PieceSymbol, string> = {
+  q: 'queens',
+  r: 'rooks',
+  b: 'bishops',
+  n: 'knights',
+  p: 'pawns',
+  k: 'kings',
+}
+
+export interface ComparisonText {
+  /** Material at the end of each line, e.g. "taşlar eşit" / "1 puan geridesin". */
+  bestResult: string
+  playedResult: string
+  /** Concrete reasons the other line is worse, in the order they happen. */
+  reasons: string[]
+}
+
+/**
+ * Plain-language comparison of the best line and the played line: what both share,
+ * which opponent move starts the trouble, and what is left broken at the end.
+ */
+export function formatLineComparison(
+  comparison: LineComparison,
+  lang = getLanguage(),
+): ComparisonText {
+  const reasons: string[] = []
+  const tr = lang === 'tr'
+  if (comparison.sharedTrade) {
+    reasons.push(
+      tr
+        ? `İki yolda da ${TR_TRADED[comparison.sharedTrade]} değişiyor; fark sonrasında çıkıyor.`
+        : `The ${EN_TRADED[comparison.sharedTrade]} come off in both lines; the difference comes after.`,
+    )
+  }
+  const attack = comparison.playedDoubleAttack
+  if (attack) {
+    const targets = attack.targets.slice(0, 3)
+    const list = tr
+      ? joinList(
+          targets.map((sp) => (sp.piece === 'k' ? 'şahına' : trSquarePiece(sp, 'myDat'))),
+          'tr',
+        )
+      : joinList(
+          targets.map((sp) => enSquarePiece(sp, 'your')),
+          'en',
+        )
+    reasons.push(
+      tr
+        ? `Kilit hamle ${formatMoveBadge(attack.move, 'tr')} (${attack.move.san}): rakip aynı anda ${list} saldırıyor ve hepsini koruyamazsın.`
+        : `The key move is ${formatMoveBadge(attack.move, 'en')} (${attack.move.san}): it attacks ${list} at once and you cannot cover them all.`,
+    )
+  }
+  const loss = comparison.playedLoss
+  if (loss && (!attack || loss.index !== attack.index)) {
+    const taker = formatMoveBadge(loss.move, lang)
+    reasons.push(
+      tr
+        ? attack
+          ? `Ardından ${taker} (${loss.move.san}) ile ${trSquarePiece(loss.piece, 'myAcc')} alıyor.`
+          : `Rakip ${taker} (${loss.move.san}) ile ${trSquarePiece(loss.piece, 'myAcc')} alıyor ve sen karşılığını alamıyorsun.`
+        : attack
+          ? `Then ${taker} (${loss.move.san}) takes ${enSquarePiece(loss.piece, 'your')}.`
+          : `The opponent takes ${enSquarePiece(loss.piece, 'your')} with ${taker} (${loss.move.san}) and you get nothing back.`,
+    )
+  }
+  const { doubledFiles, kingShieldOpened } = comparison.structure
+  if (kingShieldOpened) {
+    reasons.push(
+      tr
+        ? 'Şahının önündeki piyon duvarı bozuluyor; şahın açıkta kalıyor.'
+        : 'The pawn wall in front of your king is broken, so your king is exposed.',
+    )
+  }
+  if (doubledFiles.length > 0) {
+    const files = joinList(doubledFiles, lang)
+    reasons.push(
+      tr
+        ? `${files} hattında çift piyonun oluşuyor: üst üste duran piyonlar birbirini koruyamaz, kolay hedef olur.`
+        : `You get doubled pawns on the ${files}-file: stacked pawns cannot protect each other and become targets.`,
+    )
+  }
+  if (reasons.length === (comparison.sharedTrade ? 1 : 0) && comparison.materialGap > 0) {
+    reasons.push(
+      tr
+        ? `Bu yolda ${comparison.materialGap} puan daha az taşla kalıyorsun.`
+        : `This line leaves you ${comparison.materialGap} points of material worse off.`,
+    )
+  }
+  // A shared trade alone explains nothing.
+  const concrete = comparison.sharedTrade ? reasons.length > 1 : reasons.length > 0
+  return {
+    bestResult: formatBalance(comparison.best.endBalance, lang),
+    playedResult: formatBalance(comparison.played.endBalance, lang),
+    reasons: concrete ? reasons : [],
+  }
 }
 
 function cap(text: string): string {
