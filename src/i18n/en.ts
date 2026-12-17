@@ -892,6 +892,12 @@ export const en: Record<MessageKey, string> = {
   'puzzles.sr.badgeFresh': '🆕 New',
   'puzzles.sr.badgeDue': '⏰ Due now',
   'puzzles.sr.badgeInterval': '📦 {days}d box',
+  'puzzles.filters': 'Filters',
+  'puzzles.sessionProgress': 'Session {done}/{goal}',
+  'puzzles.sessionGoalDone': 'Daily set complete!',
+  'puzzles.sessionCount': '{count|# puzzle|# puzzles}',
+  'puzzles.promptDone': 'The solution is below. You can watch it step by step on the board.',
+  'puzzles.engineDetails': 'Engine evaluation',
 
   'overview.dailyProgress.title': 'TRAINING PROGRESS',
   'overview.dailyProgress.puzzles': 'Puzzles',

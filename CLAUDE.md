@@ -999,3 +999,15 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   İkinci denemede doğruysa "Doğru" görünür ama Leitner ve oturum skoru **yanlış** sayar (`onAnswered(…, credited)`,
   kutu 1, yarın tekrar). İkinci de yanlışsa çözüm ve iki yol karşılaştırması açılır (ikinci denemeyle).
 - **Düzen:** tahta ile sağ panel `xl` (1280 px) altında alt alta; 1024 px'te panel 50 px'e sıkışıyordu.
+
+### Bulmaca ekranı düzeni (2026-12-17, Gemini Hydrogen medium yazdı, incelendi)
+- **Üst kısım:** "Oyunlara dön" kalktı (menü var). Başlık satırında `📦 N` çipi (tıklayınca 4 Leitner kutusu açılır)
+  ve "Filtreler · N" düğmesi; filtreler varsayılan kapalı çekmecede.
+- **Oturum şeridi:** sağ panelin üstünde `SESSION_GOAL = 5` ilerleme çubuğu, ilk denemede çözülenlerden `🔥` seri
+  (`credited` ile, Leitner ile aynı ölçüt); hedef dolunca altın renk.
+- **Tahta:** masaüstünde `min(680px, 100dvh - 170px)`; sağ panel `xl` üstünde 360–520 px.
+- **Koç balonu:** avatar + tek balon: çözerken "en iyi hamleyi bul", sonra "çözüm aşağıda"; büyük sıra göstergesi,
+  rakibin son hamlesi, altta soluk bağlam satırı.
+- **Kutlama:** doğru kartı `animate-puzzle-pop` (`index.css`, hareket azaltma tercihinde kapalı) + ✓ dairesi;
+  tahtada hamlenin karesi yeşil.
+- **Katlananlar:** motor sayıları ("Motor değerlendirmesi") ve "Bir dahaki sefere" ipucu `<details>`, kapalı.

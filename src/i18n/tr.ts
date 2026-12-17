@@ -886,6 +886,12 @@ export const tr = {
   'puzzles.sr.badgeFresh': '🆕 Yeni',
   'puzzles.sr.badgeDue': '⏰ Tekrar zamanı',
   'puzzles.sr.badgeInterval': '📦 {days}g kutusu',
+  'puzzles.filters': 'Filtreler',
+  'puzzles.sessionProgress': 'Oturum {done}/{goal}',
+  'puzzles.sessionGoalDone': 'Günlük set tamam!',
+  'puzzles.sessionCount': '{count} bulmaca',
+  'puzzles.promptDone': 'Çözüm aşağıda. Tahtada adım adım izleyebilirsin.',
+  'puzzles.engineDetails': 'Motor değerlendirmesi',
 
   'overview.dailyProgress.title': 'ALIŞTIRMA İLERLEMESİ',
   'overview.dailyProgress.puzzles': 'Bulmaca',
