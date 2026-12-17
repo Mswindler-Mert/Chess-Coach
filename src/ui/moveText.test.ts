@@ -4,6 +4,7 @@ import { describeMove } from '../core/analysis/explainMove'
 import { t, setLanguage } from '../i18n'
 import {
   formatBestReason,
+  formatErrorPattern,
   formatLineComparison,
   formatMoveAction,
   formatMoveBadge,
@@ -171,5 +172,56 @@ describe('formatLineComparison', () => {
       'tr',
     )
     expect(quiet.reasons).toEqual([])
+  })
+})
+
+describe('formatErrorPattern', () => {
+  const base = {
+    key: 'k',
+    puzzleIds: ['a', 'b', 'c', 'd'],
+    count: 4,
+    lastWeek: 2,
+    mainTrigger: null,
+  }
+
+  it('names the lost piece and the taker in Turkish', () => {
+    const text = formatErrorPattern(
+      {
+        ...base,
+        signature: {
+          motif: 'hanging-piece',
+          piece: 'q',
+          taker: 'n',
+          trigger: 'quiet',
+          phase: 'middlegame',
+        },
+        mainTrigger: { trigger: 'after-check', count: 3 },
+      },
+      'tr',
+    )
+    expect(text).toEqual({
+      title: 'Bu hatayı 4 kez yaptın',
+      detail: 'Vezirini rakibin atının alabileceği yerde bırakıyorsun.',
+      note: 'Çoğu, rakip şah çektikten hemen sonra oluyor. Son 7 günde 2 kez.',
+    })
+  })
+
+  it('describes a missed piece in English', () => {
+    const text = formatErrorPattern(
+      {
+        ...base,
+        lastWeek: 0,
+        signature: {
+          motif: 'missed-free-piece',
+          piece: 'r',
+          taker: null,
+          trigger: 'quiet',
+          phase: 'endgame',
+        },
+      },
+      'en',
+    )
+    expect(text.detail).toBe("You don't take the opponent's rook when it is free.")
+    expect(text.note).toBe('')
   })
 })

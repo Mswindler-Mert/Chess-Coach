@@ -27,6 +27,8 @@ import { formatDate, outcomeStyles, timeClassLabel } from '../format'
 import { filterCacheKey, overviewPageCache } from '../pageCache'
 import { routeHref, type Route } from '../router'
 import { SkillRadarSection } from '../SkillRadarSection'
+import { formatErrorPattern } from '../moveText'
+import type { ErrorPattern } from '../../core/training/errorPatterns'
 
 export interface OverviewBundle {
   progress: DailyProgress
@@ -40,6 +42,8 @@ export interface OverviewBundle {
   recentGames: Game[]
   summaries: Map<string, AnalysisSummary>
   pendingPuzzles: number | null
+  /** Repeating mistakes; `null` while the daily plan is loading. */
+  patterns: ErrorPattern[] | null
 }
 
 const HEAT_CLASSES: Record<HeatLevel, string> = {
@@ -108,6 +112,7 @@ function OverviewCockpit({ username }: { username: string }) {
         ...base,
         plan: prev?.plan ?? null,
         pendingPuzzles: prev?.pendingPuzzles ?? null,
+        patterns: prev?.patterns ?? null,
       }))
 
       // Phase 2: the daily plan (puzzles and hanging drills; the slow part on a first fill).
@@ -118,6 +123,7 @@ function OverviewCockpit({ username }: { username: string }) {
         ...base,
         plan: daily.plan,
         pendingPuzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
+        patterns: daily.patterns,
       }
       overviewPageCache.set(filterCacheKey(username, dashData.filter), nextBundle)
       setBundle(nextBundle)
@@ -183,7 +189,9 @@ function OverviewCockpit({ username }: { username: string }) {
     recentGames,
     summaries,
     pendingPuzzles,
+    patterns,
   } = bundle
+  const topPattern = patterns?.[0] ?? null
   const { streak } = progress
   const doneToday = streak.today
   const goalPct = Math.min(1, doneToday / DAILY_GOAL)
@@ -309,6 +317,23 @@ function OverviewCockpit({ username }: { username: string }) {
           <p className="text-sm leading-relaxed font-medium text-slate-100 sm:text-base">
             {weakness.sentence}
           </p>
+          {topPattern && (
+            <a
+              href={routeHref({
+                name: 'puzzles',
+                username,
+                focus: topPattern.signature.motif ?? undefined,
+              })}
+              className="mt-1 flex flex-col gap-0.5 rounded-xl border border-violet-500/40 bg-violet-950/30 px-3 py-2 transition-colors hover:border-violet-400"
+            >
+              <span className="text-sm font-bold text-violet-200">
+                🔁 {t('overview.pattern.title', { count: topPattern.count })}
+              </span>
+              <span className="text-sm text-slate-200">
+                {formatErrorPattern(topPattern).detail}
+              </span>
+            </a>
+          )}
         </div>
         <a
           href={routeHref(weakness.route)}

@@ -15,6 +15,7 @@ import {
   type Streak,
 } from '../core/training/daily'
 import type { HangingDrill } from '../core/training/hangingDrills'
+import type { ErrorPattern } from '../core/training/errorPatterns'
 import { planPuzzles } from '../core/training/leitner'
 import { MATE_PUZZLES, planMateQueue } from '../core/training/matePatterns'
 import type { Puzzle } from '../core/training/puzzles'
@@ -23,6 +24,7 @@ import { analysisStore } from './analysisStore'
 import { broadcast } from './crossTab'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
+import { loadErrorPatterns } from './errorPatterns'
 import { getGameFilter, listGames } from './games'
 import { listPuzzleProgress } from './puzzles'
 import { db } from './schema'
@@ -71,6 +73,8 @@ export interface DailyData {
   plan: PlanItem[]
   streak: Streak
   breakdown: DailyProgressSummary
+  /** Mistakes the user keeps repeating, most frequent first (empty in read-only mode). */
+  patterns: ErrorPattern[]
 }
 
 export type DailyProgress = Pick<DailyData, 'streak' | 'breakdown'>
@@ -145,6 +149,7 @@ export async function loadDailyPlan(
   const d = planPuzzles(drills, progress, now)
   const m = planMateQueue(MATE_PUZZLES, 'all', progress, now)
   const nextLesson = CURRICULUM.find((l) => !endgames[l.id]?.solved)?.id ?? null
+  const patterns = mode === 'full' ? await loadErrorPatterns(puzzles, now, { signal }) : []
   return {
     plan: buildDailyPlan({
       puzzles: { due: p.due, fresh: p.fresh },
@@ -155,5 +160,6 @@ export async function loadDailyPlan(
     }),
     streak: streakOf(log, new Date(now)),
     breakdown: todayCategoryProgress(breakdown, new Date(now)),
+    patterns,
   }
 }

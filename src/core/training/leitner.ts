@@ -67,6 +67,8 @@ export function planPuzzles<T extends Schedulable>(
   puzzles: readonly T[],
   progress: ReadonlyMap<string, PuzzleProgress>,
   now: number,
+  /** Higher first among new items (e.g. the user's weakest motifs); ties stay newest first. */
+  freshPriority?: (item: T) => number,
 ): PuzzleQueue<T> {
   const due: { puzzle: T; dueAt: number }[] = []
   const fresh: T[] = []
@@ -78,7 +80,13 @@ export function planPuzzles<T extends Schedulable>(
     else waiting++
   }
   due.sort((a, b) => a.dueAt - b.dueAt)
-  fresh.sort((a, b) => b.endTime - a.endTime || a.ply - b.ply)
+  const rank = freshPriority ? new Map(fresh.map((f) => [f, freshPriority(f)])) : null
+  fresh.sort(
+    (a, b) =>
+      (rank ? (rank.get(b) ?? 0) - (rank.get(a) ?? 0) : 0) ||
+      b.endTime - a.endTime ||
+      a.ply - b.ply,
+  )
   return {
     queue: [...due.map((d) => d.puzzle), ...fresh],
     due: due.length,

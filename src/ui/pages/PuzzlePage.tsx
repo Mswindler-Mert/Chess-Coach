@@ -33,6 +33,14 @@ import {
   type PuzzleSet,
 } from '../../db/puzzles'
 import { recordCategoryActivity } from '../../db/daily'
+import { loadErrorPatterns } from '../../db/errorPatterns'
+import {
+  motifWeakness,
+  patternOf,
+  weaknessPriority,
+  type ErrorPattern,
+  type MotifWeakness,
+} from '../../core/training/errorPatterns'
 import { judgeAttempt, type JudgeOutcome } from '../../engine/judge'
 import { getSharedEngine } from '../../engine/shared'
 import { formatNumber, t } from '../../i18n'
@@ -48,6 +56,7 @@ import {
   formatBestReason,
   formatCoachTip,
   formatEnemyReply,
+  formatErrorPattern,
   formatLineComparison,
   formatMoveAction,
   formatMoveBadge,
@@ -134,6 +143,9 @@ function PuzzleTrainer({
   const [session, setSession] = useState({ correct: 0, total: 0, streak: 0 })
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [srOpen, setSrOpen] = useState(false)
+  const [patterns, setPatterns] = useState<ErrorPattern[]>([])
+  // Weakest motifs, taken once when the page loads so the queue does not reshuffle mid-session.
+  const [weakness, setWeakness] = useState<MotifWeakness[] | null>(null)
 
   useEffect(() => {
     void getSharedEngine().catch(() => undefined)
@@ -149,6 +161,7 @@ function PuzzleTrainer({
         if (controller.signal.aborted) return
         setSet(puzzles)
         setProgress(saved)
+        setWeakness(motifWeakness(puzzles.puzzles, saved))
       })
       .catch((error: unknown) => {
         if (!isAbortError(error)) throw error
@@ -156,13 +169,34 @@ function PuzzleTrainer({
     return () => controller.abort()
   }, [username, now])
 
+  useEffect(() => {
+    if (!set) return
+    const controller = new AbortController()
+    loadErrorPatterns(set.puzzles, now, { signal: controller.signal })
+      .then((found) => {
+        if (!controller.signal.aborted) setPatterns(found)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) throw error
+      })
+    return () => controller.abort()
+  }, [set, now])
+
+  const freshPriority = useMemo(
+    () => (weakness ? weaknessPriority(weakness) : undefined),
+    [weakness],
+  )
+
   const filteredPuzzles = useMemo(
     () => (set ? filterPuzzles(set.puzzles, filter) : []),
     [set, filter],
   )
   const plan = useMemo(
-    () => (set && progress ? planPuzzles(filteredPuzzles, progress, now) : null),
-    [set, progress, filteredPuzzles, now],
+    () =>
+      set && progress && weakness
+        ? planPuzzles(filteredPuzzles, progress, now, freshPriority)
+        : null,
+    [set, progress, weakness, filteredPuzzles, now, freshPriority],
   )
   const srSummary = useMemo(
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
@@ -350,6 +384,8 @@ function PuzzleTrainer({
           canPrev={canPrev}
           canNext={canNext}
           session={session}
+          pattern={patternOf(current.id, patterns)}
+          onPracticePattern={(motif) => onFilter({ ...filter, motif })}
           onAnswered={onAnswered}
           onPrev={onPrev}
           onNext={onNext}
@@ -467,6 +503,8 @@ function PuzzleBoard({
   canPrev,
   canNext,
   session,
+  pattern,
+  onPracticePattern,
   onAnswered,
   onPrev,
   onNext,
@@ -481,6 +519,9 @@ function PuzzleBoard({
   canPrev: boolean
   canNext: boolean
   session: { correct: number; total: number; streak: number }
+  /** The repeating mistake this puzzle belongs to, if any. */
+  pattern: ErrorPattern | null
+  onPracticePattern: (motif: Motif) => void
   onAnswered: (puzzle: Puzzle, answer: Answer, correct: boolean, credited?: boolean) => void
   onPrev: () => void
   onNext: () => void
@@ -1280,6 +1321,8 @@ function PuzzleBoard({
           </div>
         )}
 
+        {answered && pattern && <RepeatCard pattern={pattern} onPractice={onPracticePattern} />}
+
         <Feedback
           puzzle={puzzle}
           coaching={coaching}
@@ -1574,4 +1617,34 @@ function LineCard({
 
 function arrow(uci: string, color: string) {
   return { startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color }
+}
+
+function RepeatCard({
+  pattern,
+  onPractice,
+}: {
+  pattern: ErrorPattern
+  onPractice: (motif: Motif) => void
+}) {
+  const text = formatErrorPattern(pattern)
+  const motif = pattern.signature.motif
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-violet-500/40 border-l-[3px] border-l-violet-400 bg-violet-950/30 p-4">
+      <p className="flex items-center gap-2 text-base font-bold text-violet-200">
+        <span aria-hidden="true">🔁</span>
+        {text.title}
+      </p>
+      <p className="break-words text-[15px] leading-relaxed text-slate-100">{text.detail}</p>
+      {text.note && <p className="text-xs text-violet-200/80">{text.note}</p>}
+      {motif && (
+        <button
+          type="button"
+          onClick={() => onPractice(motif)}
+          className="mt-1 self-start rounded-lg border border-violet-400/50 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-100 transition-colors hover:bg-violet-500/25"
+        >
+          {t('puzzles.pattern.practice')} →
+        </button>
+      )}
+    </div>
+  )
 }

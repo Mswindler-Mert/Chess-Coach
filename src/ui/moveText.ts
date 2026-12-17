@@ -8,6 +8,7 @@ import type {
 } from '../core/analysis/coachExplain'
 import type { MoveDetails } from '../core/analysis/explainMove'
 import type { LineComparison } from '../core/analysis/lineCompare'
+import type { ErrorPattern } from '../core/training/errorPatterns'
 import type { ThreatCapture } from '../core/analysis/hanging'
 import { getLanguage, t } from '../i18n'
 
@@ -850,4 +851,93 @@ export function formatLineComparison(
 
 function cap(text: string): string {
   return text ? text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1) : text
+}
+
+const TR_THEIR_GEN: Record<PieceSymbol, string> = {
+  p: 'piyonunun',
+  n: 'atının',
+  b: 'filinin',
+  r: 'kalesinin',
+  q: 'vezirinin',
+  k: 'şahının',
+}
+
+export interface ErrorPatternText {
+  /** "Bu hatayı 6 kez yaptın" */
+  title: string
+  /** What the mistake is, in one sentence. */
+  detail: string
+  /** When it tends to happen, or how recent it is; may be empty. */
+  note: string
+}
+
+/** "You made this mistake N times" plus a one-line description of the repeating mistake. */
+export function formatErrorPattern(pattern: ErrorPattern, lang = getLanguage()): ErrorPatternText {
+  const { motif, piece, taker } = pattern.signature
+  const label = motif ? t(`motif.${motif}`) : ''
+  const losing = ['allowed-fork', 'allowed-pin', 'allowed-skewer', 'overloaded-piece']
+  const missed = ['missed-fork', 'missed-pin', 'missed-skewer']
+  let detail: string
+  if (lang === 'tr') {
+    if (motif === 'hanging-piece' && piece && taker) {
+      detail = `${cap(TR_PIECES[piece].myAcc)} rakibin ${TR_THEIR_GEN[taker]} alabileceği yerde bırakıyorsun.`
+    } else if (motif === 'hanging-piece') {
+      detail = piece
+        ? `Hamlenden sonra rakip birkaç hamlede ${TR_PIECES[piece].myAcc} alıyor.`
+        : 'Taşlarını korumasız bırakıyorsun.'
+    } else if (motif && losing.includes(motif) && piece) {
+      detail = `${label}: sonunda ${TR_PIECES[piece].myNom} gidiyor.`
+    } else if (motif === 'missed-free-piece' && piece) {
+      detail = `Rakibin karşılıksız alınabilecek ${TR_PIECES[piece].theirAcc} almıyorsun.`
+    } else if (motif && missed.includes(motif) && piece) {
+      detail = `${label}: rakibin ${TR_PIECES[piece].theirAcc} kazanabilirdin.`
+    } else {
+      detail = `${label}.`
+    }
+  } else {
+    const name = piece ? EN_PIECES[piece] : null
+    if (motif === 'hanging-piece' && name && taker) {
+      detail = `You leave your ${name} where the opponent's ${EN_PIECES[taker]} can take it.`
+    } else if (motif === 'hanging-piece') {
+      detail = name
+        ? `After your move the opponent wins your ${name} within a few moves.`
+        : 'You leave pieces undefended.'
+    } else if (motif && losing.includes(motif) && name) {
+      detail = `${label}: in the end your ${name} falls.`
+    } else if (motif === 'missed-free-piece' && name) {
+      detail = `You don't take the opponent's ${name} when it is free.`
+    } else if (motif && missed.includes(motif) && name) {
+      detail = `${label}: you could have won the opponent's ${name}.`
+    } else {
+      detail = `${label}.`
+    }
+  }
+  const notes: string[] = []
+  const trigger = pattern.mainTrigger?.trigger
+  if (trigger === 'after-check') {
+    notes.push(
+      lang === 'tr'
+        ? 'Çoğu, rakip şah çektikten hemen sonra oluyor.'
+        : 'Most of them come right after a check.',
+    )
+  } else if (trigger === 'time-pressure') {
+    notes.push(
+      lang === 'tr' ? 'Çoğu, süren azalınca oluyor.' : 'Most of them come when your clock is low.',
+    )
+  }
+  if (pattern.lastWeek > 0) {
+    notes.push(
+      lang === 'tr'
+        ? `Son 7 günde ${pattern.lastWeek} kez.`
+        : `${pattern.lastWeek} in the last 7 days.`,
+    )
+  }
+  return {
+    title:
+      lang === 'tr'
+        ? `Bu hatayı ${pattern.count} kez yaptın`
+        : `You made this mistake ${pattern.count} times`,
+    detail,
+    note: notes.join(' '),
+  }
 }

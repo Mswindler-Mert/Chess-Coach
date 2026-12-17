@@ -1011,3 +1011,27 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Kutlama:** doğru kartı `animate-puzzle-pop` (`index.css`, hareket azaltma tercihinde kapalı) + ✓ dairesi;
   tahtada hamlenin karesi yeşil.
 - **Katlananlar:** motor sayıları ("Motor değerlendirmesi") ve "Bir dahaki sefere" ipucu `<details>`, kapalı.
+
+### Tekrarlayan hatalar ve zayıf motif önceliği (2026-12-17)
+- **Hata imzası (`core/training/errorPatterns.ts`, saf):** her bulmaca (kullanıcının hata/blunder hamlesi) için
+  `{ motif, piece, taker, trigger, phase }`. Gruplama anahtarı `motif|taş|alan taş`; tetikleyici ve evre grubu
+  anlatır, bölmez.
+  - **Motif (`mainMotif`):** zaman baskısı (tetikleyici) ve kazanılmış oyunu kaçırma (sonuç) sayılmaz; boşa koyulan
+    taş + çatal/açmaz/şiş birlikteyse taktik kazanır (at çatalıyla giden kale bir çatal dersidir).
+  - **Taş:** kaybettiren motiflerde rakibin cevabındaki (ilk 4 yarım hamle) en değerli alınan taşın; kaçan
+    motiflerde en iyi hamlenin alacağı taş. Piyon ve şah sayılmaz. **Alan taş** sadece taş hemen alınıyorsa
+    (şahla zorlanıp sonra kaybedilen vezir "alabileceği yerde bırakıyorsun" değil, "birkaç hamlede alıyor").
+  - **Tetikleyici:** `time-pressure` ya da pozisyonda şah (`after-check`). Oyun baştan oynatılmaz (500 bulmacada
+    saniyeler sürerdi); bu yüzden "taş alındıktan sonra" tetikleyicisi yok.
+- **Sessizlik eşiği:** grup en az `MIN_REPEATS = 3` hata olmadan gösterilmez; motifsiz hatalar gruplanmaz.
+  Tetikleyici notu sadece grubun en az yarısını kapsıyorsa yazılır.
+- **Hesap (`db/errorPatterns.ts`):** imzalar `forEachChunked` ile, bellekte bulmaca içeriğine göre önbellekli.
+  Saklanmaz. `loadDailyPlan` (sadece `full` modda) ve bulmaca sayfası çağırır.
+- **Ekran:** bulmacada **cevaptan sonra** "🔁 Bu hatayı N kez yaptın" kartı + tek cümle + "Bu hatanın bulmacalarını
+  çöz" (motif filtresi). Özet'te "En büyük zayıflığın" bloğunda "En sık tekrarladığın hata · N kez".
+- **Zayıf motif önceliği (`motifWeakness`, `weaknessPriority`, `planPuzzles(…, freshPriority)`):** motif başına
+  oyundaki hata sayısı × bulmaca başarısızlık oranı (Beta(1,1) yumuşatma: `(yanlış+1)/(deneme+2)`). En zayıf 2
+  motifin (en az 3 hata) **yeni** bulmacaları öne alınır; vadesi gelen tekrarların sırası değişmez. Sayfa
+  açılışında bir kez hesaplanır (oturum ortasında sıra karışmasın).
+- **İlk sonuç (mswindler07, blitz + rapid, son 30 gün, 498 bulmaca):** bedava atı almamak 19, vezirini ata
+  kaptırmak 17, atını vezire kaptırmak 16, bedava kaleyi almamak 16.

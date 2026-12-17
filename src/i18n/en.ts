@@ -120,6 +120,7 @@ export const en: Record<MessageKey, string> = {
   'puzzles.open': 'Puzzles',
   'puzzles.loading': 'Preparing puzzles…',
   'puzzles.prompt': 'Find the best move.',
+  'puzzles.pattern.practice': 'Practise puzzles for this mistake',
   'puzzles.lastMove': 'Your opponent just played {move}',
   'puzzles.toMove': '{color} to move.',
   'puzzles.context': '{date} · game against {opponent} · move {move}',
@@ -628,6 +629,7 @@ export const en: Record<MessageKey, string> = {
   'overview.recent.all': 'All games →',
   'overview.sidebar.engineIdle': 'Engine ready',
   'overview.sidebar.engineWorking': 'Analysing {remaining|# game|# games}',
+  'overview.pattern.title': 'Your most repeated mistake · {count|# time|# times}',
   'overview.weakness.kicker': 'BIGGEST WEAKNESS',
   'overview.weakness.hungPiece':
     'In recent games you hung your {piece} most often ({count|# time|# times}).',
