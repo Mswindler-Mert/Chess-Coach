@@ -1035,3 +1035,19 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   açılışında bir kez hesaplanır (oturum ortasında sıra karışmasın).
 - **İlk sonuç (mswindler07, blitz + rapid, son 30 gün, 498 bulmaca):** bedava atı almamak 19, vezirini ata
   kaptırmak 17, atını vezire kaptırmak 16, bedava kaleyi almamak 16.
+
+### Sahne temaları (2026-12-17, Checkpaper'dan esinlenildi)
+- **6 tema (`ui/theme.ts`):** sade `carbon` (varsayılan) ve `walnut` + 4 **sahne**: `night` (Gece Turnuvası: hilal ay,
+  tepede penceresi yanan kale; vurgu fener sarısı), `sunset` (Gün Batımı: batan güneşin önünde kale silüeti), `aurora`
+  (Kuzey Işıkları: yavaşça dalgalanan ışık kuşakları, köknarlı sırt), `ocean` (Deniz Feneri: dalgalar, kale biçiminde
+  fener). Her sahnenin bir satranç imzası var (kale); "mor-pembe degrade + her yerde cam" görünümünden kaçınıldı.
+- **Göç:** kaldırılan temalar en yakına taşınır (`themeFromSaved`): forest → aurora, amber → sunset, obsidian → ocean.
+  Kontrol `Object.hasOwn` ile (`'toString' in nesne` tuzağı).
+- **Nasıl çizilir:** `ui/SceneBackdrop.tsx` (`main.tsx`'te `<App />`'ın yanında, `fixed`, `z-index: -1`). Işıklar
+  `--scene-sky` (CSS), yıldızlar karo deseni, alt kısım 1440×250 SVG (`xMidYMax slice`: telefonda ortadaki kale
+  görünür kalır). `<html data-scene>` sahne temalarında açılır.
+- **Saydamlık:** sahnelerde `--color-slate-900` %84 opak (kartların arkasından ışık sızar; daha saydamı fenerin
+  lambasını kart içinde leke gibi gösterdi). Kenar çubukları `.app-chrome` sınıfıyla buzlu cam.
+- **Tuzaklar:** aurora kuşaklarında `clip-path` ile `filter: blur` aynı öğede olursa kenarlar sert kalır; bulanıklık
+  dış, kırpma iç öğede. Hareketler `prefers-reduced-motion`'da kapalı.
+- **Seçici (`ThemeSwitch`):** nokta yerine 6 küçük sahne önizlemesi (`ThemeMeta.preview`) + etkin temanın adı.

@@ -70,94 +70,164 @@
   --grid-line: rgba(255, 240, 220, 0.032);
 }
 
-/* Theme 3: Forest Tournament (deep pine ground, muted sage cards, soft leaf green accent). */
-[data-theme='forest'] {
+/* Scene 1: Night Tournament (indigo night, crescent moon, lamp-gold accent, castle on the hill). */
+[data-theme='night'] {
   color-scheme: dark;
-  --color-slate-950: #0d130f;
-  --color-slate-900: #141d17;
-  --color-slate-800: #213026;
-  --color-slate-700: #314437;
-  --color-slate-600: #475e4f;
-  --color-slate-500: #6c8273;
-  --color-slate-400: #93a899;
-  --color-slate-300: #bccac0;
-  --color-slate-200: #d9e3db;
-  --color-slate-100: #eaf0eb;
+  --color-slate-950: #080a14;
+  --color-slate-900: rgba(18, 21, 40, 0.84);
+  --color-slate-800: #232843;
+  --color-slate-700: #323857;
+  --color-slate-600: #4b5277;
+  --color-slate-500: #6f769b;
+  --color-slate-400: #9aa0c2;
+  --color-slate-300: #c3c7de;
+  --color-slate-200: #dee0ee;
+  --color-slate-100: #f1f2f8;
+  --color-emerald-950: #2a200b;
+  --color-emerald-900: #413112;
+  --color-emerald-800: #63491a;
+  --color-emerald-700: #8a6522;
+  --color-emerald-600: #c9952e;
+  --color-emerald-500: #e3b04a;
+  --color-emerald-400: #eec46f;
+  --color-emerald-300: #f5d797;
+  --color-emerald-200: #fae8c2;
 
-  --color-emerald-950: #102418;
-  --color-emerald-900: #1a3825;
-  --color-emerald-800: #265237;
-  --color-emerald-700: #346e4b;
-  --color-emerald-600: #498d62;
-  --color-emerald-500: #5ea678;
-  --color-emerald-400: #7abf93;
-  --color-emerald-300: #a2d6b4;
-  --color-emerald-200: #c7e8d2;
-
-  --goal-bg: #1e4228;
-  --goal-border: #2f5e3c;
-  --goal-ring: #dce68a;
-  --grid-line: rgba(210, 255, 225, 0.03);
+  --goal-bg: #2a2552;
+  --goal-border: #3c3670;
+  --goal-ring: #e3b04a;
+  --grid-line: transparent;
+  --scene-base: #080a14;
+  --scene-sky:
+    radial-gradient(900px 600px at 14% 12%, rgba(98, 108, 222, 0.34), transparent 60%),
+    radial-gradient(800px 520px at 40% 96%, rgba(186, 74, 138, 0.18), transparent 60%),
+    radial-gradient(1000px 700px at 88% 30%, rgba(36, 160, 150, 0.16), transparent 60%),
+    linear-gradient(160deg, #070914 0%, #0b0d1d 45%, #110a1b 100%);
+  --scene-stars: 0.6;
+  --ridge-far: #17163a;
+  --ridge-near-top: #121029;
+  --ridge-near-bottom: #06060c;
+  --window-light: #f5c35a;
 }
 
-/* Theme 4: Warm Amber (deep charcoal-umber ground, bronze cards, golden amber accent). */
-[data-theme='amber'] {
+/* Scene 2: Sunset (apricot, rose and violet light, the castle against a setting sun). */
+[data-theme='sunset'] {
   color-scheme: dark;
-  --color-slate-950: #11100d;
-  --color-slate-900: #191713;
-  --color-slate-800: #29251e;
-  --color-slate-700: #3b352a;
-  --color-slate-600: #544c3d;
-  --color-slate-500: #7c7260;
-  --color-slate-400: #a69b86;
-  --color-slate-300: #cfc5b2;
-  --color-slate-200: #e5ddc9;
-  --color-slate-100: #f2ece0;
+  --color-slate-950: #160a12;
+  --color-slate-900: rgba(38, 16, 30, 0.84);
+  --color-slate-800: #3a1d30;
+  --color-slate-700: #4f2a42;
+  --color-slate-600: #6d4060;
+  --color-slate-500: #93678a;
+  --color-slate-400: #b893ad;
+  --color-slate-300: #dbbfd1;
+  --color-slate-200: #eddbe5;
+  --color-slate-100: #faf0f4;
+  --color-emerald-950: #33160a;
+  --color-emerald-900: #4f2210;
+  --color-emerald-800: #753317;
+  --color-emerald-700: #a1471f;
+  --color-emerald-600: #e0692f;
+  --color-emerald-500: #f2874c;
+  --color-emerald-400: #f7a26f;
+  --color-emerald-300: #fbbf98;
+  --color-emerald-200: #fdd9c2;
 
-  --color-emerald-950: #2b210e;
-  --color-emerald-900: #423315;
-  --color-emerald-800: #634c1f;
-  --color-emerald-700: #876829;
-  --color-emerald-600: #c7942e;
-  --color-emerald-500: #dfa93c;
-  --color-emerald-400: #ebc060;
-  --color-emerald-300: #f3d58e;
-  --color-emerald-200: #f9e6b8;
-
-  --goal-bg: #32441e;
-  --goal-border: #48612b;
-  --goal-ring: #f2d374;
-  --grid-line: rgba(255, 240, 200, 0.03);
+  --goal-bg: #4a1f2c;
+  --goal-border: #6a2c3e;
+  --goal-ring: #f2c14e;
+  --grid-line: transparent;
+  --scene-base: #160a12;
+  --scene-sky:
+    radial-gradient(900px 560px at 62% 88%, rgba(250, 140, 62, 0.42), transparent 62%),
+    radial-gradient(800px 520px at 18% 70%, rgba(236, 64, 104, 0.28), transparent 60%),
+    radial-gradient(1000px 700px at 30% 6%, rgba(150, 84, 214, 0.22), transparent 60%),
+    linear-gradient(175deg, #1a0b1c 0%, #2a0f22 50%, #3b1418 100%);
+  --scene-stars: 0.15;
+  --ridge-far: #3a1430;
+  --ridge-near-top: #2a0f22;
+  --ridge-near-bottom: #120610;
+  --window-light: #ffd29a;
 }
 
-/* Theme 5: Obsidian Blue (cool graphite ground, slate-blue accent, deep teal goal card). */
-[data-theme='obsidian'] {
+/* Scene 3: Northern Lights (swaying green-cyan ribbons, spruce ridge, mint accent). */
+[data-theme='aurora'] {
   color-scheme: dark;
-  --color-slate-950: #0f1217;
-  --color-slate-900: #161b22;
-  --color-slate-800: #232a35;
-  --color-slate-700: #333d4c;
-  --color-slate-600: #4c586b;
-  --color-slate-500: #6e7b90;
-  --color-slate-400: #95a2b8;
-  --color-slate-300: #bec7d6;
-  --color-slate-200: #dbe1eb;
-  --color-slate-100: #eef1f6;
+  --color-slate-950: #04100f;
+  --color-slate-900: rgba(10, 30, 28, 0.84);
+  --color-slate-800: #15302d;
+  --color-slate-700: #214440;
+  --color-slate-600: #355e58;
+  --color-slate-500: #56807a;
+  --color-slate-400: #85a8a1;
+  --color-slate-300: #b5cfc9;
+  --color-slate-200: #d6e7e3;
+  --color-slate-100: #edf6f3;
+  --color-emerald-950: #0a2a1d;
+  --color-emerald-900: #10402c;
+  --color-emerald-800: #185d40;
+  --color-emerald-700: #217d56;
+  --color-emerald-600: #2fa874;
+  --color-emerald-500: #45c38b;
+  --color-emerald-400: #6fd6a6;
+  --color-emerald-300: #9fe6c4;
+  --color-emerald-200: #c9f2de;
 
-  --color-emerald-950: #112233;
-  --color-emerald-900: #1a3550;
-  --color-emerald-800: #244c73;
-  --color-emerald-700: #306699;
-  --color-emerald-600: #4485c2;
-  --color-emerald-500: #5a9bd6;
-  --color-emerald-400: #7cb3e3;
-  --color-emerald-300: #a6ccef;
-  --color-emerald-200: #cde2f7;
+  --goal-bg: #123d36;
+  --goal-border: #1d5a4f;
+  --goal-ring: #c6f26b;
+  --grid-line: transparent;
+  --scene-base: #04100f;
+  --scene-sky:
+    radial-gradient(900px 600px at 15% 15%, rgba(22, 190, 128, 0.3), transparent 60%),
+    radial-gradient(800px 520px at 45% 96%, rgba(34, 200, 230, 0.16), transparent 60%),
+    radial-gradient(1000px 700px at 85% 25%, rgba(140, 205, 40, 0.12), transparent 60%),
+    linear-gradient(160deg, #03110f 0%, #061a1a 45%, #0a0f1c 100%);
+  --scene-stars: 0.7;
+  --ridge-far: #0b2422;
+  --ridge-near-top: #08201c;
+  --ridge-near-bottom: #020807;
+  --window-light: #c6f26b;
+}
 
-  --goal-bg: #1c3d35;
-  --goal-border: #2a594d;
-  --goal-ring: #9ee0b8;
-  --grid-line: rgba(210, 230, 255, 0.032);
+/* Scene 4: Lighthouse (night sea, waves, a rook-shaped lighthouse with a soft beam, aqua accent). */
+[data-theme='ocean'] {
+  color-scheme: dark;
+  --color-slate-950: #030817;
+  --color-slate-900: rgba(8, 20, 44, 0.84);
+  --color-slate-800: #12254a;
+  --color-slate-700: #1c3460;
+  --color-slate-600: #2f4b7d;
+  --color-slate-500: #50699a;
+  --color-slate-400: #7f95bf;
+  --color-slate-300: #b1c1de;
+  --color-slate-200: #d5def0;
+  --color-slate-100: #eef2fa;
+  --color-emerald-950: #06283a;
+  --color-emerald-900: #0a3b55;
+  --color-emerald-800: #0f557a;
+  --color-emerald-700: #16739f;
+  --color-emerald-600: #2496cc;
+  --color-emerald-500: #3fb0e0;
+  --color-emerald-400: #6cc6ea;
+  --color-emerald-300: #9cdaf2;
+  --color-emerald-200: #c9ebf8;
+
+  --goal-bg: #0e3a4e;
+  --goal-border: #175470;
+  --goal-ring: #9fe7ff;
+  --grid-line: transparent;
+  --scene-base: #030817;
+  --scene-sky:
+    radial-gradient(900px 600px at 12% 15%, rgba(56, 120, 240, 0.34), transparent 60%),
+    radial-gradient(800px 520px at 40% 96%, rgba(16, 165, 233, 0.2), transparent 60%),
+    radial-gradient(1000px 700px at 88% 30%, rgba(96, 100, 230, 0.16), transparent 60%),
+    linear-gradient(160deg, #020617 0%, #06122b 45%, #0b1a3a 100%);
+  --scene-stars: 0.3;
+  --ridge-far: #0b2147;
+  --ridge-near-top: #0a1a3a;
+  --ridge-near-bottom: #020617;
+  --window-light: #fff3c4;
 }
 
 :root {
@@ -233,6 +303,144 @@ summary {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-puzzle-pop {
+    animation: none;
+  }
+}
+
+/* ---- Painted scenes (night / sunset / aurora / ocean) ---- */
+
+[data-scene] body {
+  background-color: var(--scene-base);
+  background-image: none;
+}
+
+/* App chrome lets the scene through, like frosted glass. */
+[data-scene] .app-chrome {
+  background-color: color-mix(in oklab, var(--color-slate-950) 58%, transparent);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--scene-sky);
+}
+
+.scene-stars {
+  position: absolute;
+  inset: 0;
+  opacity: var(--scene-stars);
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 37% 9%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 61% 31%, #dfe3ff, transparent),
+    radial-gradient(1px 1px at 83% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 24% 52%, #fde7f3, transparent),
+    radial-gradient(1.2px 1.2px at 71% 58%, #fff, transparent),
+    radial-gradient(1px 1px at 92% 41%, #d4f7ff, transparent),
+    radial-gradient(1px 1px at 48% 72%, #fff, transparent);
+  background-size: 520px 380px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 85%);
+}
+
+.scene-stars.twinkle {
+  background-position: 260px 190px;
+  animation: scene-twinkle 7s ease-in-out infinite alternate;
+}
+
+@keyframes scene-twinkle {
+  from {
+    opacity: calc(var(--scene-stars) * 0.25);
+  }
+  to {
+    opacity: var(--scene-stars);
+  }
+}
+
+.scene-moon {
+  position: absolute;
+  top: 8%;
+  right: 9%;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  box-shadow: inset -13px 7px 0 0 #f3e9c6;
+  filter: drop-shadow(0 0 22px rgba(243, 233, 198, 0.35));
+}
+
+.scene-land {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: min(28vh, 250px);
+}
+
+.scene-ribbon {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 30vh;
+  filter: blur(24px);
+  mix-blend-mode: screen;
+  transform-origin: 50% 100%;
+}
+
+.scene-ribbon > i {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-ribbon.one {
+  top: 4%;
+  animation: scene-sway 22s ease-in-out infinite alternate;
+}
+
+.scene-ribbon.one > i {
+  background: linear-gradient(
+    100deg,
+    transparent 10%,
+    rgba(40, 220, 150, 0.45) 30%,
+    rgba(60, 210, 235, 0.3) 50%,
+    rgba(150, 230, 90, 0.24) 68%,
+    transparent 85%
+  );
+  clip-path: polygon(0 55%, 15% 35%, 32% 50%, 50% 22%, 68% 42%, 85% 20%, 100% 38%, 100% 62%, 0 82%);
+}
+
+.scene-ribbon.two {
+  top: 18%;
+  opacity: 0.7;
+  animation: scene-sway 31s ease-in-out -9s infinite alternate-reverse;
+}
+
+.scene-ribbon.two > i {
+  background: linear-gradient(
+    80deg,
+    transparent 15%,
+    rgba(60, 210, 235, 0.3) 35%,
+    rgba(40, 220, 150, 0.36) 60%,
+    transparent 80%
+  );
+  clip-path: polygon(0 40%, 20% 58%, 40% 35%, 60% 52%, 80% 30%, 100% 48%, 100% 72%, 0 70%);
+}
+
+@keyframes scene-sway {
+  from {
+    transform: translateX(-4%) skewX(-6deg) scaleY(0.9);
+  }
+  to {
+    transform: translateX(4%) skewX(6deg) scaleY(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-stars.twinkle,
+  .scene-ribbon {
     animation: none;
   }
 }

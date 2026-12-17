@@ -141,7 +141,7 @@ export function DesktopSidebar({
   const running = runner.status === 'running' && runner.username === username
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 border-r border-slate-800/90 bg-slate-950/95 p-5 lg:flex">
+    <aside className="app-chrome sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 border-r border-slate-800/90 bg-slate-950/95 p-5 lg:flex">
       {/* Brand header */}
       <div className="flex items-center justify-between gap-2 px-1 py-0.5">
         <a
@@ -311,7 +311,7 @@ export function MobileTopBar({
   }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 backdrop-blur-md lg:hidden">
+    <header className="app-chrome sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 backdrop-blur-md lg:hidden">
       <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2">
         <a
           href={routeHref({ name: 'overview', username })}
@@ -437,7 +437,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={t('app.title')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="app-chrome fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <div className="grid grid-cols-4">
         {NAV_GROUPS.map((group) => {

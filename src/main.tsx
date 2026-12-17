@@ -8,6 +8,7 @@ import './index.css'
 import { getLanguage } from './i18n'
 import App from './ui/App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { SceneBackdrop } from './ui/SceneBackdrop'
 import { applyTheme } from './ui/theme'
 
 document.documentElement.lang = getLanguage()
@@ -30,6 +31,7 @@ if (!root) throw new Error('Root element #root not found')
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
+      <SceneBackdrop />
       <App />
     </ErrorBoundary>
   </StrictMode>,
