@@ -988,3 +988,14 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   "Tekrar dene"), 3) sayfa düzeni (filtre çekmecesi, büyük tahta, tek koç balonu, oturum ilerlemesi), 4) kişisel
   hata imzası + "bu hatayı N. kez yaptın" (Beta-Binom), sonra zayıf motiflere göre bulmaca seçimi, 5) Checkpaper
   tarzı temalar (parıltılı degrade zemin, cam bento kartlar, halka göstergeler).
+
+### Bulmaca tahtası etkileşimi (2026-12-17)
+- **Hedefler (`PuzzlePage.tsx`):** boş hedefte belirgin nokta, alınabilir taşta kenar halkası
+  (`CAPTURE_TARGET_STYLE`, geçerken alma dahil); sürüklerken de hedefler görünür (`onPieceDrag`).
+- **Rakibin son hamlesi:** bulmaca ilk açılışta o hamleden önceki pozisyonu gösterir, 350 ms sonra hamle oynar (sesli),
+  iki kare vurgulanır ve soru kartında "Rakip az önce … oynadı" yazar. Geri dönülen bulmacada tekrar oynamaz;
+  animasyon bitmeden hamle yapılamaz. (Gemini Neon medium yazdı, incelendi.)
+- **Bir tekrar hakkı:** ilk yanlış hamle geri döner (kırmızı ok + "Olmadı… bir kez daha dene"), çözüm açılmaz.
+  İkinci denemede doğruysa "Doğru" görünür ama Leitner ve oturum skoru **yanlış** sayar (`onAnswered(…, credited)`,
+  kutu 1, yarın tekrar). İkinci de yanlışsa çözüm ve iki yol karşılaştırması açılır (ikinci denemeyle).
+- **Düzen:** tahta ile sağ panel `xl` (1280 px) altında alt alta; 1024 px'te panel 50 px'e sıkışıyordu.

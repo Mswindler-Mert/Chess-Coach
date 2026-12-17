@@ -120,6 +120,7 @@ export const en: Record<MessageKey, string> = {
   'puzzles.open': 'Puzzles',
   'puzzles.loading': 'Preparing puzzles…',
   'puzzles.prompt': 'Find the best move.',
+  'puzzles.lastMove': 'Your opponent just played {move}',
   'puzzles.toMove': '{color} to move.',
   'puzzles.context': '{date} · game against {opponent} · move {move}',
   'puzzles.queue': '{due} to review · {fresh} new',
@@ -128,6 +129,10 @@ export const en: Record<MessageKey, string> = {
     'Puzzles come from your analysed games in the time controls and date range chosen on the game list ({analyzed}/{games} {games|game|games} analysed).',
   'puzzles.checking': 'Checking your move…',
   'puzzles.correct': 'Correct! {move}',
+  'puzzles.retry.title': 'Not quite: {move} is not good.',
+  'puzzles.retry.body': 'Try once more. If you get stuck, take a hint or show the solution.',
+  'puzzles.retry.solved':
+    'Found on the second try. It comes back tomorrow since the first try missed.',
   'puzzles.correctAlt': 'Correct! {move} works too. The engine prefers {best}.',
   'puzzles.wrong': 'Not quite. {move} isn’t good here.',
   'puzzles.revealed': 'Solution shown.',

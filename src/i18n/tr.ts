@@ -115,6 +115,7 @@ export const tr = {
   'puzzles.open': 'Bulmacalar',
   'puzzles.loading': 'Bulmacalar hazırlanıyor…',
   'puzzles.prompt': 'Burada en iyi hamleyi bul.',
+  'puzzles.lastMove': 'Rakip az önce {move} oynadı',
   'puzzles.toMove': 'Sıra {color} tarafta.',
   'puzzles.context': '{date} · {opponent} ile oyun · {move}. hamle',
   'puzzles.queue': '{due} tekrar · {fresh} yeni',
@@ -123,6 +124,10 @@ export const tr = {
     'Bulmacalar oyun listesindeki tempo ve tarih aralığına uyan, analiz edilmiş oyunlarından gelir ({analyzed}/{games} oyun analiz edildi).',
   'puzzles.checking': 'Hamlen kontrol ediliyor…',
   'puzzles.correct': 'Doğru! {move}',
+  'puzzles.retry.title': 'Olmadı: {move} iyi değil.',
+  'puzzles.retry.body': 'Bir kez daha dene. Takılırsan ipucu alabilir ya da çözümü görebilirsin.',
+  'puzzles.retry.solved':
+    'İkinci denemede buldun. İlk denemede bulunmadığı için yarın tekrar gelecek.',
   'puzzles.correctAlt': 'Doğru! {move} hamlesi de iş görüyor. Motorun önerisi: {best}',
   'puzzles.wrong': 'Olmadı. {move} iyi değil.',
   'puzzles.revealed': 'Çözüm gösterildi.',

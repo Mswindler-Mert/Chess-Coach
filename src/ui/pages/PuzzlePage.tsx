@@ -57,12 +57,20 @@ import { routeHref } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
 
-const SELECTED_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.55)' }
+const SELECTED_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 213, 79, 0.55)' }
 const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.4)' }
 const HINT_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(56, 189, 248, 0.95)' }
 const TARGET_STYLE: CSSProperties = {
-  background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)',
+  background: 'radial-gradient(circle, rgba(0, 0, 0, 0.28) 24%, transparent 26%)',
+  cursor: 'pointer',
 }
+const CAPTURE_TARGET_STYLE: CSSProperties = {
+  background:
+    'radial-gradient(circle, transparent 72%, rgba(0, 0, 0, 0.32) 74%, rgba(0, 0, 0, 0.32) 90%, transparent 92%)',
+  cursor: 'pointer',
+}
+/** Delay before animating the opponent's last move when a fresh puzzle opens. */
+const OPPONENT_MOVE_DELAY_MS = 350
 const ARROW_GOOD = 'rgba(16, 185, 129, 0.92)'
 const ARROW_THREAT = 'rgba(249, 115, 22, 0.9)'
 const THREAT_TARGET_STYLE: CSSProperties = {
@@ -79,7 +87,15 @@ const COLORS: (Color | 'all')[] = ['all', 'white', 'black']
 type Answer =
   | { status: 'solving' }
   | { status: 'checking'; uci: string; san: string; fen: string }
-  | { status: 'done'; uci: string | null; san: string | null; fen: string; result: JudgeOutcome }
+  | {
+      status: 'done'
+      uci: string | null
+      san: string | null
+      fen: string
+      result: JudgeOutcome
+      /** Solved only after a first wrong try (counts as a miss for spaced repetition). */
+      retried?: boolean
+    }
   | { status: 'error'; message: string }
 
 export function PuzzlePage({
@@ -166,7 +182,8 @@ function PuzzleTrainer({
       plan.queue.some((p) => p.id !== current?.id)),
   )
 
-  function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean) {
+  /** `credited`: whether spaced repetition and the session score count it as solved. */
+  function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean, credited = correct) {
     const firstAttempt = !sessionAnswers.has(puzzle.id)
     setSessionAnswers((prev) => new Map(prev).set(puzzle.id, finalAnswer))
     setHistory(activeHistory)
@@ -174,11 +191,11 @@ function PuzzleTrainer({
 
     playSound(correct ? 'correct' : 'wrong')
     void recordCategoryActivity('puzzles')
-    setSession((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }))
+    setSession((s) => ({ correct: s.correct + (credited ? 1 : 0), total: s.total + 1 }))
     const next = recordAttempt(
       progress?.get(puzzle.id),
       { puzzleId: puzzle.id, username },
-      correct,
+      credited,
       Date.now(),
     )
     setProgress((map) => new Map(map).set(puzzle.id, next))
@@ -422,7 +439,7 @@ function PuzzleBoard({
   canNext: boolean
   historyPos: number
   historyTotal: number
-  onAnswered: (puzzle: Puzzle, answer: Answer, correct: boolean) => void
+  onAnswered: (puzzle: Puzzle, answer: Answer, correct: boolean, credited?: boolean) => void
   onPrev: () => void
   onNext: () => void
 }) {
@@ -431,6 +448,12 @@ function PuzzleBoard({
   const [selected, setSelected] = useState<Square | null>(null)
   const [opponent, setOpponent] = useState<string | null>(null)
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
+  // The first wrong try: the move bounces back and the user gets one more go.
+  const [miss, setMiss] = useState<{ uci: string; san: string } | null>(null)
+  const missMove = useMemo(
+    () => (miss ? describeMove(puzzle.fen, miss.uci) : null),
+    [miss, puzzle.fen],
+  )
   const [reviewMode, setReviewMode] = useState<'mine' | 'best' | 'played'>(() =>
     initialAnswer?.status === 'done' && initialAnswer.result.correct && initialAnswer.uci
       ? 'mine'
@@ -460,18 +483,62 @@ function PuzzleBoard({
     })
   }, [puzzle.gameId])
 
+  const opponentLastMove = useMemo(() => {
+    if (puzzle.moves.length === 0) return null
+    try {
+      const chess = new Chess(puzzle.startFen)
+      for (const uci of puzzle.moves) {
+        chess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
+        })
+      }
+      const last = chess.undo()
+      const uci = puzzle.moves[puzzle.moves.length - 1]
+      if (!last || !uci) return null
+      const fenBefore = chess.fen()
+      return {
+        from: last.from,
+        to: last.to,
+        san: last.san,
+        uci,
+        fenBefore,
+        details: describeMove(fenBefore, uci),
+      }
+    } catch {
+      return null
+    }
+  }, [puzzle.startFen, puzzle.moves])
+
+  const [introDone, setIntroDone] = useState(
+    () => Boolean(initialAnswer) || opponentLastMove === null,
+  )
+
+  useEffect(() => {
+    if (introDone || !opponentLastMove) return
+    const id = window.setTimeout(() => {
+      setIntroDone(true)
+      playMoveSan(opponentLastMove.san)
+    }, OPPONENT_MOVE_DELAY_MS)
+    return () => window.clearTimeout(id)
+  }, [introDone, opponentLastMove])
+
   const myPrefix = puzzle.color === 'white' ? 'w' : 'b'
   const solving = answer.status === 'solving'
+  const canMove = solving && introDone
   // Motifs describe the game move's error, so they would give the answer away: show them after.
   const answered = answer.status === 'done'
 
-  const targets = useMemo(() => {
+  const targets = useMemo<{ to: Square; capture: boolean }[]>(() => {
     if (!selected) return []
-    return new Chess(puzzle.fen).moves({ square: selected, verbose: true }).map((m) => m.to)
+    return new Chess(puzzle.fen)
+      .moves({ square: selected, verbose: true })
+      .map((m) => ({ to: m.to, capture: Boolean(m.captured) || m.flags.includes('e') }))
   }, [puzzle.fen, selected])
 
   function tryMove(from: string, to: string): boolean {
-    if (!solving) return false
+    if (!canMove) return false
     const chess = new Chess(puzzle.fen)
     let move
     try {
@@ -487,12 +554,19 @@ function PuzzleBoard({
       try {
         const depth = await getAnalysisDepth()
         const result = await judgeAttempt(puzzle, attempt.uci, attempt.fen, depth)
-        const finalAnswer: Answer = { status: 'done', ...attempt, result }
+        if (!result.correct && !miss) {
+          setMiss({ uci: attempt.uci, san: attempt.san })
+          setAnswer({ status: 'solving' })
+          playSound('wrong')
+          return
+        }
+        const retried = miss !== null
+        const finalAnswer: Answer = { status: 'done', ...attempt, result, retried }
         setAnswer(finalAnswer)
         setReviewMode(result.correct ? 'mine' : 'best')
         setMyStep(result.correct ? 1 : 0)
         setBestStep(0)
-        onAnswered(puzzle, finalAnswer, result.correct)
+        onAnswered(puzzle, finalAnswer, result.correct, result.correct && !retried)
       } catch (error) {
         setAnswer({
           status: 'error',
@@ -504,6 +578,7 @@ function PuzzleBoard({
   }
 
   function onReveal() {
+    setIntroDone(true)
     setSelected(null)
     const finalAnswer: Answer = {
       status: 'done',
@@ -525,8 +600,10 @@ function PuzzleBoard({
   }
 
   function onSquareClick(square: string, pieceType: string | undefined) {
-    if (!solving) return
-    if (selected && targets.includes(square as Square) && tryMove(selected, square)) return
+    if (!canMove) return
+    if (selected && targets.some((target) => target.to === square) && tryMove(selected, square)) {
+      return
+    }
     setSelected(pieceType?.startsWith(myPrefix) ? (square as Square) : null)
   }
 
@@ -621,7 +698,9 @@ function PuzzleBoard({
         ? answer.fen
         : done && done.result.correct && reviewMode !== 'best'
           ? done.fen
-          : puzzle.fen
+          : solving && !introDone && opponentLastMove
+            ? opponentLastMove.fenBefore
+            : puzzle.fen
     if (wrong) {
       arrows = [
         arrow(puzzle.solution.uci, ARROW_GOOD),
@@ -633,13 +712,22 @@ function PuzzleBoard({
         ...(done.uci && !done.result.exact ? [arrow(done.uci, ARROW_MINE)] : []),
       ]
     }
+    if (solving && miss && !selected) {
+      arrows = [arrow(miss.uci, ARROW_BAD)]
+    }
     if (solving) {
+      if (introDone && opponentLastMove) {
+        squareStyles[opponentLastMove.from] = LAST_MOVE_STYLE
+        squareStyles[opponentLastMove.to] = LAST_MOVE_STYLE
+      }
       if (hintLevel >= 2 && coaching) {
         squareStyles[coaching.hintSquare] = HINT_STYLE
       }
       if (selected) {
         squareStyles[selected] = SELECTED_STYLE
-        for (const square of targets) squareStyles[square] = TARGET_STYLE
+        for (const target of targets) {
+          squareStyles[target.to] = target.capture ? CAPTURE_TARGET_STYLE : TARGET_STYLE
+        }
       }
     }
   }
@@ -743,8 +831,8 @@ function PuzzleBoard({
   const moveNumber = Math.ceil(puzzle.ply / 2)
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex w-full max-w-[560px] min-w-0 flex-col gap-2.5 self-center lg:self-start">
+    <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
+      <div className="flex w-full max-w-[560px] min-w-0 flex-col gap-2.5 self-center xl:self-start">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
           <button
             type="button"
@@ -774,10 +862,17 @@ function PuzzleBoard({
                 id: 'puzzle-board',
                 position,
                 boardOrientation: puzzle.color,
-                allowDragging: solving,
-                canDragPiece: ({ piece }) => solving && piece.pieceType.startsWith(myPrefix),
-                onPieceDrop: ({ sourceSquare, targetSquare }) =>
-                  targetSquare ? tryMove(sourceSquare, targetSquare) : false,
+                allowDragging: canMove,
+                canDragPiece: ({ piece }) => canMove && piece.pieceType.startsWith(myPrefix),
+                onPieceDrag: ({ square }) => {
+                  if (canMove && square) setSelected(square as Square)
+                },
+                onPieceDragCancel: () => setSelected(null),
+                onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                  const moved = targetSquare ? tryMove(sourceSquare, targetSquare) : false
+                  setSelected(null)
+                  return moved
+                },
                 onSquareClick: ({ piece, square }) => onSquareClick(square, piece?.pieceType),
                 arrows,
                 allowDrawingArrows: false,
@@ -1060,6 +1155,11 @@ function PuzzleBoard({
               </span>
             </div>
           </div>
+          {opponentLastMove?.details && (
+            <p className="min-w-0 break-words text-xs text-amber-200/90">
+              {t('puzzles.lastMove', { move: formatMoveBadge(opponentLastMove.details) })}
+            </p>
+          )}
           <p className="min-w-0 break-words text-xs text-slate-400">
             {t('puzzles.context', {
               date: formatDate(puzzle.endTime),
@@ -1073,6 +1173,20 @@ function PuzzleBoard({
           </p>
           {answered && <MotifChips motifs={puzzle.motifs} />}
         </div>
+
+        {solving && miss && (
+          <div
+            role="status"
+            className="flex min-w-0 flex-col gap-1 rounded-xl border border-rose-700/60 border-l-4 border-l-rose-400 bg-rose-950/30 p-3"
+          >
+            <p className="break-words font-semibold text-rose-200">
+              {t('puzzles.retry.title', {
+                move: missMove ? formatMoveBadge(missMove) : miss.san,
+              })}
+            </p>
+            <p className="text-sm text-slate-300">{t('puzzles.retry.body')}</p>
+          </div>
+        )}
 
         {solving && hintLevel >= 1 && coaching && (
           <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-sky-700/60 bg-sky-950/30 p-3 text-sm">
@@ -1208,6 +1322,9 @@ function Feedback({
                 ? t('puzzles.correct', { move: attemptBadge })
                 : t('puzzles.correctAlt', { move: attemptBadge, best: bestBadge })}
             </p>
+            {answer.retried && (
+              <p className="w-full text-sm text-emerald-200/80">{t('puzzles.retry.solved')}</p>
+            )}
             {san && (
               <span className="shrink-0 rounded-md bg-slate-950/60 px-2 py-0.5 font-mono text-xs text-slate-400">
                 {san}
