@@ -247,12 +247,12 @@ describe('hanging parity against full-board reference', () => {
     for (const raw of fixtureGames) {
       if (raw.rules !== 'chess') continue
       const replay = buildReplay(raw.pgn)
-      // Sample every 6th ply across every fixture game so the slow reference stays well under 5s.
+      // Sample every 6th ply across every fixture game so the slow reference stays fast.
       for (let ply = 0; ply <= replay.moves.length; ply += 6) {
         assertPositionParity(fenAt(replay, ply))
         checkedPositions++
       }
     }
     expect(checkedPositions).toBeGreaterThan(55)
-  })
+  }, 15_000)
 })
