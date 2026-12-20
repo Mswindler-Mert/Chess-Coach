@@ -483,17 +483,35 @@ export const en: Record<MessageKey, string> = {
   'comment.allowed-back-rank-mate': 'Allowed a back-rank mate: the king has no escape square.',
   'comment.missed-mate': 'Missed mate: a forced mate was available.',
   'comment.walked-into-mate': 'Walked into mate: the opponent has a forced mate.',
+  'comment.stalemate-blunder': 'Stalemate blunder: a winning position was thrown away to a draw.',
   'comment.hanging-piece': 'Hanging piece: the {piece} ({square}) is left unprotected.',
   'comment.hanging-piece.any': 'Hanging piece: the opponent can win a piece for free.',
   'comment.allowed-fork': 'Allowed a fork: one move can attack two pieces at once.',
+  'comment.allowed-fork.detail': 'Allowed a fork: {piece} and {target} are attacked at once.',
   'comment.missed-fork': 'Missed a fork: one move could attack two pieces at once.',
+  'comment.missed-fork.detail': 'Missed a fork: {piece} and {target} could be attacked at once.',
   'comment.allowed-pin': 'Allowed a pin: the piece cannot leave without losing the one behind it.',
+  'comment.allowed-pin.detail': 'Allowed a pin: the {piece} ({square}) is pinned to the {target}.',
   'comment.missed-pin': 'Missed a pin: an enemy piece could have been immobilised.',
+  'comment.missed-pin.detail':
+    'Missed a pin: the {piece} ({square}) could be pinned to the {target}.',
   'comment.allowed-skewer': 'Allowed a skewer: when the front piece moves, the one behind falls.',
+  'comment.allowed-skewer.detail':
+    'Allowed a skewer: when the {piece} moves, the {target} behind falls.',
   'comment.missed-skewer': 'Missed a skewer: the piece behind the front one could have been won.',
+  'comment.missed-skewer.detail':
+    'Missed a skewer: attacking the {piece} could win the {target} behind.',
   'comment.discovered-attack': 'Discovered attack: moving a piece opened a decisive line.',
+  'comment.discovered-attack.doubleCheck':
+    'Double check: two pieces check the king at the same time.',
+  'comment.discovered-attack.detail':
+    'Discovered attack: the opened line targets the {piece} on {square}.',
   'comment.overloaded-piece': 'Overloaded piece: one defender cannot do two jobs at once.',
   'comment.missed-free-piece': 'Free piece not taken: the opponent left a piece unprotected.',
+  'comment.missed-free-piece.detail':
+    'Free piece not taken: the {piece} on {square} was undefended.',
+  'comment.allowed-promotion': 'Allowed promotion: the opponent’s pawn promotes.',
+  'comment.missed-promotion': 'Missed promotion: the pawn could have promoted.',
   'comment.blew-winning-position': 'Winning position thrown away: win chance {before}% → {after}%.',
   'comment.pawn-structure': 'Pawn structure damaged: isolated doubled pawns on the {square}-file.',
   'comment.tempo-loss': 'Lost tempo: the same {piece} moved twice in a row, slowing development.',
@@ -503,6 +521,7 @@ export const en: Record<MessageKey, string> = {
   'comment.mistake': 'Mistake: win chance {before}% → {after}%.',
   'comment.blunder': 'Blunder: win chance {before}% → {after}%.',
   'comment.material-gain': 'Material gain: the {piece} ({square}) is won.',
+  'comment.passed-pawn-push': 'Passed pawn push: the pawn on {square} marches toward promotion.',
   'comment.best-move': 'Best move: a check that keeps the advantage.',
   'coach.whyGood': 'Why is this the best move?',
   'coach.whyBad': 'Why was your game move bad?',
@@ -593,6 +612,46 @@ export const en: Record<MessageKey, string> = {
   'endgame.eval.drawGood': '✓ Solid defence — holding the draw ({score})',
   'endgame.eval.warn': '⚠ Careful! Your advantage shrank ({score})',
   'endgame.eval.drawWarn': '⚠ Careful! The opponent is building pressure ({score})',
+  'endgame.coach.hint.checkmate': 'This move delivers immediate checkmate!',
+  'endgame.coach.hint.promotes-pawn':
+    'Promote your pawn to a {piece} for a decisive material advantage.',
+  'endgame.coach.hint.takes-opposition':
+    'You take the opposition: the enemy king will be forced to give way.',
+  'endgame.coach.hint.enters-pawn-square':
+    'Your king steps into the square of the {target} pawn — now you can catch it.',
+  'endgame.coach.hint.pushes-passed-pawn':
+    'Push your passed pawn to {square}, one step closer to promotion.',
+  'endgame.coach.hint.captures-material':
+    'Capture the {piece} on {square} cleanly to simplify the position.',
+  'endgame.coach.hint.cuts-off-king':
+    'This {piece} move cuts off the enemy king and shrinks its box.',
+  'endgame.coach.hint.checks-from-behind':
+    'Check from behind with the rook to stop the enemy king from advancing.',
+  'endgame.coach.hint.rook-behind-pawn':
+    'Place your rook behind the passed pawn — the golden rule of rook endgames!',
+  'endgame.coach.hint.pushes-king-to-edge':
+    'This move forces the enemy king closer to the edge of the board.',
+  'endgame.coach.hint.activates-king':
+    'In the endgame the king is a fighting piece: bring it to {square} to take control.',
+  'endgame.coach.hint.improves-position':
+    'Improve your piece coordination to strengthen your plan.',
+  'endgame.coach.note.hung-piece': 'Watch out: your {piece} on {square} was left undefended!',
+  'endgame.coach.note.stalemate-risk':
+    'Stalemate risk! The enemy king has almost no legal moves left — avoid trapping it without check.',
+  'endgame.coach.note.left-pawn-square':
+    'Your king stepped outside the square of the {target} pawn — catching it is now hard.',
+  'endgame.coach.note.lost-opposition':
+    'You gave away the opposition: the enemy king can now step in front and block you.',
+  'endgame.coach.note.blocked-passed-pawn':
+    'You placed a piece directly in front of your own passed pawn, blocking its path.',
+  'endgame.coach.note.took-opposition':
+    'Great — you took the opposition, forcing the enemy king to yield!',
+  'endgame.coach.note.entered-pawn-square':
+    'Spot on — your king stepped inside the square of the {target} pawn!',
+  'endgame.coach.note.pushed-passed-pawn':
+    'You pushed your passed pawn to {square}, putting the opponent under pressure.',
+  'endgame.coach.note.cut-off-king': 'Nice cutoff — the enemy king’s box just got smaller.',
+  'endgame.coach.note.activated-king': 'Good job activating your king.',
   'endgame.own.viewGame': 'Open this moment in the original game',
   'endgame.own.context':
     'In your real game you played {move} here and let the win slip — try to convert it now!',

@@ -1,4 +1,5 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
+import { isPassedPawn } from '../endgames/coach'
 import type { Color } from '../games/model'
 import { fenAt, type Replay } from '../games/replay'
 import { buildLineSteps, describeMove } from './explainMove'
@@ -19,6 +20,7 @@ export type MoveCommentKind =
   | 'allowed-back-rank-mate'
   | 'missed-mate'
   | 'walked-into-mate'
+  | 'stalemate-blunder'
   | 'hanging-piece'
   | 'allowed-fork'
   | 'missed-fork'
@@ -29,6 +31,8 @@ export type MoveCommentKind =
   | 'discovered-attack'
   | 'overloaded-piece'
   | 'missed-free-piece'
+  | 'allowed-promotion'
+  | 'missed-promotion'
   | 'blew-winning-position'
   | 'pawn-structure'
   | 'tempo-loss'
@@ -38,6 +42,7 @@ export type MoveCommentKind =
   | 'mistake'
   | 'blunder'
   | 'material-gain'
+  | 'passed-pawn-push'
   | 'best-move'
 
 export type CommentTone = 'good' | 'bad'
@@ -45,8 +50,12 @@ export type CommentTone = 'good' | 'bad'
 export interface MoveComment {
   kind: MoveCommentKind
   tone: CommentTone
-  /** Piece involved (lost or won), when known. */
+  /** Piece involved (lost, won, front of pin/skewer, or 1st fork target), when known. */
   piece?: PieceSymbol
+  /** Second piece involved (2nd fork target or back of pin/skewer), when known. */
+  targetPiece?: PieceSymbol
+  /** True when a discovered attack is also a double check. */
+  doubleCheck?: boolean
   /** Square of that piece, or the file letter for `pawn-structure`. */
   square?: string
   /** Better move in SAN (for missed chances and errors). */
@@ -212,13 +221,17 @@ export function commentMove(input: MoveCommentInput): MoveComment | null {
   const win = { before: Math.round(move.winBefore), after: Math.round(move.winAfter) }
   const bad = (comment: Omit<MoveComment, 'tone'>): MoveComment => ({ ...comment, tone: 'bad' })
 
-  // Mate delivered: always worth saying, whatever the class.
+  // Mate delivered or winning position thrown into stalemate: always worth saying.
   try {
-    if (new Chess(fenAfter).isCheckmate()) {
+    const chessAfter = new Chess(fenAfter)
+    if (chessAfter.isCheckmate()) {
       return {
         kind: isBackRankMate(fenAfter) ? 'back-rank-mate' : 'checkmate',
         tone: 'good',
       }
+    }
+    if (chessAfter.isStalemate() && move.winBefore >= 70) {
+      return bad({ kind: 'stalemate-blunder', move: bestSan(input), ...win })
     }
   } catch {
     return null
@@ -242,6 +255,9 @@ export function commentMove(input: MoveCommentInput): MoveComment | null {
   }
 
   const outcome = lineOutcome(fenAfter, after.pv, move.color)
+  const bestPv = before.pv.length > 0 ? before.pv : before.bestMove ? [before.bestMove] : []
+  const bestOutcome = () => lineOutcome(fenBefore, bestPv, move.color)
+
   if (has('hanging-piece')) {
     return bad({
       kind: 'hanging-piece',
@@ -250,15 +266,98 @@ export function commentMove(input: MoveCommentInput): MoveComment | null {
       move: better,
     })
   }
-  if (has('allowed-fork')) return bad({ kind: 'allowed-fork' })
-  if (has('allowed-pin')) return bad({ kind: 'allowed-pin' })
-  if (has('allowed-skewer')) return bad({ kind: 'allowed-skewer' })
-  if (has('discovered-attack')) return bad({ kind: 'discovered-attack' })
-  if (has('overloaded-piece')) return bad({ kind: 'overloaded-piece' })
-  if (has('missed-free-piece')) return bad({ kind: 'missed-free-piece', move: better })
-  if (has('missed-fork')) return bad({ kind: 'missed-fork', move: better })
-  if (has('missed-pin')) return bad({ kind: 'missed-pin', move: better })
-  if (has('missed-skewer')) return bad({ kind: 'missed-skewer', move: better })
+  if (has('allowed-fork')) {
+    const t = outcome?.tactic
+    return bad({
+      kind: 'allowed-fork',
+      piece: t?.kind === 'fork' ? t.targets[0]?.piece : undefined,
+      targetPiece: t?.kind === 'fork' ? t.targets[1]?.piece : undefined,
+      move: better,
+    })
+  }
+  if (has('allowed-pin')) {
+    const t = outcome?.tactic
+    return bad({
+      kind: 'allowed-pin',
+      piece: t?.kind === 'pin' ? t.front.piece : undefined,
+      square: t?.kind === 'pin' ? t.front.square : undefined,
+      targetPiece: t?.kind === 'pin' ? t.back.piece : undefined,
+      move: better,
+    })
+  }
+  if (has('allowed-skewer')) {
+    const t = outcome?.tactic
+    return bad({
+      kind: 'allowed-skewer',
+      piece: t?.kind === 'skewer' ? t.front.piece : undefined,
+      targetPiece: t?.kind === 'skewer' ? t.back.piece : undefined,
+      move: better,
+    })
+  }
+  if (has('discovered-attack')) {
+    const afterTactic = outcome?.tactic?.kind === 'discovered-attack' ? outcome.tactic : null
+    const bTactic = afterTactic ? null : bestOutcome()?.tactic
+    const disc = afterTactic ?? (bTactic?.kind === 'discovered-attack' ? bTactic : null)
+    return bad({
+      kind: 'discovered-attack',
+      doubleCheck: disc?.doubleCheck || undefined,
+      piece: disc?.target?.piece,
+      square: disc?.target?.square,
+      move: better,
+    })
+  }
+  if (has('overloaded-piece')) return bad({ kind: 'overloaded-piece', move: better })
+  if (has('missed-free-piece')) {
+    const bestDetails = before.bestMove ? describeMove(fenBefore, before.bestMove) : null
+    return bad({
+      kind: 'missed-free-piece',
+      piece: bestDetails?.captured ?? undefined,
+      square: bestDetails?.captured ? bestDetails.to : undefined,
+      move: better,
+    })
+  }
+  if (has('missed-fork')) {
+    const t = bestOutcome()?.tactic
+    return bad({
+      kind: 'missed-fork',
+      piece: t?.kind === 'fork' ? t.targets[0]?.piece : undefined,
+      targetPiece: t?.kind === 'fork' ? t.targets[1]?.piece : undefined,
+      move: better,
+    })
+  }
+  if (has('missed-pin')) {
+    const t = bestOutcome()?.tactic
+    return bad({
+      kind: 'missed-pin',
+      piece: t?.kind === 'pin' ? t.front.piece : undefined,
+      square: t?.kind === 'pin' ? t.front.square : undefined,
+      targetPiece: t?.kind === 'pin' ? t.back.piece : undefined,
+      move: better,
+    })
+  }
+  if (has('missed-skewer')) {
+    const t = bestOutcome()?.tactic
+    return bad({
+      kind: 'missed-skewer',
+      piece: t?.kind === 'skewer' ? t.front.piece : undefined,
+      targetPiece: t?.kind === 'skewer' ? t.back.piece : undefined,
+      move: better,
+    })
+  }
+  if (move.phase === 'endgame') {
+    const oppFirst = after.pv[0]
+    if (oppFirst && oppFirst.length === 5 && describeMove(fenAfter, oppFirst)?.promotion) {
+      return bad({ kind: 'allowed-promotion', move: better })
+    }
+    if (
+      before.bestMove &&
+      before.bestMove.length === 5 &&
+      move.uci.length !== 5 &&
+      describeMove(fenBefore, before.bestMove)?.promotion
+    ) {
+      return bad({ kind: 'missed-promotion', move: better })
+    }
+  }
   if (has('blew-winning-position')) {
     return bad({ kind: 'blew-winning-position', move: better, ...win })
   }
@@ -286,9 +385,9 @@ function pieceAt(fen: string, uci: string): PieceSymbol | undefined {
   }
 }
 
-/** Comments for the engine's best move: only when it wins material or mates (quiet ones stay silent). */
+/** Comments for the engine's best move: material gain, passed pawn push in endgame, or forcing check. */
 function goodMoveComment(input: MoveCommentInput): MoveComment | null {
-  const { move, before, fenBefore } = input
+  const { move, before, fenBefore, fenAfter } = input
   if (move.moveClass !== 'best') return null
   const details = describeMove(fenBefore, move.uci)
   if (!details) return null
@@ -304,6 +403,14 @@ function goodMoveComment(input: MoveCommentInput): MoveComment | null {
   }
   if (details.captured && (VALUES[details.captured] ?? 0) >= MATERIAL_SWING) {
     return { kind: 'material-gain', tone: 'good', piece: details.captured, square: details.to }
+  }
+  if (
+    move.phase === 'endgame' &&
+    move.winAfter >= 60 &&
+    details.piece === 'p' &&
+    isPassedPawn(fenAfter, details.to)
+  ) {
+    return { kind: 'passed-pawn-push', tone: 'good', square: details.to }
   }
   // A forcing best move that keeps a clearly better position.
   if (details.check && move.winAfter >= 60) return { kind: 'best-move', tone: 'good' }

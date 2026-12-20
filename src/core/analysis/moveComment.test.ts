@@ -258,7 +258,7 @@ describe('commentMove: motifs', () => {
     expect(c?.piece).toBeUndefined()
   })
 
-  it('names a missed free piece with the capture', () => {
+  it('names a missed free piece with the capture, piece and square', () => {
     const c = commentMove(
       build(KNIGHT_WINS, 'h2h3', {
         moveClass: 'mistake',
@@ -267,7 +267,7 @@ describe('commentMove: motifs', () => {
         motifs: ['missed-free-piece'],
       }),
     )
-    expect(c).toMatchObject({ kind: 'missed-free-piece', move: 'Nxd5' })
+    expect(c).toMatchObject({ kind: 'missed-free-piece', piece: 'n', square: 'd5', move: 'Nxd5' })
   })
 
   it.each([
@@ -279,9 +279,157 @@ describe('commentMove: motifs', () => {
     ['missed-fork', 'missed-fork'],
     ['missed-pin', 'missed-pin'],
     ['missed-skewer', 'missed-skewer'],
-  ] as const)('maps the %s motif', (motif, kind) => {
-    const c = commentMove(build(KNIGHT_WINS, 'h2h3', { moveClass: 'mistake', motifs: [motif] }))
-    expect(c?.kind).toBe(kind)
+  ] as const)('maps the %s motif and includes better move', (motif, kind) => {
+    const c = commentMove(
+      build(KNIGHT_WINS, 'h2h3', { moveClass: 'mistake', best: 'c3d5', motifs: [motif] }),
+    )
+    expect(c).toMatchObject({ kind, move: 'Nxd5' })
+  })
+
+  it('extracts concrete fork targets for allowed-fork and missed-fork', () => {
+    // White king e1, White rook a1; Black knight d4 moves to c2 forking king and rook.
+    const allowed = commentMove(
+      build('4k3/8/8/8/3n4/8/7P/R3K3 w - - 0 1', 'h2h3', {
+        moveClass: 'blunder',
+        best: 'a1c1',
+        afterPv: ['d4c2', 'e1d2', 'c2a1'],
+        motifs: ['allowed-fork'],
+      }),
+    )
+    expect(allowed).toMatchObject({
+      kind: 'allowed-fork',
+      piece: 'k',
+      targetPiece: 'r',
+      move: 'Rc1',
+    })
+
+    // White knight on d5 can fork Black king e8 and rook a8 via Nc7+
+    const missed = commentMove(
+      build('r3k3/8/8/3N4/8/8/7P/4K3 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'd5c7',
+        bestPv: ['d5c7', 'e8d7', 'c7a8'],
+        motifs: ['missed-fork'],
+      }),
+    )
+    expect(missed).toMatchObject({
+      kind: 'missed-fork',
+      piece: 'k',
+      targetPiece: 'r',
+      move: 'Nc7+',
+    })
+  })
+
+  it('extracts concrete pin and skewer targets from PV lines', () => {
+    // Black bishop b4 pins White knight c3 to king e1
+    const allowedPin = commentMove(
+      build('4k3/8/8/3b4/8/2N5/7P/4K3 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'e1d2',
+        afterPv: ['d5b4'],
+        motifs: ['allowed-pin'],
+      }),
+    )
+    // d5 to b4 isn't legal (different colour), use f8-b4!
+    const allowedPinLegal = commentMove(
+      build('4kb2/8/8/8/8/2N5/7P/4K3 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'e1d2',
+        afterPv: ['f8b4'],
+        motifs: ['allowed-pin'],
+      }),
+    )
+    expect(allowedPin?.kind).toBe('allowed-pin')
+    expect(allowedPinLegal).toMatchObject({
+      kind: 'allowed-pin',
+      piece: 'n',
+      square: 'c3',
+      targetPiece: 'k',
+      move: 'Kd2',
+    })
+
+    // White bishop c1 pins Black knight f6 to Black queen d8 via Bg5
+    const missedPin = commentMove(
+      build('3qk3/8/5n2/8/8/8/7P/2B1K3 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'c1g5',
+        bestPv: ['c1g5'],
+        motifs: ['missed-pin'],
+      }),
+    )
+    expect(missedPin).toMatchObject({
+      kind: 'missed-pin',
+      piece: 'n',
+      square: 'f6',
+      targetPiece: 'q',
+      move: 'Bg5',
+    })
+
+    // White king e5, White rook e8, Black king h7; Black rook a1 -> e1+ skewers king and rook
+    const allowedSkewer = commentMove(
+      build('4R3/7k/8/4K3/8/8/7P/r7 w - - 0 1', 'h2h3', {
+        moveClass: 'blunder',
+        best: 'e5d4',
+        afterPv: ['a1e1'],
+        motifs: ['allowed-skewer'],
+      }),
+    )
+    expect(allowedSkewer).toMatchObject({
+      kind: 'allowed-skewer',
+      piece: 'k',
+      targetPiece: 'r',
+      move: 'Kd4',
+    })
+
+    // White rook a1 can skewer Black king e5 and Black rook e8 via Re1+
+    const missedSkewer = commentMove(
+      build('4r3/8/8/4k3/8/8/7P/R5K1 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'a1e1',
+        bestPv: ['a1e1'],
+        motifs: ['missed-skewer'],
+      }),
+    )
+    expect(missedSkewer).toMatchObject({
+      kind: 'missed-skewer',
+      piece: 'k',
+      targetPiece: 'r',
+      move: 'Re1+',
+    })
+  })
+
+  it('extracts double-check and target details for discovered-attack', () => {
+    // White rook e1, White knight e6, Black king e8: Nc7+ is a double check!
+    const doubleCheck = commentMove(
+      build('4k3/8/4N3/8/8/8/7P/4R1K1 w - - 0 1', 'h2h3', {
+        moveClass: 'blunder',
+        best: 'e6c7',
+        bestPv: ['e6c7'],
+        motifs: ['discovered-attack'],
+      }),
+    )
+    expect(doubleCheck).toMatchObject({
+      kind: 'discovered-attack',
+      doubleCheck: true,
+      move: 'Nc7+',
+    })
+
+    // White rook e1, White bishop e4, Black queen e7, Black king h8: Bf5 uncovers attack on Qe7
+    const discoveredQueen = commentMove(
+      build('7k/4q3/8/8/4B3/8/7P/4R1K1 w - - 0 1', 'h2h3', {
+        moveClass: 'mistake',
+        best: 'e4f5',
+        bestPv: ['e4f5'],
+        motifs: ['discovered-attack'],
+      }),
+    )
+    expect(discoveredQueen).toMatchObject({
+      kind: 'discovered-attack',
+      piece: 'q',
+      square: 'e7',
+      move: 'Bf5',
+    })
+    expect(discoveredQueen?.doubleCheck).toBeUndefined()
   })
 
   it('uses the most important motif when there are several', () => {
@@ -404,6 +552,69 @@ describe('commentMove: generic errors and good moves', () => {
   it('stays silent for quiet best moves and ordinary good moves', () => {
     expect(commentMove(build(KNIGHT_WINS, 'h2h3', { moveClass: 'best' }))).toBeNull()
     expect(commentMove(build(KNIGHT_WINS, 'h2h3', { moveClass: 'good' }))).toBeNull()
+  })
+})
+
+describe('commentMove: endgame comments', () => {
+  it('flags a stalemate blunder when throwing away a winning position', () => {
+    const c = commentMove(
+      build('7k/8/5K2/6Q1/8/8/8/8 w - - 0 1', 'g5g6', {
+        moveClass: 'blunder',
+        phase: 'endgame',
+        winBefore: 98,
+        winAfter: 50,
+        best: 'g5g7',
+      }),
+    )
+    expect(c).toMatchObject({ kind: 'stalemate-blunder', tone: 'bad', move: 'Qg7#' })
+
+    // Not a stalemate blunder when not winning beforehand (e.g. equal/losing swindle)
+    const swindle = commentMove(
+      build('7k/8/5K2/6Q1/8/8/8/8 w - - 0 1', 'g5g6', {
+        moveClass: 'good',
+        phase: 'endgame',
+        winBefore: 50,
+        winAfter: 50,
+      }),
+    )
+    expect(swindle).toBeNull()
+  })
+
+  it('flags missed-promotion and allowed-promotion in endgames', () => {
+    const missed = commentMove(
+      build('7k/4P3/8/8/8/8/8/4K3 w - - 0 1', 'e1d2', {
+        moveClass: 'blunder',
+        phase: 'endgame',
+        best: 'e7e8q',
+        bestPv: ['e7e8q'],
+      }),
+    )
+    expect(missed).toMatchObject({ kind: 'missed-promotion', tone: 'bad', move: 'e8=Q+' })
+
+    const allowed = commentMove(
+      build('7k/8/8/8/8/8/4p3/K7 w - - 0 1', 'a1b1', {
+        moveClass: 'blunder',
+        phase: 'endgame',
+        best: 'a1b2',
+        afterPv: ['e2e1q'],
+      }),
+    )
+    expect(allowed).toMatchObject({ kind: 'allowed-promotion', tone: 'bad', move: 'Kb2' })
+  })
+
+  it('celebrates a best passed-pawn push in the endgame when clearly ahead', () => {
+    const fen = '7k/8/8/3P4/8/8/8/4K3 w - - 0 1'
+    expect(
+      commentMove(build(fen, 'd5d6', { moveClass: 'best', phase: 'endgame', winAfter: 85 })),
+    ).toMatchObject({ kind: 'passed-pawn-push', tone: 'good', square: 'd6' })
+
+    // Silent when not in endgame or not ahead enough
+    expect(
+      commentMove(build(fen, 'd5d6', { moveClass: 'best', phase: 'middlegame', winAfter: 85 })),
+    ).toBeNull()
+    expect(
+      commentMove(build(fen, 'd5d6', { moveClass: 'best', phase: 'endgame', winAfter: 50 })),
+    ).toBeNull()
   })
 })
 

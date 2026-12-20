@@ -7,6 +7,11 @@ import { describeMove, type MoveDetails } from '../../core/analysis/explainMove'
 import type { Score } from '../../core/analysis/types'
 import { flipScore } from '../../core/analysis/winPercent'
 import { normalizeUsername } from '../../core/api/username'
+import {
+  explainEndgameHint,
+  explainEndgameMoveFeedback,
+  type EndgameHintExplanation,
+} from '../../core/endgames/coach'
 import { CURRICULUM, type EndgameLesson } from '../../core/endgames/curriculum'
 import type { OwnEndgame } from '../../core/endgames/fromGames'
 import { judgeEndgame, type EndgameResult } from '../../core/endgames/judge'
@@ -25,6 +30,7 @@ import { t } from '../../i18n'
 import { EvalBar } from '../EvalBar'
 import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from '../MoveHistory'
 import { formatDate } from '../format'
+import { formatEndgameHint, formatEndgameNote } from '../moveComment'
 import { formatMoveBadge } from '../moveText'
 import { routeHref } from '../router'
 import { playMoveSan, playSound } from '../sound'
@@ -229,10 +235,13 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const [phase, setPhase] = useState<Phase>({ status: 'playing', thinking: false })
   const [selected, setSelected] = useState<Square | null>(null)
   const [liveEval, setLiveEval] = useState<{ score: Score; turn: Color } | null>(null)
-  const [moveFeedback, setMoveFeedback] = useState<{ tone: 'good' | 'warn'; text: string } | null>(
-    null,
-  )
+  const [moveFeedback, setMoveFeedback] = useState<{
+    tone: 'good' | 'warn'
+    text: string
+    note: string | null
+  } | null>(null)
   const [hintMove, setHintMove] = useState<MoveDetails | null>(null)
+  const [hintExplanation, setHintExplanation] = useState<EndgameHintExplanation | null>(null)
   const [hintLoading, setHintLoading] = useState(false)
   const promoted = useRef(false)
   const attempt = useRef(0)
@@ -268,6 +277,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setLiveEval(null)
     setMoveFeedback(null)
     setHintMove(null)
+    setHintExplanation(null)
     setHintLoading(false)
     setPhase({ status: 'playing', thinking: false })
   }, [lesson.fen])
@@ -287,7 +297,18 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
       if (run !== attempt.current) return
       setLiveEval({ score: res.score, turn: sideToMove(currentFen) })
       if (res.bestMove) {
-        setHintMove(describeMove(currentFen, res.bestMove))
+        const described = describeMove(currentFen, res.bestMove)
+        setHintMove(described)
+        setHintExplanation(
+          described
+            ? explainEndgameHint({
+                fen: currentFen,
+                bestUci: res.bestMove,
+                goal: lesson.goal,
+                color: lesson.color,
+              })
+            : null,
+        )
       }
     } finally {
       if (run === attempt.current) setHintLoading(false)
@@ -324,6 +345,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
 
   function tryMove(from: string, to: string): boolean {
     if (!canMove) return false
+    const fenBeforeUser = chess.current.fen()
     let move
     try {
       move = chess.current.move({ from, to, promotion: 'q' })
@@ -336,7 +358,9 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setUserMoves(moves)
     setSelected(null)
     setHintMove(null)
+    setHintExplanation(null)
     setViewPly(null)
+    const userUci = move.lan
     const afterUser = chess.current.fen()
     setHistorySteps((prev) => [
       ...prev,
@@ -361,27 +385,34 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         setLiveEval({ score: reply.score, turn: oppTurn })
         const userPerspective = flipScore(reply.score)
         const displayScore = formatScore(reply.score, oppTurn)
-        if (lesson.goal === 'draw') {
-          const ok =
-            userPerspective.type === 'cp'
+        const ok =
+          lesson.goal === 'draw'
+            ? userPerspective.type === 'cp'
               ? userPerspective.value >= -150
               : userPerspective.value > 0
-          setMoveFeedback({
-            tone: ok ? 'good' : 'warn',
-            text: t(ok ? 'endgame.eval.drawGood' : 'endgame.eval.drawWarn', {
-              score: displayScore,
-            }),
-          })
-        } else {
-          const ok =
-            userPerspective.type === 'mate'
+            : userPerspective.type === 'mate'
               ? userPerspective.value > 0
               : userPerspective.value >= 350
-          setMoveFeedback({
-            tone: ok ? 'good' : 'warn',
-            text: t(ok ? 'endgame.eval.good' : 'endgame.eval.warn', { score: displayScore }),
-          })
-        }
+        const coachNote = explainEndgameMoveFeedback({
+          fenBefore: fenBeforeUser,
+          uci: userUci,
+          goal: lesson.goal,
+          color: lesson.color,
+          isGood: ok,
+        })
+        const evalKey =
+          lesson.goal === 'draw'
+            ? ok
+              ? 'endgame.eval.drawGood'
+              : 'endgame.eval.drawWarn'
+            : ok
+              ? 'endgame.eval.good'
+              : 'endgame.eval.warn'
+        setMoveFeedback({
+          tone: ok ? 'good' : 'warn',
+          text: t(evalKey, { score: displayScore }),
+          note: coachNote ? formatEndgameNote(coachNote) : null,
+        })
         if (finish(judge(moves, reply.score), moves)) return
         if (reply.bestMove) {
           const r = chess.current.move({
@@ -507,22 +538,32 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         </div>
 
         {moveFeedback && phase.status === 'playing' && (
-          <p
+          <div
             role="status"
-            className={`rounded-xl border px-3.5 py-2.5 text-[15px] font-medium ${
+            className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 ${
               moveFeedback.tone === 'good'
                 ? 'border-emerald-700/70 bg-emerald-950/35 text-emerald-200'
                 : 'border-amber-700/70 bg-amber-950/35 text-amber-200'
             }`}
           >
-            {moveFeedback.text}
-          </p>
+            <p className="text-[15px] font-medium">{moveFeedback.text}</p>
+            {moveFeedback.note && (
+              <p className="text-sm font-normal leading-relaxed opacity-90">{moveFeedback.note}</p>
+            )}
+          </div>
         )}
 
         {hintMove && phase.status === 'playing' && (
-          <div className="flex items-center gap-2 rounded-xl border border-sky-700/70 bg-sky-950/30 px-3.5 py-2.5 text-[15px] font-semibold text-sky-200">
-            <span>💡 {t('endgame.hintShown', { move: formatMoveBadge(hintMove) })}</span>
-            <span className="font-mono text-xs font-normal text-slate-400">({hintMove.san})</span>
+          <div className="flex flex-col gap-1 rounded-xl border border-sky-700/70 bg-sky-950/30 px-3.5 py-2.5 text-sky-200">
+            <div className="flex items-center gap-2 text-[15px] font-semibold">
+              <span>💡 {t('endgame.hintShown', { move: formatMoveBadge(hintMove) })}</span>
+              <span className="font-mono text-xs font-normal text-slate-400">({hintMove.san})</span>
+            </div>
+            {hintExplanation && (
+              <p className="text-sm font-normal leading-relaxed text-sky-100/90">
+                {formatEndgameHint(hintExplanation)}
+              </p>
+            )}
           </div>
         )}
 

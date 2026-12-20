@@ -476,18 +476,35 @@ export const tr = {
   'comment.allowed-back-rank-mate': 'Arka yatay matına izin verildi: şahın kaçacak karesi yok.',
   'comment.missed-mate': 'Mat kaçtı: zorlayıcı bir mat vardı.',
   'comment.walked-into-mate': 'Mata düşüldü: rakibin zorlayıcı matı var.',
+  'comment.stalemate-blunder': 'Pat hatası: kazanılmış pozisyon beraberliğe düştü.',
   'comment.hanging-piece': 'Asılı taş: {piece} ({square}) karşılıksız kalıyor.',
   'comment.hanging-piece.any': 'Asılı taş: rakip karşılıksız taş alabilir.',
   'comment.allowed-fork': 'Çatala düşüldü: rakip tek hamleyle iki taşa birden saldırabilir.',
+  'comment.allowed-fork.detail': 'Çatala düşüldü: {piece} ve {target} aynı anda tehdit altında.',
   'comment.missed-fork': 'Çatal kaçtı: tek hamleyle iki taşa birden saldırılabilirdi.',
+  'comment.missed-fork.detail': 'Çatal kaçtı: {piece} ve {target} aynı anda tehdit edilebilirdi.',
   'comment.allowed-pin': 'Açmaza düşüldü: taş, arkasındaki değerli taşı bırakıp kaçamaz.',
+  'comment.allowed-pin.detail':
+    'Açmaza düşüldü: {piece} ({square}), arkasındaki {target} yüzünden kıpırdayamıyor.',
   'comment.missed-pin': 'Açmaz kaçtı: rakibin bir taşı kıpırdayamaz hale getirilebilirdi.',
+  'comment.missed-pin.detail':
+    'Açmaz kaçtı: {piece} ({square}), {target} önünde açmaza alınabilirdi.',
   'comment.allowed-skewer': 'Şişe düşüldü: öndeki taş kaçınca arkasındaki taş alınır.',
+  'comment.allowed-skewer.detail': 'Şişe düşüldü: {piece} kaçınca arkasındaki {target} düşüyor.',
   'comment.missed-skewer': 'Şiş kaçtı: öndeki taş kaçınca arkasındaki taş kazanılabilirdi.',
+  'comment.missed-skewer.detail':
+    'Şiş kaçtı: {piece} kaçınca arkasındaki {target} kazanılabilirdi.',
   'comment.discovered-attack':
     'Keşif saldırısı: bir taşın çekilmesiyle açılan hat belirleyici oldu.',
+  'comment.discovered-attack.doubleCheck': 'Çifte şah: aynı anda iki taş birden şah çekiyor.',
+  'comment.discovered-attack.detail':
+    'Keşif saldırısı: açılan hat {square} karesindeki {piece} taşını hedef aldı.',
   'comment.overloaded-piece': 'Aşırı yüklü taş: tek savunucu iki görevi birden taşıyamıyor.',
   'comment.missed-free-piece': 'Bedava taş alınmadı: rakip bir taşını korumasız bırakmıştı.',
+  'comment.missed-free-piece.detail':
+    'Bedava taş alınmadı: {square} karesindeki {piece} karşılıksızdı.',
+  'comment.allowed-promotion': 'Terfiye izin verildi: rakip piyon vezire çıkıyor.',
+  'comment.missed-promotion': 'Terfi kaçtı: piyon vezire çıkabilirdi.',
   'comment.blew-winning-position': 'Kazanılmış oyun kaçtı: kazanma şansı %{before} → %{after}.',
   'comment.pawn-structure':
     'Piyon yapısı bozuldu: {square} sütununda yalnız, katlanmış piyonlar oluştu.',
@@ -498,6 +515,7 @@ export const tr = {
   'comment.mistake': 'Hata: kazanma şansı %{before} → %{after}.',
   'comment.blunder': 'Büyük hata: kazanma şansı %{before} → %{after}.',
   'comment.material-gain': 'Materyal kazancı: {piece} ({square}) kazanılıyor.',
+  'comment.passed-pawn-push': 'Geçer piyon sürüşü: {square} karesindeki piyon terfiye yaklaşıyor.',
   'comment.best-move': 'En iyi hamle: şahla üstünlük korunuyor.',
   'coach.whyGood': 'Neden en iyi hamle?',
   'coach.whyBad': 'Oyundaki hamlen neden kötüydü?',
@@ -588,6 +606,44 @@ export const tr = {
   'endgame.eval.drawGood': '✓ Sağlam savunma — beraberliği tutuyorsun ({score})',
   'endgame.eval.warn': '⚠ Dikkat! Üstünlüğün azaldı ({score})',
   'endgame.eval.drawWarn': '⚠ Dikkat! Rakip baskıyı artırıyor ({score})',
+  'endgame.coach.hint.checkmate': 'Bu hamleyle hemen şah mat yapıyorsun!',
+  'endgame.coach.hint.promotes-pawn':
+    'Piyonunu {piece} olarak terfi ettirerek belirleyici materyal üstünlüğü alıyorsun.',
+  'endgame.coach.hint.takes-opposition':
+    'Karşılığı (opposition) alıyorsun: rakip şah yol vermek zorunda kalacak.',
+  'endgame.coach.hint.enters-pawn-square':
+    'Şahınla rakibin {target} piyonunun karesine giriyorsun — artık piyonu yakalayabilirsin.',
+  'endgame.coach.hint.pushes-passed-pawn':
+    'Geçer piyonunu {square} karesine sürerek terfiye bir adım daha yaklaşıyorsun.',
+  'endgame.coach.hint.captures-material':
+    'Şimdi {square} karesindeki {piece} taşını temiz biçimde alarak işi kolaylaştırıyorsun.',
+  'endgame.coach.hint.cuts-off-king':
+    'Bu {piece} hamlesiyle rakip şahın hareket alanını daraltıp onu kenara sıkıştırıyorsun.',
+  'endgame.coach.hint.checks-from-behind':
+    'Kaleyle arkadan şah çekerek rakip şahın ilerlemesini durduruyorsun.',
+  'endgame.coach.hint.rook-behind-pawn':
+    'Kaleni geçer piyonun arkasına yerleştiriyorsun — oyun sonunun altın kuralı!',
+  'endgame.coach.hint.pushes-king-to-edge': 'Bu hamle rakip şahı tahtanın kenarına doğru itiyor.',
+  'endgame.coach.hint.activates-king':
+    'Oyun sonunda şah savaşçı bir taştır: şahını {square} karesine yaklaştırıp aktif kullan.',
+  'endgame.coach.hint.improves-position':
+    'Taşlarını daha uyumlu konuma getirerek planını güçlendiriyorsun.',
+  'endgame.coach.note.hung-piece': 'Dikkat: {square} karesindeki {piece} taşın korumasız kaldı!',
+  'endgame.coach.note.stalemate-risk':
+    'Pat tehlikesi! Rakip şahın neredeyse hiç hamlesi kalmadı — şah çekmeden sıkıştırma.',
+  'endgame.coach.note.left-pawn-square':
+    'Şahın rakibin {target} piyonunun karesinden çıktı — artık piyonu yakalamak zor.',
+  'endgame.coach.note.lost-opposition':
+    'Karşılığı rakibe verdin: rakip şah şimdi karşına geçip yolunu kesebilir.',
+  'endgame.coach.note.blocked-passed-pawn':
+    'Taşını kendi geçer piyonunun önüne koydun; terfi yolunu tıkamadan ilerletmeye çalış.',
+  'endgame.coach.note.took-opposition':
+    'Harika — karşılığı (opposition) aldın, şimdi rakip şah yol vermek zorunda!',
+  'endgame.coach.note.entered-pawn-square': 'Tam isabet — şahın {target} piyonunun karesine girdi!',
+  'endgame.coach.note.pushed-passed-pawn':
+    'Geçer piyonunu {square} karesine sürdün — rakip baskı altında.',
+  'endgame.coach.note.cut-off-king': 'Rakip şahı güzel kestin — hareket alanı daraldı.',
+  'endgame.coach.note.activated-king': 'Şahını aktif biçimde oyuna soktun.',
   'endgame.own.viewGame': 'Eski oyunda bu ana git',
   'endgame.own.context':
     'Gerçek oyununda burada {move} oynayıp kazancı kaçırmıştın — şimdi kazanmayı dene!',
