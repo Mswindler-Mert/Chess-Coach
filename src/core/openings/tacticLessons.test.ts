@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TACTIC_LINES_TOTAL } from './counts'
 import { buildOpeningSteps, buildWhatIfSteps, openingLineKey, whatIfStartFen } from './guides'
 import { TACTIC_LESSONS } from './tacticLessons'
 
@@ -47,5 +48,9 @@ describe('TACTIC_LESSONS', () => {
     }
 
     expect(openingLineKey('fork-escape', 'guard-fork-square')).toBe('fork-escape:guard-fork-square')
+  })
+
+  it('keeps TACTIC_LINES_TOTAL in sync with TACTIC_LESSONS', () => {
+    expect(TACTIC_LINES_TOTAL).toBe(TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0))
   })
 })

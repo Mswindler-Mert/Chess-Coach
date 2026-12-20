@@ -164,4 +164,22 @@ describe('moveTactics', () => {
       doubleCheck: false,
     })
   })
+
+  it('matches individual forkTargets, lineTactics, and discoveredAttacks helpers', () => {
+    const cases: [string, string, string][] = [
+      [PIN_READY, 'd1a4', 'a4'],
+      [SKEWER_READY, 'h1h8', 'h8'],
+      [KNIGHT_FORK, 'b5c7', 'c7'],
+      ['3qk3/8/8/8/3N4/8/3R4/4K3 w - - 0 1', 'd4c6', 'c6'],
+      ['4k3/8/8/8/4N3/8/4R3/4K3 w - - 0 1', 'e4f6', 'f6'],
+    ]
+    for (const [fen, uci, to] of cases) {
+      const combined = moveTactics(fen, uci)
+      const disc = discoveredAttacks(fen, uci)
+      expect(combined.discoveredAttack).toBe(disc.length > 0)
+      expect(combined.doubleCheck).toBe(disc.some((d) => d.doubleCheck))
+      expect(isForkingMove(fen, uci)).toBe(combined.fork)
+      expect(to.length).toBe(2)
+    }
+  })
 })

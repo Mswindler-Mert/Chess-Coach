@@ -14,6 +14,11 @@ const STRAIGHTS: [number, number][] = [
   [0, 1],
   [0, -1],
 ]
+const ALL_LINES: [number, number][] = [...DIAGONALS, ...STRAIGHTS]
+const RAY_DIRECTIONS: readonly { df: number; dr: number; diagonal: boolean }[] = [
+  ...DIAGONALS.map(([df, dr]) => ({ df, dr, diagonal: true })),
+  ...STRAIGHTS.map(([df, dr]) => ({ df, dr, diagonal: false })),
+]
 
 function load(fen: string): Chess | null {
   try {
@@ -23,15 +28,9 @@ function load(fen: string): Chess | null {
   }
 }
 
-/**
- * Pieces forked by the piece standing on `square` in `fen`: enemy pieces it attacks that are
- * worth taking — the king, anything more valuable than the attacker, or an undefended piece
- * worth at least a minor piece. Two or more of them make a fork.
- */
-export function forkTargets(fen: string, square: string): string[] {
-  const chess = load(fen)
-  const attacker = chess?.get(square as Square)
-  if (!chess || !attacker) return []
+function forkTargetsOnBoard(chess: Chess, square: string): string[] {
+  const attacker = chess.get(square as Square)
+  if (!attacker) return []
   const enemy = attacker.color === 'w' ? 'b' : 'w'
   const attackerValue = VALUES[attacker.type] ?? 0
   const targets: string[] = []
@@ -41,11 +40,22 @@ export function forkTargets(fen: string, square: string): string[] {
       const value = VALUES[cell.type] ?? 0
       if (cell.type !== 'k' && value < 3) continue // pawns are not fork targets
       if (!chess.attackers(cell.square, attacker.color).includes(square as Square)) continue
-      const defended = chess.isAttacked(cell.square, enemy)
-      if (cell.type === 'k' || value > attackerValue || !defended) targets.push(cell.square)
+      if (cell.type === 'k' || value > attackerValue || !chess.isAttacked(cell.square, enemy)) {
+        targets.push(cell.square)
+      }
     }
   }
   return targets
+}
+
+/**
+ * Pieces forked by the piece standing on `square` in `fen`: enemy pieces it attacks that are
+ * worth taking — the king, anything more valuable than the attacker, or an undefended piece
+ * worth at least a minor piece. Two or more of them make a fork.
+ */
+export function forkTargets(fen: string, square: string): string[] {
+  const chess = load(fen)
+  return chess ? forkTargetsOnBoard(chess, square) : []
 }
 
 export interface LineTactic {
@@ -55,23 +65,10 @@ export interface LineTactic {
   back: string
 }
 
-/**
- * Pins and skewers made by the bishop, rook or queen on `square` in `fen`. Along each of its
- * lines, the first enemy piece is the front and the next enemy piece (with nothing in between)
- * the back:
- * - pin: the back piece (often the king) is worth more than the front one, which is at least a
- *   minor piece — moving the front piece would lose the back one.
- * - skewer: the front piece is the king or worth more than the back one, which is at least a
- *   minor piece — when the front piece steps aside, the back one falls.
- */
-export function lineTactics(fen: string, square: string): LineTactic[] {
-  const chess = load(fen)
-  const piece = chess?.get(square as Square)
-  if (!chess || !piece || !'brq'.includes(piece.type)) return []
-  const directions = [
-    ...(piece.type !== 'r' ? DIAGONALS : []),
-    ...(piece.type !== 'b' ? STRAIGHTS : []),
-  ]
+function lineTacticsOnBoard(chess: Chess, square: string): LineTactic[] {
+  const piece = chess.get(square as Square)
+  if (!piece || !'brq'.includes(piece.type)) return []
+  const directions = piece.type === 'b' ? DIAGONALS : piece.type === 'r' ? STRAIGHTS : ALL_LINES
   const file0 = square.charCodeAt(0) - 97
   const rank0 = Number(square[1])
   const found: LineTactic[] = []
@@ -101,6 +98,20 @@ export function lineTactics(fen: string, square: string): LineTactic[] {
   return found
 }
 
+/**
+ * Pins and skewers made by the bishop, rook or queen on `square` in `fen`. Along each of its
+ * lines, the first enemy piece is the front and the next enemy piece (with nothing in between)
+ * the back:
+ * - pin: the back piece (often the king) is worth more than the front one, which is at least a
+ *   minor piece — moving the front piece would lose the back one.
+ * - skewer: the front piece is the king or worth more than the back one, which is at least a
+ *   minor piece — when the front piece steps aside, the back one falls.
+ */
+export function lineTactics(fen: string, square: string): LineTactic[] {
+  const chess = load(fen)
+  return chess ? lineTacticsOnBoard(chess, square) : []
+}
+
 export interface DiscoveredAttack {
   /** Square of the friendly sliding piece uncovered by the move. */
   slider: string
@@ -128,35 +139,16 @@ function scanRay(
   return null
 }
 
-/**
- * Discovered attacks (including discovered checks and double checks) created by playing `uci` in
- * `fen`: the moving piece vacates a line, uncovering a friendly bishop, rook or queen onto a
- * worthy enemy target (king, higher-value piece, queen, or undefended minor+ piece).
- */
-export function discoveredAttacks(fen: string, uci: string): DiscoveredAttack[] {
-  const before = load(fen)
-  const after = load(fen)
-  if (!before || !after) return []
-  let move
-  try {
-    move = after.move({
-      from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
-      promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
-    })
-  } catch {
-    return []
-  }
-
+function discoveredAttacksFromBoards(
+  before: Chess,
+  after: Chess,
+  move: { from: string; to: string; color: 'w' | 'b' },
+): DiscoveredAttack[] {
   const mover = move.color
   const enemy = mover === 'w' ? 'b' : 'w'
   const found: DiscoveredAttack[] = []
-  const directions: { df: number; dr: number; diagonal: boolean }[] = [
-    ...DIAGONALS.map(([df, dr]) => ({ df, dr, diagonal: true })),
-    ...STRAIGHTS.map(([df, dr]) => ({ df, dr, diagonal: false })),
-  ]
 
-  for (const { df, dr, diagonal } of directions) {
+  for (const { df, dr, diagonal } of RAY_DIRECTIONS) {
     const slider = scanRay(before, move.from, -df, -dr)
     if (!slider || slider.color !== mover) continue
     const matchesRay = diagonal
@@ -170,8 +162,11 @@ export function discoveredAttacks(fen: string, uci: string): DiscoveredAttack[] 
     const tv = VALUES[target.type] ?? 0
     const sv = VALUES[slider.type] ?? 0
     const isKing = target.type === 'k'
-    const defended = after.isAttacked(target.square as Square, enemy)
-    const worthy = isKing || tv > sv || (tv >= 3 && !defended) || (target.type === 'q' && sv === 9)
+    const worthy =
+      isKing ||
+      tv > sv ||
+      (target.type === 'q' && sv === 9) ||
+      (tv >= 3 && !after.isAttacked(target.square as Square, enemy))
     if (!worthy) continue
 
     const doubleCheck =
@@ -185,6 +180,29 @@ export function discoveredAttacks(fen: string, uci: string): DiscoveredAttack[] 
   }
 
   return found
+}
+
+/**
+ * Discovered attacks (including discovered checks and double checks) created by playing `uci` in
+ * `fen`: the moving piece vacates a line, uncovering a friendly bishop, rook or queen onto a
+ * worthy enemy target (king, higher-value piece, queen, or undefended minor+ piece).
+ */
+export function discoveredAttacks(fen: string, uci: string): DiscoveredAttack[] {
+  const before = load(fen)
+  if (!before) return []
+  const after = new Chess(fen, { skipValidation: true })
+  let move
+  try {
+    move = after.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
+    })
+  } catch {
+    return []
+  }
+
+  return discoveredAttacksFromBoards(before, after, move)
 }
 
 export interface OverloadedPiece {
@@ -201,8 +219,7 @@ function isMateGuardSquare(
   defenderColor: 'w' | 'b',
   enemy: 'w' | 'b',
 ): boolean {
-  const test = load(fen)
-  if (!test) return false
+  const test = new Chess(fen, { skipValidation: true })
   const attackerSq = test.attackers(sq as Square, enemy).find((a) => {
     const p = test.get(a)
     return p?.type === 'r' || p?.type === 'q'
@@ -215,8 +232,11 @@ function isMateGuardSquare(
   const parts = test.fen().split(' ')
   parts[1] = defenderColor
   parts[3] = '-'
-  const check = load(parts.join(' '))
-  return check ? check.isCheckmate() : false
+  try {
+    return new Chess(parts.join(' '), { skipValidation: true }).isCheckmate()
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -229,6 +249,7 @@ export function overloadedPieces(fen: string, defenderColor: 'w' | 'b'): Overloa
   const enemy = defenderColor === 'w' ? 'b' : 'w'
   const dutiesMap = new Map<string, { piece: string; duties: string[] }>()
   let kingSq: string | null = null
+  let enemyHasHeavy = false
 
   const addDuty = (defSq: string, dutySq: string) => {
     const defPiece = chess.get(defSq as Square)
@@ -240,13 +261,17 @@ export function overloadedPieces(fen: string, defenderColor: 'w' | 'b'): Overloa
 
   for (const row of chess.board()) {
     for (const cell of row) {
-      if (!cell || cell.color !== defenderColor) continue
+      if (!cell) continue
+      if (cell.color === enemy) {
+        if (cell.type === 'r' || cell.type === 'q') enemyHasHeavy = true
+        continue
+      }
       if (cell.type === 'k') {
         kingSq = cell.square
         continue
       }
       if ((VALUES[cell.type] ?? 0) < 3) continue
-      if (chess.attackers(cell.square, enemy).length === 0) continue
+      if (!chess.isAttacked(cell.square, enemy)) continue
       const defenders = chess.attackers(cell.square, defenderColor)
       if (defenders.length === 1 && defenders[0]) {
         addDuty(defenders[0], cell.square)
@@ -254,7 +279,7 @@ export function overloadedPieces(fen: string, defenderColor: 'w' | 'b'): Overloa
     }
   }
 
-  if (kingSq) {
+  if (kingSq && enemyHasHeavy) {
     const kf = kingSq.charCodeAt(0) - 97
     const kr = Number(kingSq[1])
     for (let f = 0; f < 8; f++) {
@@ -264,6 +289,7 @@ export function overloadedPieces(fen: string, defenderColor: 'w' | 'b'): Overloa
         const df = Math.abs(f - kf)
         const dr = Math.abs(r - kr)
         if (df !== 0 && dr !== 0 && df !== dr) continue
+        if (!chess.isAttacked(sq as Square, enemy)) continue
         const hasHeavyAttacker = chess.attackers(sq as Square, enemy).some((a) => {
           const p = chess.get(a)
           return p?.type === 'r' || p?.type === 'q'
@@ -302,19 +328,19 @@ const NONE: MoveTactics = {
 
 /** The tactics created by the piece that plays `uci` in `fen`. */
 export function moveTactics(fen: string, uci: string): MoveTactics {
-  const chess = load(fen)
-  if (!chess) return NONE
+  const before = load(fen)
+  if (!before) return NONE
+  const after = new Chess(fen, { skipValidation: true })
   try {
-    const move = chess.move({
+    const move = after.move({
       from: uci.slice(0, 2),
       to: uci.slice(2, 4),
       promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
     })
-    const after = chess.fen()
-    const lines = lineTactics(after, move.to)
-    const discovered = discoveredAttacks(fen, uci)
+    const lines = lineTacticsOnBoard(after, move.to)
+    const discovered = discoveredAttacksFromBoards(before, after, move)
     return {
-      fork: forkTargets(after, move.to).length >= 2,
+      fork: forkTargetsOnBoard(after, move.to).length >= 2,
       pin: lines.some((l) => l.kind === 'pin'),
       skewer: lines.some((l) => l.kind === 'skewer'),
       discoveredAttack: discovered.length > 0,
@@ -327,5 +353,16 @@ export function moveTactics(fen: string, uci: string): MoveTactics {
 
 /** True when playing `uci` in `fen` puts a piece where it forks two or more targets. */
 export function isForkingMove(fen: string, uci: string): boolean {
-  return moveTactics(fen, uci).fork
+  const chess = load(fen)
+  if (!chess) return false
+  try {
+    const move = chess.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
+    })
+    return forkTargetsOnBoard(chess, move.to).length >= 2
+  } catch {
+    return false
+  }
 }

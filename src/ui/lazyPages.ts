@@ -1,7 +1,11 @@
 import { lazyPage } from './lazyPage'
 import type { Section } from './sections'
 
-// The first screens load with the app; the rest (board, charts) load when opened or preloaded.
+// HomePage loads eagerly on `#/`; all user sections load on demand or after idle settle.
+export const OverviewPage = lazyPage(() =>
+  import('./pages/OverviewPage').then((m) => m.OverviewPage),
+)
+export const GamesPage = lazyPage(() => import('./pages/GamesPage').then((m) => m.GamesPage))
 export const GamePage = lazyPage(() => import('./pages/GamePage').then((m) => m.GamePage))
 export const PuzzlePage = lazyPage(() => import('./pages/PuzzlePage').then((m) => m.PuzzlePage))
 export const EndgamesPage = lazyPage(() =>
@@ -20,9 +24,11 @@ export const DashboardPage = lazyPage(() =>
 export const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
 export const ImportPage = lazyPage(() => import('./pages/ImportPage').then((m) => m.ImportPage))
 
-type Preloadable = { preload: () => Promise<unknown> }
+export type Preloadable = { preload: () => Promise<unknown> }
 
-const SECTION_PAGES: Partial<Record<Section, Preloadable>> = {
+const SECTION_PAGES: Record<Section, Preloadable> = {
+  overview: OverviewPage,
+  games: GamesPage,
   puzzles: PuzzlePage,
   endgames: EndgamesPage,
   openings: OpeningsPage,
@@ -35,6 +41,8 @@ const SECTION_PAGES: Partial<Record<Section, Preloadable>> = {
 }
 
 const IDLE_PRELOAD_QUEUE: readonly Preloadable[] = [
+  OverviewPage,
+  GamesPage,
   GamePage,
   PuzzlePage,
   HangingPage,
@@ -48,6 +56,8 @@ const IDLE_PRELOAD_QUEUE: readonly Preloadable[] = [
   ImportPage,
 ]
 
+export const IDLE_PRELOAD_SETTLE_MS = 1200
+
 export function preloadSection(section: Section): void {
   void SECTION_PAGES[section]?.preload()
 }
@@ -57,38 +67,52 @@ type IdleWindow = Window & {
   cancelIdleCallback?: (id: number) => void
 }
 
-/** Preloads all lazy page chunks sequentially while the browser is idle. */
-export function preloadAllPagesIdle(): () => void {
+/**
+ * Preloads all lazy page chunks sequentially while the browser is idle, waiting for an initial
+ * settling delay so cold-start rendering and IndexedDB hydration never compete with chunk fetches.
+ */
+export function preloadAllPagesIdle(
+  queue: readonly Preloadable[] = IDLE_PRELOAD_QUEUE,
+  settleDelayMs = IDLE_PRELOAD_SETTLE_MS,
+): () => void {
   let cancelled = false
-  let handle: number | null = null
+  let settleHandle: number | null = null
+  let idleHandle: number | null = null
   const win = window as IdleWindow
   const useIdle = typeof win.requestIdleCallback === 'function'
 
   const scheduleNext = (index: number) => {
-    if (cancelled || index >= IDLE_PRELOAD_QUEUE.length) return
+    if (cancelled || index >= queue.length) return
     const run = () => {
-      handle = null
+      idleHandle = null
       if (cancelled) return
-      const page = IDLE_PRELOAD_QUEUE[index]
+      const page = queue[index]
       if (!page) return
       void page.preload().finally(() => {
         if (!cancelled) scheduleNext(index + 1)
       })
     }
-    handle = useIdle ? win.requestIdleCallback!(run) : window.setTimeout(run, 2000)
+    idleHandle = useIdle ? win.requestIdleCallback!(run) : window.setTimeout(run, 2000)
   }
 
-  scheduleNext(0)
+  settleHandle = window.setTimeout(() => {
+    settleHandle = null
+    if (!cancelled) scheduleNext(0)
+  }, settleDelayMs)
 
   return () => {
     cancelled = true
-    if (handle !== null) {
+    if (settleHandle !== null) {
+      window.clearTimeout(settleHandle)
+      settleHandle = null
+    }
+    if (idleHandle !== null) {
       if (useIdle && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(handle)
+        win.cancelIdleCallback(idleHandle)
       } else {
-        window.clearTimeout(handle)
+        window.clearTimeout(idleHandle)
       }
-      handle = null
+      idleHandle = null
     }
   }
 }

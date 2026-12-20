@@ -1,6 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { OPENING_GUIDES } from '../core/openings/guides'
-import { TACTIC_LESSONS } from '../core/openings/tacticLessons'
+import { OPENING_LINES_TOTAL, TACTIC_LINES_TOTAL } from '../core/openings/counts'
 import { isAbortError } from '../core/util/chunked'
 import { loadDailyPlan } from '../db/daily'
 import { getGameFilter } from '../db/games'
@@ -13,10 +12,12 @@ import {
   DashboardPage,
   EndgamesPage,
   GamePage,
+  GamesPage,
   HangingPage,
   ImportPage,
   MatesPage,
   OpeningsPage,
+  OverviewPage,
   preloadAllPagesIdle,
   PuzzlePage,
   RivalsPage,
@@ -31,24 +32,19 @@ import {
   type NavBadgeCounts,
 } from './navGroups'
 import { Onboarding } from './Onboarding'
-import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
-import { OverviewPage } from './pages/OverviewPage'
 import { useRoute } from './router'
 import { activeSection, SECTION_STYLES } from './sections'
 import { SectionTabs } from './SectionTabs'
-
-const OPENINGS_TOTAL = OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0)
-const TACTICS_TOTAL = TACTIC_LESSONS.reduce((sum, g) => sum + g.lines.length, 0)
 
 function useNavCounts(username: string | null): NavBadgeCounts {
   const [counts, setCounts] = useState<NavBadgeCounts>({
     puzzles: 0,
     hanging: 0,
     openingsDone: 0,
-    openingsTotal: OPENINGS_TOTAL,
+    openingsTotal: OPENING_LINES_TOTAL,
     tacticsDone: 0,
-    tacticsTotal: TACTICS_TOTAL,
+    tacticsTotal: TACTIC_LINES_TOTAL,
   })
 
   useEffect(() => {
@@ -79,9 +75,9 @@ function useNavCounts(username: string | null): NavBadgeCounts {
         puzzles: puzzleItem?.kind === 'puzzles' ? puzzleItem.count : 0,
         hanging: hangingItem?.kind === 'hanging' ? hangingItem.count : 0,
         openingsDone,
-        openingsTotal: OPENINGS_TOTAL,
+        openingsTotal: OPENING_LINES_TOTAL,
         tacticsDone,
-        tacticsTotal: TACTICS_TOTAL,
+        tacticsTotal: TACTIC_LINES_TOTAL,
       })
     }
 

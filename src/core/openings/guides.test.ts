@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { OPENING_LINES_TOTAL } from './counts'
 import {
   buildOpeningSteps,
   buildWhatIfSteps,
@@ -87,5 +88,9 @@ describe('OPENING_GUIDES', () => {
     expect(guideIdForOpeningFamily('London System')).toBe('london')
     expect(guideIdForOpeningFamily('Queens Gambit Declined')).toBe('qgd')
     expect(guideIdForOpeningFamily('Alekhines Defense')).toBeNull()
+  })
+
+  it('keeps OPENING_LINES_TOTAL in sync with OPENING_GUIDES', () => {
+    expect(OPENING_LINES_TOTAL).toBe(OPENING_GUIDES.reduce((sum, g) => sum + g.lines.length, 0))
   })
 })

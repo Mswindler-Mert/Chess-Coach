@@ -27,6 +27,8 @@ export const MOTIFS = [
 ] as const
 export type Motif = (typeof MOTIFS)[number]
 
+const MOTIF_ORDER = new Map<Motif, number>(MOTIFS.map((m, i) => [m, i]))
+
 export function isMotif(value: unknown): value is Motif {
   return typeof value === 'string' && (MOTIFS as readonly string[]).includes(value)
 }
@@ -45,11 +47,46 @@ const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 /** White's material minus Black's, from the FEN board. */
 export function materialBalance(fen: string): number {
   let balance = 0
-  for (const ch of fen.split(' ')[0] ?? '') {
+  const end = fen.indexOf(' ')
+  const boardPart = end === -1 ? fen : fen.slice(0, end)
+  for (let i = 0; i < boardPart.length; i++) {
+    const ch = boardPart[i]!
     const value = VALUES[ch.toLowerCase()]
     if (value) balance += ch === ch.toUpperCase() ? value : -value
   }
   return balance
+}
+
+function boardMaterialBalance(chess: Chess): number {
+  let balance = 0
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (!cell) continue
+      const value = VALUES[cell.type]
+      if (value) balance += cell.color === 'w' ? value : -value
+    }
+  }
+  return balance
+}
+
+function isGuaranteedQuietLine(fen: string, pv: readonly string[], plies: number): boolean {
+  for (let i = 0; i < plies; i++) {
+    const uci = pv[i]!
+    if (uci.length !== 4) return false
+    const from = uci.slice(0, 2)
+    const to = uci.slice(2, 4)
+    const toRank = to[1]
+    if (toRank === '1' || toRank === '8') return false
+    if (from[0] !== to[0] && (toRank === '3' || toRank === '6')) return false
+    if ((from === 'e1' || from === 'e8') && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {
+      return false
+    }
+    if (pieceAtFen(fen, to) !== null) return false
+    for (let j = 0; j < i; j++) {
+      if (pv[j]!.slice(2, 4) === to) return false
+    }
+  }
+  return true
 }
 
 /**
@@ -62,12 +99,14 @@ export function lineMaterialChange(
   color: 'white' | 'black',
   maxPlies = LINE_PLIES,
 ): number {
-  const chess = new Chess(fen)
-  const sign = color === 'white' ? 1 : -1
-  const start = materialBalance(fen) * sign
   let plies = Math.min(maxPlies, pv.length)
   if (plies > 1 && plies % 2 === 1) plies--
-  for (const uci of pv.slice(0, plies)) {
+  if (plies <= 0 || isGuaranteedQuietLine(fen, pv, plies)) return 0
+  const chess = new Chess(fen)
+  const sign = color === 'white' ? 1 : -1
+  const start = boardMaterialBalance(chess) * sign
+  for (let i = 0; i < plies; i++) {
+    const uci = pv[i]!
     try {
       chess.move({
         from: uci.slice(0, 2),
@@ -78,14 +117,46 @@ export function lineMaterialChange(
       break
     }
   }
-  return materialBalance(chess.fen()) * sign - start
+  return boardMaterialBalance(chess) * sign - start
+}
+
+/** Fast FEN board lookup for `square` (returns the FEN piece char, or null if empty/invalid). */
+function pieceAtFen(fen: string, square: string): string | null {
+  if (square.length !== 2) return null
+  const targetFile = square.charCodeAt(0) - 97
+  const targetRank = 8 - Number(square[1])
+  if (targetFile < 0 || targetFile > 7 || targetRank < 0 || targetRank > 7) return null
+  let rank = 0
+  let file = 0
+  for (let i = 0; i < fen.length; i++) {
+    const ch = fen[i]!
+    if (ch === ' ') break
+    if (ch === '/') {
+      if (rank === targetRank) return null
+      rank++
+      file = 0
+      continue
+    }
+    if (rank !== targetRank) continue
+    if (ch >= '1' && ch <= '8') {
+      file += ch.charCodeAt(0) - 48
+      if (file > targetFile) return null
+    } else {
+      if (file === targetFile) return ch
+      file++
+    }
+  }
+  return null
 }
 
 function isCapture(fen: string, uci: string): boolean {
+  const to = uci.slice(2, 4)
+  const epSquare = fen.split(' ')[3]
+  if (!pieceAtFen(fen, to) && to !== epSquare) return false
   try {
     const move = new Chess(fen).move({
       from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
+      to,
       promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
     })
     return move.isCapture() || move.isEnPassant()
@@ -221,7 +292,7 @@ export function motifsForMove(ctx: MotifContext): Motif[] {
   if (clock !== null && baseSeconds && clock < baseSeconds * LOW_TIME_SHARE) {
     addMotif(motifs, 'time-pressure')
   }
-  return motifs.sort((a, b) => MOTIFS.indexOf(a) - MOTIFS.indexOf(b))
+  return motifs.sort((a, b) => (MOTIF_ORDER.get(a) ?? 0) - (MOTIF_ORDER.get(b) ?? 0))
 }
 
 /** Motifs for every move of an analysed game (index = ply − 1). */

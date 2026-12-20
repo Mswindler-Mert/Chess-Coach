@@ -80,6 +80,21 @@ describe('lineMaterialChange', () => {
   it('ignores illegal moves', () => {
     expect(lineMaterialChange(START, ['e2e5'], 'white')).toBe(0)
   })
+
+  it('handles quiet lines, promotions, and en-passant captures accurately', () => {
+    // 4-ply quiet development: material change is 0
+    expect(lineMaterialChange(START, ['e2e4', 'e7e5', 'g1f3', 'b8c6'], 'white')).toBe(0)
+    // Quiet pawn promotion to queen (+8 for White: +9 queen - 1 pawn)
+    expect(lineMaterialChange('4k3/P7/8/8/8/8/8/4K3 w - - 0 1', ['a7a8q'], 'white')).toBe(8)
+    // En-passant capture (+1 for White)
+    expect(
+      lineMaterialChange(
+        'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3',
+        ['e5d6'],
+        'white',
+      ),
+    ).toBe(1)
+  })
 })
 
 describe('motifsForMove', () => {

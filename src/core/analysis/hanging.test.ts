@@ -1,5 +1,112 @@
+import { Chess, type Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { cheapestCapturer, hangingPieces, staticExchange } from './hanging'
+import { fixtureGames } from '../../../tests/helpers'
+import type { Color } from '../games/model'
+import { buildReplay, fenAt } from '../games/replay'
+import {
+  cheapestCapturer,
+  hangingPieces,
+  MIN_HANGING_VALUE,
+  staticExchange,
+  type ThreatCapture,
+} from './hanging'
+
+const REF_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 1000 }
+const refLetter = (color: Color) => (color === 'white' ? 'w' : 'b')
+
+function refWithTurn(fen: string, color: Color): string {
+  const parts = fen.split(' ')
+  parts[1] = refLetter(color)
+  parts[3] = '-'
+  return parts.join(' ')
+}
+
+/** Reference full-board-moves implementation used to verify 100% parity. */
+function refStaticExchange(fen: string, square: string, attacker: Color): number {
+  let chess: Chess
+  try {
+    chess = new Chess(refWithTurn(fen, attacker))
+  } catch {
+    return 0
+  }
+  const target = chess.get(square as Square)
+  if (!target || target.color === refLetter(attacker)) return 0
+  const gains: number[] = []
+  let onSquare = REF_VALUES[target.type] ?? 0
+  for (let i = 0; i < 32; i++) {
+    const captures = chess
+      .moves({ verbose: true })
+      .filter((m) => m.to === square && (m.isCapture() || m.isEnPassant()))
+    if (captures.length === 0) break
+    const cheapest = captures.reduce((a, b) =>
+      (REF_VALUES[a.piece] ?? 0) <= (REF_VALUES[b.piece] ?? 0) ? a : b,
+    )
+    gains.push(onSquare)
+    onSquare = REF_VALUES[cheapest.piece] ?? 0
+    try {
+      chess.move(cheapest)
+    } catch {
+      break
+    }
+    if (cheapest.piece === 'k') break
+  }
+  if (gains.length === 0) return 0
+  let best = 0
+  for (let i = gains.length - 1; i >= 1; i--) best = Math.max(0, (gains[i] as number) - best)
+  return Math.max(0, (gains[0] as number) - best)
+}
+
+function refHangingPieces(fen: string, color: Color): string[] {
+  let chess: Chess
+  try {
+    chess = new Chess(fen)
+  } catch {
+    return []
+  }
+  const enemy: Color = color === 'white' ? 'black' : 'white'
+  const colorLetter = refLetter(color)
+  const enemyLetter = refLetter(enemy)
+  const found: { square: string; value: number }[] = []
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (!cell || cell.color !== colorLetter || cell.type === 'k') continue
+      const value = REF_VALUES[cell.type] ?? 0
+      if (value < MIN_HANGING_VALUE) continue
+      if (!chess.isAttacked(cell.square, enemyLetter)) continue
+      if (refStaticExchange(fen, cell.square, enemy) > 0) found.push({ square: cell.square, value })
+    }
+  }
+  return found
+    .sort((a, b) => b.value - a.value || a.square.localeCompare(b.square))
+    .map((f) => f.square)
+}
+
+function refCheapestCapturer(fen: string, square: string, attacker: Color): ThreatCapture | null {
+  const gain = refStaticExchange(fen, square, attacker)
+  if (gain <= 0) return null
+  let chess: Chess
+  try {
+    chess = new Chess(refWithTurn(fen, attacker))
+  } catch {
+    return null
+  }
+  const target = chess.get(square as Square)
+  if (!target || target.color === refLetter(attacker)) return null
+  const captures = chess
+    .moves({ verbose: true })
+    .filter((m) => m.to === square && (m.isCapture() || m.isEnPassant()))
+  if (captures.length === 0) return null
+  const cheapest = captures.reduce((a, b) =>
+    (REF_VALUES[a.piece] ?? 0) <= (REF_VALUES[b.piece] ?? 0) ? a : b,
+  )
+  return {
+    from: cheapest.from,
+    to: square,
+    attackerPiece: cheapest.piece,
+    targetPiece: target.type,
+    gain,
+  }
+}
 
 describe('staticExchange', () => {
   it('wins an undefended piece outright', () => {
@@ -78,5 +185,74 @@ describe('cheapestCapturer', () => {
   it('returns null when capturing does not win material', () => {
     const fen = '4k3/8/8/3q4/4N3/3P4/8/4K3 b - - 0 1'
     expect(cheapestCapturer(fen, 'e4', 'black')).toBeNull()
+  })
+})
+
+describe('hanging parity against full-board reference', () => {
+  const TRICKY_FENS = [
+    // Pinned cheapest attacker (pawn on d7 pinned diagonally, knight f6 must capture e5 instead)
+    '4k3/3p4/1B3n2/4R3/8/8/8/4K3 b - - 0 1',
+    // Pinned slider that CAN legally capture along its pin ray
+    '4k3/4r3/8/8/4R3/8/8/4K3 b - - 0 1',
+    // Triple rook/queen battery vs double rook defense
+    '4q1k1/4r3/4r3/8/4N3/8/4R3/4R1K1 b - - 0 1',
+    // Diagonal bishop + queen battery
+    '6k1/1q6/2b5/8/4N3/5P2/8/6K1 b - - 0 1',
+    // White pawn promotion capture on rank 8 with and without recapture
+    'r3r1k1/3P4/8/8/8/8/8/4K3 w - - 0 1',
+    '4r1k1/3P4/8/8/8/8/8/4K3 w - - 0 1',
+    // Black pawn promotion capture on rank 1 with recapture
+    '4k3/8/8/8/8/8/3p4/R3R1K1 b - - 0 1',
+    // King captures undefended piece vs defended piece
+    '8/8/8/3k4/4N3/8/8/4K3 b - - 0 1',
+    '8/8/8/3k4/4N3/3P4/8/4K3 b - - 0 1',
+    // King is in check, so capturing an unrelated hanging piece is illegal
+    '4k3/8/5n2/8/4R2B/8/8/4K3 b - - 0 1',
+    // Multiple equal-value attackers (two knights + bishop, and two pawns) to verify tie-breaking
+    '4k3/8/2n2b2/2p1p1n1/3R4/8/8/4K3 b - - 0 1',
+    // En-passant square set in FEN
+    'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3',
+  ]
+
+  function assertPositionParity(fen: string): void {
+    for (const color of ['white', 'black'] as const) {
+      expect(hangingPieces(fen, color)).toEqual(refHangingPieces(fen, color))
+    }
+    const chess = new Chess(fen)
+    for (const row of chess.board()) {
+      for (const cell of row) {
+        if (!cell || cell.type === 'k') continue
+        const enemyLetter = cell.color === 'w' ? 'b' : 'w'
+        if (!chess.isAttacked(cell.square, enemyLetter)) continue
+        const attacker: Color = cell.color === 'w' ? 'black' : 'white'
+        expect(staticExchange(fen, cell.square, attacker)).toBe(
+          refStaticExchange(fen, cell.square, attacker),
+        )
+        expect(cheapestCapturer(fen, cell.square, attacker)).toEqual(
+          refCheapestCapturer(fen, cell.square, attacker),
+        )
+      }
+    }
+  }
+
+  it('matches 100% on pins, x-ray batteries, promotion captures, king captures, and tie-breaks', () => {
+    for (const fen of TRICKY_FENS) {
+      assertPositionParity(fen)
+    }
+    expect(TRICKY_FENS.length).toBeGreaterThan(10)
+  })
+
+  it('matches 100% across positions of real fixture PGN games', () => {
+    let checkedPositions = 0
+    for (const raw of fixtureGames) {
+      if (raw.rules !== 'chess') continue
+      const replay = buildReplay(raw.pgn)
+      // Sample every 6th ply across every fixture game so the slow reference stays well under 5s.
+      for (let ply = 0; ply <= replay.moves.length; ply += 6) {
+        assertPositionParity(fenAt(replay, ply))
+        checkedPositions++
+      }
+    }
+    expect(checkedPositions).toBeGreaterThan(55)
   })
 })

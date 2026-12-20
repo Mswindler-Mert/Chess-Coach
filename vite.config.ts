@@ -46,6 +46,36 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'chessboard',
+              test: /node_modules[\\/](react-chessboard|@dnd-kit)[\\/]/,
+              priority: 15,
+            },
+            {
+              name: 'dexie',
+              test: /node_modules[\\/]dexie[\\/]/,
+              priority: 10,
+            },
+            {
+              name: 'chess',
+              test: /node_modules[\\/]chess\.js[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
