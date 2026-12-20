@@ -1314,5 +1314,53 @@ export const en: Record<MessageKey, string> = {
   'dashboard.peers.verdict.even':
     'You’re neck and neck with your opponents ({you} vs {opp} hung pieces per game) — a small boost in blunder-checking will lift you above this level.',
 
+  'viewer.explore.branches': 'Branches ({count})',
+  'viewer.explore.branchLabel': 'Branch {index}',
+  'viewer.explore.siblingHint': 'Alternative branches from this move:',
+  'viewer.explore.deleteBranch': 'Delete branch',
+  'viewer.explore.savedBranches': '{count|# saved variation|# saved variations}',
+  'viewer.explore.openBranch': 'Open variation',
+  'viewer.explore.subBranches': 'Sub-branches:',
+  'viewer.review.graphBranchMarker': '{count|# variation|# variations} at move {move}',
+
+  'viewer.syzygy.title': 'Syzygy Tablebase',
+  'viewer.syzygy.badge': 'Exact Outcome',
+  'viewer.syzygy.loading': 'Querying Syzygy…',
+  'viewer.syzygy.offline': 'Syzygy offline or unavailable',
+  'viewer.syzygy.category.win': 'Win',
+  'viewer.syzygy.category.cursed-win': 'Cursed Win (50-move)',
+  'viewer.syzygy.category.draw': 'Draw',
+  'viewer.syzygy.category.blessed-loss': 'Blessed Loss (50-move)',
+  'viewer.syzygy.category.loss': 'Loss',
+  'viewer.syzygy.dtz': 'DTZ {value}',
+  'viewer.syzygy.dtm': 'DTM {value}',
+  'viewer.syzygy.bestMoves': 'Best Syzygy moves',
+  'viewer.syzygy.playMoveHint': 'Click a move to play it in a variation',
+
+  'openings.repertoire.title': 'Repertoire Deviation Report',
+  'openings.repertoire.subtitle':
+    '{matched}/{total} games matched opening guides · {book} full book',
+  'openings.repertoire.compliance': 'Book compliance: {rate}',
+  'openings.repertoire.empty': 'Selected games have not matched guided opening variations yet.',
+  'openings.repertoire.userTab': 'Your deviations ({count})',
+  'openings.repertoire.opponentTab': 'Opponent off-book ({count})',
+  'openings.repertoire.userBadge': 'You deviated first',
+  'openings.repertoire.opponentBadge': 'Opponent deviated',
+  'openings.repertoire.moveCompare': 'Move {move}: {played} played (book: {expected})',
+  'openings.repertoire.winRate': '{count|# game|# games} · {rate} win rate',
+  'openings.repertoire.openGame': 'Open game →',
+  'openings.repertoire.openGuide': 'Study guide',
+  'openings.repertoire.noneInTab': 'No recorded deviations in this category.',
+
+  'puzzles.recurring.title': 'Recurring Mistake Focus',
+  'puzzles.recurring.badge': 'Chronic #{rank} · {count}×',
+  'puzzles.recurring.signature': '{phase} · {motif} · {piece}',
+  'puzzles.recurring.unclassified': 'Positional error',
+  'puzzles.recurring.anyPiece': 'Any piece',
+  'puzzles.recurring.summary':
+    'Avg {loss}% win-chance loss · Queue is prioritised by your most repeated mistakes.',
+  'puzzles.recurring.activeHint':
+    'This puzzle belongs to your {count}× recurring mistake cluster ({signature}).',
+
   'footer.license': '{name} is open source (GPL-3.0). Analysis engine: Stockfish.',
 }

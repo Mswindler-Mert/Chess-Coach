@@ -62,6 +62,11 @@ import {
   formatMoveBadge,
   formatPlayedReason,
 } from '../moveText'
+import {
+  buildRecurringMistakeReport,
+  recurringClusterForPuzzle,
+} from '../../core/training/recurringMistakes'
+import { buildPrioritizedPuzzleQueue, formatRecurringClusterSignature } from '../gameViewModel'
 import { routeHref } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
@@ -191,12 +196,23 @@ function PuzzleTrainer({
     () => (set ? filterPuzzles(set.puzzles, filter) : []),
     [set, filter],
   )
+  const recurringReport = useMemo(
+    () => (set ? buildRecurringMistakeReport(set.puzzles) : null),
+    [set],
+  )
   const plan = useMemo(
     () =>
       set && progress && weakness
         ? planPuzzles(filteredPuzzles, progress, now, freshPriority)
         : null,
     [set, progress, weakness, filteredPuzzles, now, freshPriority],
+  )
+  const prioritizedQueue = useMemo(
+    () =>
+      plan && progress
+        ? buildPrioritizedPuzzleQueue(filteredPuzzles, plan.queue, recurringReport, progress, now)
+        : [],
+    [plan, progress, filteredPuzzles, recurringReport, now],
   )
   const srSummary = useMemo(
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
@@ -206,9 +222,9 @@ function PuzzleTrainer({
   const resolved = useMemo(
     () =>
       set && plan
-        ? resolveCurrentPuzzle(history, set.puzzles, plan.queue)
+        ? resolveCurrentPuzzle(history, set.puzzles, prioritizedQueue)
         : { puzzle: null, history },
-    [history, set, plan],
+    [history, set, plan, prioritizedQueue],
   )
   const current = resolved.puzzle
   const activeHistory = resolved.history
@@ -216,8 +232,21 @@ function PuzzleTrainer({
   const canNext = Boolean(
     plan &&
     ((activeHistory.index >= 0 && activeHistory.index < activeHistory.ids.length - 1) ||
-      plan.queue.some((p) => p.id !== current?.id)),
+      prioritizedQueue.some((p) => p.id !== current?.id)),
   )
+
+  const topRecurring = useMemo(
+    () => recurringReport?.clusters.find((c) => c.count >= 2) ?? null,
+    [recurringReport],
+  )
+  const activeRecurring = useMemo(
+    () => (current && recurringReport ? recurringClusterForPuzzle(current, recurringReport) : null),
+    [current, recurringReport],
+  )
+  const activeRecurringRank =
+    activeRecurring && recurringReport
+      ? (recurringReport.rankByKey.get(activeRecurring.key) ?? 1)
+      : null
 
   /** `credited`: whether spaced repetition and the session score count it as solved. */
   function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean, credited = correct) {
@@ -249,7 +278,7 @@ function PuzzleTrainer({
 
   function onNext() {
     if (!plan) return
-    setHistory(stepHistoryNext(activeHistory, plan.queue))
+    setHistory(stepHistoryNext(activeHistory, prioritizedQueue))
   }
 
   function onFilter(next: PuzzleFilter) {
@@ -370,6 +399,42 @@ function PuzzleTrainer({
         <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
           <Filters filter={filter} onChange={onFilter} puzzles={set.puzzles} />
         </div>
+      )}
+
+      {topRecurring && (
+        <section className="flex flex-col gap-1.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono font-bold tracking-wider text-amber-300 uppercase">
+                🎯 {t('puzzles.recurring.title')}
+              </span>
+              <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono font-semibold text-amber-100">
+                {t('puzzles.recurring.badge', { rank: 1, count: topRecurring.count })}
+              </span>
+              <span className="font-semibold text-slate-100">
+                {formatRecurringClusterSignature(topRecurring)}
+              </span>
+            </div>
+            {activeRecurring && activeRecurringRank !== null && (
+              <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-200">
+                {t('puzzles.recurring.badge', {
+                  rank: activeRecurringRank,
+                  count: activeRecurring.count,
+                })}
+              </span>
+            )}
+          </div>
+          <p className="text-slate-300">
+            {activeRecurring
+              ? t('puzzles.recurring.activeHint', {
+                  count: activeRecurring.count,
+                  signature: formatRecurringClusterSignature(activeRecurring),
+                })
+              : t('puzzles.recurring.summary', {
+                  loss: Math.round(topRecurring.avgWinLoss),
+                })}
+          </p>
+        </section>
       )}
 
       {current ? (

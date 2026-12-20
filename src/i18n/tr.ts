@@ -1294,6 +1294,54 @@ export const tr = {
   'dashboard.peers.verdict.even':
     'Rakiplerinle başa baş gidiyorsun (oyun başı {you} vs {opp} boşa koyulan taş) — küçük bir dikkat artışı seni öne geçirir.',
 
+  'viewer.explore.branches': 'Dallar ({count})',
+  'viewer.explore.branchLabel': 'Dal {index}',
+  'viewer.explore.siblingHint': 'Aynı hamleden farklı varyantlar:',
+  'viewer.explore.deleteBranch': 'Dalı sil',
+  'viewer.explore.savedBranches': '{count} kayıtlı varyant',
+  'viewer.explore.openBranch': 'Varyantı aç',
+  'viewer.explore.subBranches': 'Alt dallar:',
+  'viewer.review.graphBranchMarker': '{move}. hamlede {count} varyant',
+
+  'viewer.syzygy.title': 'Syzygy Oyun Sonu Tablosu',
+  'viewer.syzygy.badge': 'Kesin Sonuç',
+  'viewer.syzygy.loading': 'Syzygy sorgulanıyor…',
+  'viewer.syzygy.offline': 'Syzygy çevrimdışı veya ulaşılamıyor',
+  'viewer.syzygy.category.win': 'Kazanç',
+  'viewer.syzygy.category.cursed-win': 'Çürük Kazanç (50 hamle)',
+  'viewer.syzygy.category.draw': 'Beraberlik',
+  'viewer.syzygy.category.blessed-loss': 'Kurtarılmış Kayıp (50 hamle)',
+  'viewer.syzygy.category.loss': 'Kayıp',
+  'viewer.syzygy.dtz': 'DTZ {value}',
+  'viewer.syzygy.dtm': 'DTM {value}',
+  'viewer.syzygy.bestMoves': 'En iyi Syzygy hamleleri',
+  'viewer.syzygy.playMoveHint': 'Varyantta oynamak için hamleye tıkla',
+
+  'openings.repertoire.title': 'Repertuvar Sapma Raporu',
+  'openings.repertoire.subtitle':
+    '{matched}/{total} oyun rehberdeki açılışlarla eşleşti · {book} tam kitap',
+  'openings.repertoire.compliance': 'Kitap uyumu: {rate}',
+  'openings.repertoire.empty': 'Seçili oyunlar henüz rehberdeki açılış varyasyonlarıyla eşleşmedi.',
+  'openings.repertoire.userTab': 'Senin sapmaların ({count})',
+  'openings.repertoire.opponentTab': 'Rakip hazırlık dışı ({count})',
+  'openings.repertoire.userBadge': 'İlk sen saptın',
+  'openings.repertoire.opponentBadge': 'Rakip saptı',
+  'openings.repertoire.moveCompare': '{move}. hamlede {played} oynandı (kitap: {expected})',
+  'openings.repertoire.winRate': '{count} oyun · {rate} galibiyet',
+  'openings.repertoire.openGame': 'Maça git →',
+  'openings.repertoire.openGuide': 'Rehberi çalış',
+  'openings.repertoire.noneInTab': 'Bu kategoride kayıtlı sapma yok.',
+
+  'puzzles.recurring.title': 'Tekrarlayan Hata Odağı',
+  'puzzles.recurring.badge': 'Kronik #{rank} · {count}×',
+  'puzzles.recurring.signature': '{phase} · {motif} · {piece}',
+  'puzzles.recurring.unclassified': 'Konumsal hata',
+  'puzzles.recurring.anyPiece': 'Genel taş',
+  'puzzles.recurring.summary':
+    'Ortalama %{loss} kazanma şansı kaybı · Kuyruk en sık tekrarladığın hatalara göre önceliklendirildi.',
+  'puzzles.recurring.activeHint':
+    'Bu bulmaca en sık tekrarladığın {count}× hata kümesine ait ({signature}).',
+
   'footer.license': '{name} açık kaynaktır (GPL-3.0). Analiz motoru: Stockfish.',
 } as const
 

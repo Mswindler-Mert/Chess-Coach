@@ -5,19 +5,31 @@ import { sideToMove, terminalEval } from '../../core/analysis/analyzeGame'
 import { explainMistake } from '../../core/analysis/coachExplain'
 import { formatScore } from '../../core/analysis/display'
 import { buildLineSteps, describeMove, type LineStep } from '../../core/analysis/explainMove'
+import { legalTargetsFrom, tryPlayExploreMove } from '../../core/analysis/explore'
 import {
-  appendExploreLine,
-  appendExploreStep,
-  buildExplorePositionRequest,
-  createExploreBranch,
-  createExploreFromSteps,
-  exploreCurrentFen,
-  exploreLastMove,
-  legalTargetsFrom,
-  stepExplore,
-  tryPlayExploreMove,
-  type ExploreBranch,
-} from '../../core/analysis/explore'
+  createVariationTree,
+  deleteVariationBranch,
+  exitVariation,
+  getActiveVariationLine,
+  getBranchedPlies,
+  getBranchesAtPly,
+  playVariationLine,
+  playVariationMove,
+  resetVariationToAnchor,
+  selectVariationNode,
+  stepVariationBack,
+  stepVariationForward,
+  type ActiveVariationLine,
+  type VariationNode,
+  type VariationTree,
+} from '../../core/analysis/variationTree'
+import {
+  isSyzygyEligible,
+  type SyzygyCategory,
+  type SyzygyResult,
+} from '../../core/endgames/syzygy'
+import { fetchSyzygyWithCache } from '../../db/syzygy'
+import { buildVariationPositionRequest, getBranchCountsByPly } from '../gameViewModel'
 import { hangingPieces } from '../../core/analysis/hanging'
 import { tagGame, type Motif } from '../../core/analysis/motifs'
 import { commentMove } from '../../core/analysis/moveComment'
@@ -190,6 +202,12 @@ interface ExploreEvalSnapshot {
   sideToMove: Color
 }
 
+interface SyzygyViewState {
+  fen: string
+  status: 'ready' | 'offline'
+  result: SyzygyResult | null
+}
+
 function ReplayView({
   game,
   replay,
@@ -213,15 +231,28 @@ function ReplayView({
   const [pvPreview, setPvPreview] = useState<PvPreviewState | null>(null)
   const [pvStep, setPvStep] = useState(0)
   const [pvAuto, setPvAuto] = useState(false)
-  const [explore, setExplore] = useState<ExploreBranch | null>(null)
+  const [variationTree, setVariationTree] = useState<VariationTree>(() => createVariationTree())
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
   const [liveExplore, setLiveExplore] = useState<LiveExploreState | null>(null)
   const [exploreBarEval, setExploreBarEval] = useState<ExploreEvalSnapshot | null>(null)
+  const [syzygyState, setSyzygyState] = useState<SyzygyViewState | null>(null)
   const [snapAnim, setSnapAnim] = useState(false)
 
   // Precompute FEN, last move, clocks, and hanging pieces for all game plies once on load.
   const timeline = useMemo(() => buildGameTimeline(replay), [replay])
   const frame = timeline[ply] ?? timeline[0]!
+
+  const activeVariation = useMemo(() => getActiveVariationLine(variationTree), [variationTree])
+  const branchedPlies = useMemo(() => getBranchedPlies(variationTree), [variationTree])
+  const branchCounts = useMemo(() => getBranchCountsByPly(variationTree), [variationTree])
+  const activeSiblingBranches = useMemo(
+    () => (activeVariation ? getBranchesAtPly(variationTree, activeVariation.anchorPly) : []),
+    [activeVariation, variationTree],
+  )
+  const mainLineBranches = useMemo(
+    () => (!activeVariation ? getBranchesAtPly(variationTree, ply) : []),
+    [activeVariation, ply, variationTree],
+  )
 
   const review = useMemo(
     () =>
@@ -252,7 +283,7 @@ function ReplayView({
   }, [])
 
   const exitExplore = useCallback(() => {
-    setExplore(null)
+    setVariationTree((prev) => exitVariation(prev))
     setSelectedSquare(null)
     setLiveExplore(null)
     setExploreBarEval(null)
@@ -268,7 +299,7 @@ function ReplayView({
       setPvPreview(null)
       setPvStep(0)
       setPvAuto(false)
-      setExplore(null)
+      setVariationTree((prev) => exitVariation(prev))
       setSelectedSquare(null)
       setLiveExplore(null)
       setExploreBarEval(null)
@@ -316,17 +347,51 @@ function ReplayView({
   const stepExploreTo = useCallback((nextCursor: number) => {
     setSelectedSquare(null)
     setSnapAnim(false)
-    setExplore((prev) => {
-      if (!prev) return prev
-      const updated = stepExplore(prev, nextCursor)
-      if (updated.cursor > prev.cursor) {
-        const step = updated.steps[updated.cursor - 1]
-        if (step) playMoveSan(step.move.san)
-      } else if (updated.cursor < prev.cursor) {
+    setVariationTree((prev) => {
+      const line = getActiveVariationLine(prev)
+      if (!line) return prev
+      const clamped = Math.max(0, Math.min(line.nodes.length, nextCursor))
+      if (clamped === line.cursor) return prev
+      if (clamped === 0) {
         playSound('move')
+        return resetVariationToAnchor(prev)
       }
-      return updated
+      if (clamped === line.cursor - 1) {
+        playSound('move')
+        return stepVariationBack(prev)
+      }
+      if (clamped === line.cursor + 1) {
+        const nextNode = line.nodes[clamped - 1]
+        if (nextNode) playMoveSan(nextNode.san)
+        return stepVariationForward(prev)
+      }
+      const target = line.nodes[clamped - 1]
+      if (!target) return prev
+      if (clamped > line.cursor) playMoveSan(target.san)
+      else playSound('move')
+      return selectVariationNode(prev, target.id)
     })
+  }, [])
+
+  const selectVariationBranch = useCallback((nodeId: string) => {
+    setSelectedSquare(null)
+    setAutoSeekTarget(null)
+    setPvPreview(null)
+    setPvStep(0)
+    setPvAuto(false)
+    setSnapAnim(false)
+    setVariationTree((prev) => {
+      const node = prev.nodes[nodeId]
+      if (!node) return prev
+      playMoveSan(node.san)
+      return selectVariationNode(prev, nodeId)
+    })
+  }, [])
+
+  const deleteVariationNode = useCallback((nodeId: string) => {
+    setSelectedSquare(null)
+    setSnapAnim(false)
+    setVariationTree((prev) => deleteVariationBranch(prev, nodeId))
   }, [])
 
   const playExploreLine = useCallback((lineSteps: readonly LineStep[]) => {
@@ -334,7 +399,14 @@ function ReplayView({
     setSelectedSquare(null)
     setSnapAnim(false)
     playMoveSan(lineSteps[lineSteps.length - 1]!.move.san)
-    setExplore((prev) => (prev ? appendExploreLine(prev, lineSteps) : prev))
+    const ucis = lineSteps.map((s) => s.move.uci)
+    setVariationTree((prev) => {
+      const line = getActiveVariationLine(prev)
+      if (!line) return prev
+      const currentFen =
+        line.cursor > 0 ? (line.nodes[line.cursor - 1]?.fenAfter ?? line.anchorFen) : line.anchorFen
+      return playVariationLine(prev, line.anchorPly, currentFen, ucis)
+    })
   }, [])
 
   const startAutoSeek = useCallback(
@@ -381,8 +453,8 @@ function ReplayView({
 
   // Live debounced Stockfish MultiPV evaluation exclusively in Explore (What-If) mode.
   const explorePositionReq = useMemo(
-    () => (explore ? buildExplorePositionRequest(replay.startFen, explore) : null),
-    [explore, replay.startFen],
+    () => (activeVariation ? buildVariationPositionRequest(replay, activeVariation) : null),
+    [activeVariation, replay],
   )
   const exploreTerminal = useMemo(
     () => (explorePositionReq ? terminalEval(explorePositionReq.fen) : null),
@@ -431,7 +503,7 @@ function ReplayView({
     autoSeekTarget,
     pvPreview,
     pvStep,
-    explore,
+    activeVariation,
     go,
     exitPv,
     stepPvTo,
@@ -446,7 +518,7 @@ function ReplayView({
       autoSeekTarget,
       pvPreview,
       pvStep,
-      explore,
+      activeVariation,
       go,
       exitPv,
       stepPvTo,
@@ -459,7 +531,7 @@ function ReplayView({
     autoSeekTarget,
     pvPreview,
     pvStep,
-    explore,
+    activeVariation,
     go,
     exitPv,
     stepPvTo,
@@ -487,7 +559,7 @@ function ReplayView({
           return
         }
       }
-      if (st.explore) {
+      if (st.activeVariation) {
         if (e.key === 'Escape') {
           e.preventDefault()
           st.exitExplore()
@@ -495,12 +567,12 @@ function ReplayView({
         }
         if (e.key === 'ArrowLeft') {
           e.preventDefault()
-          st.stepExploreTo(st.explore.cursor - 1)
+          st.stepExploreTo(st.activeVariation.cursor - 1)
           return
         }
         if (e.key === 'ArrowRight') {
           e.preventDefault()
-          st.stepExploreTo(st.explore.cursor + 1)
+          st.stepExploreTo(st.activeVariation.cursor + 1)
           return
         }
         return
@@ -542,37 +614,62 @@ function ReplayView({
 
   const activePvStepObj = pvPreview && pvStep > 0 ? (pvPreview.steps[pvStep - 1] ?? null) : null
   const nextPvStepObj = pvPreview ? (pvPreview.steps[pvStep] ?? null) : null
+  const currentVariationNode =
+    activeVariation && activeVariation.cursor > 0
+      ? (activeVariation.nodes[activeVariation.cursor - 1] ?? null)
+      : null
 
-  const boardFen = explore
-    ? exploreCurrentFen(explore)
+  const boardFen = activeVariation
+    ? currentVariationNode
+      ? currentVariationNode.fenAfter
+      : activeVariation.anchorFen
     : pvPreview
       ? activePvStepObj
         ? activePvStepObj.fenAfter
         : pvPreview.startFen
       : frame.fen
 
-  const activeLastMove = explore
-    ? exploreLastMove(explore)
+  const syzygyEligible = useMemo(() => isSyzygyEligible(boardFen), [boardFen])
+
+  useEffect(() => {
+    if (!syzygyEligible) return
+    const targetFen = boardFen
+    const controller = new AbortController()
+    void fetchSyzygyWithCache(targetFen, { signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return
+      setSyzygyState({
+        fen: targetFen,
+        status: result ? 'ready' : 'offline',
+        result,
+      })
+    })
+    return () => controller.abort()
+  }, [boardFen, syzygyEligible])
+
+  const activeLastMove = activeVariation
+    ? currentVariationNode
+      ? { from: currentVariationNode.from, to: currentVariationNode.to }
+      : null
     : pvPreview
       ? activePvStepObj
         ? { from: activePvStepObj.move.from, to: activePvStepObj.move.to }
         : null
       : frame.lastMove
 
-  const activeClocks = explore
-    ? (timeline[explore.anchorPly]?.clocks ?? frame.clocks)
+  const activeClocks = activeVariation
+    ? (timeline[activeVariation.anchorPly]?.clocks ?? frame.clocks)
     : frame.clocks
 
   // Use precomputed O(1) threats during game navigation; compute only when branched/previewed.
   const branchThreats = useMemo(
     () =>
-      showThreats && (explore !== null || pvPreview !== null)
+      showThreats && (activeVariation !== null || pvPreview !== null)
         ? [...hangingPieces(boardFen, 'white'), ...hangingPieces(boardFen, 'black')]
         : [],
-    [boardFen, explore, pvPreview, showThreats],
+    [boardFen, activeVariation, pvPreview, showThreats],
   )
   const activeThreats = showThreats
-    ? explore !== null || pvPreview !== null
+    ? activeVariation !== null || pvPreview !== null
       ? branchThreats
       : frame.threats
     : []
@@ -606,27 +703,72 @@ function ReplayView({
     setSnapAnim(false)
     playMoveSan(step.move.san)
 
-    if (explore) {
-      setExplore((prev) => (prev ? appendExploreStep(prev, step) : prev))
+    if (activeVariation) {
+      setVariationTree((prev) =>
+        playVariationMove(prev, activeVariation.anchorPly, boardFen, step.move.uci),
+      )
       return true
     }
 
     if (pvPreview) {
-      const prior = pvPreview.steps.slice(0, pvStep)
+      const priorUcis = pvPreview.steps.slice(0, pvStep).map((s) => s.move.uci)
       const anchor = pvPreview.anchorPly
+      const anchorFen = timeline[anchor]?.fen ?? replay.startFen
       exitPv()
-      setExplore(createExploreFromSteps(replay, anchor, prior, step))
+      setVariationTree((prev) =>
+        playVariationLine(exitVariation(prev), anchor, anchorFen, [...priorUcis, step.move.uci]),
+      )
       return true
     }
 
-    // Playing the exact next move of the game steps along the main line; any deviation starts Explore.
+    // Playing the exact next move of the game steps along the main line; any deviation opens/branches Explore.
     const nextGameMove = replay.moves[ply]
     if (nextGameMove && nextGameMove.uci === step.move.uci) {
       setPly((p) => Math.min(total, p + 1))
       return true
     }
-    setExplore(createExploreBranch(replay, ply, step))
+    setVariationTree((prev) =>
+      playVariationMove(exitVariation(prev), ply, frame.fen, step.move.uci),
+    )
     return true
+  }
+
+  function playSyzygyUci(uci: string) {
+    if (uci.length < 4) return
+    const from = uci.slice(0, 2)
+    const to = uci.slice(2, 4)
+    const promotion = uci.length === 5 ? (uci.slice(4, 5) as 'q' | 'r' | 'b' | 'n') : undefined
+    const step = tryPlayExploreMove(boardFen, from, to, promotion)
+    if (!step) return
+    setSelectedSquare(null)
+    setAutoSeekTarget(null)
+    setSnapAnim(false)
+    playMoveSan(step.move.san)
+
+    if (activeVariation) {
+      setVariationTree((prev) =>
+        playVariationMove(prev, activeVariation.anchorPly, boardFen, step.move.uci),
+      )
+      return
+    }
+    if (pvPreview) {
+      const priorUcis = pvPreview.steps.slice(0, pvStep).map((s) => s.move.uci)
+      const anchor = pvPreview.anchorPly
+      const anchorFen = timeline[anchor]?.fen ?? replay.startFen
+      exitPv()
+      setVariationTree((prev) =>
+        playVariationLine(exitVariation(prev), anchor, anchorFen, [...priorUcis, step.move.uci]),
+      )
+      return
+    }
+    const nextGameMove = replay.moves[ply]
+    if (nextGameMove && nextGameMove.uci === step.move.uci) {
+      setPly((p) => Math.min(total, p + 1))
+      return
+    }
+    setVariationTree((prev) =>
+      playVariationMove(exitVariation(prev), ply, frame.fen, step.move.uci),
+    )
   }
 
   function handleSquareClick(square: string, pieceType: string | undefined) {
@@ -645,7 +787,7 @@ function ReplayView({
   const reason = endReasonLabel(game.endReason)
   const positionEval = analysis?.positions[ply]
 
-  const barSnapshot: ExploreEvalSnapshot | null = explore
+  const barSnapshot: ExploreEvalSnapshot | null = activeVariation
     ? exploreTerminal
       ? { score: exploreTerminal.score, sideToMove: sideToMove(boardFen) }
       : (exploreBarEval ??
@@ -655,12 +797,12 @@ function ReplayView({
       : null
 
   const exploreCandidates =
-    explore && !exploreTerminal && liveExplore && liveExplore.fen === boardFen
+    activeVariation && !exploreTerminal && liveExplore && liveExplore.fen === boardFen
       ? liveExplore.candidates
       : []
 
   const arrows = (() => {
-    if (explore) {
+    if (activeVariation) {
       if (!showArrow || exploreCandidates.length === 0) return []
       const seen = new Set<string>()
       const list: { startSquare: string; endSquare: string; color: string }[] = []
@@ -803,7 +945,7 @@ function ReplayView({
             />
             {t('viewer.review.threats')}
           </label>
-          {(analysis || explore) && (
+          {(analysis || activeVariation) && (
             <label className="flex items-center gap-1.5">
               <input
                 type="checkbox"
@@ -819,7 +961,14 @@ function ReplayView({
           <p className="text-[11px] text-slate-500">{t('viewer.review.threatsLegend')}</p>
         )}
         {analysis && review && (
-          <EvalGraph wins={review.wins} moves={analysis.moves} ply={ply} onSelect={go} />
+          <EvalGraph
+            wins={review.wins}
+            moves={analysis.moves}
+            ply={activeVariation ? activeVariation.anchorPly : ply}
+            onSelect={go}
+            branchPlies={branchedPlies}
+            branchCounts={branchCounts}
+          />
         )}
       </div>
 
@@ -873,58 +1022,88 @@ function ReplayView({
           )}
         </div>
 
-        {explore ? (
+        {syzygyEligible && (
+          <SyzygyTablebaseCard boardFen={boardFen} state={syzygyState} onPlayMove={playSyzygyUci} />
+        )}
+
+        {activeVariation ? (
           <ExplorePanel
-            branch={explore}
+            tree={variationTree}
+            line={activeVariation}
+            siblingBranches={activeSiblingBranches}
             boardFen={boardFen}
             live={liveExplore}
             terminal={exploreTerminal}
             onStep={stepExploreTo}
+            onSelectNode={selectVariationBranch}
+            onDeleteBranch={deleteVariationNode}
             onPlayLine={playExploreLine}
             onExit={exitExplore}
           />
-        ) : analysis && review ? (
-          <>
-            {pvPreview && (
-              <PvPreviewPanel
-                preview={pvPreview}
-                step={pvStep}
-                autoPlaying={pvAuto}
-                userColor={game.userColor}
-                onStep={stepPvTo}
-                onToggleAuto={() => {
-                  if (!pvAuto && pvStep >= pvPreview.steps.length) setPvStep(0)
-                  setPvAuto((v) => !v)
-                }}
-                onClose={exitPv}
-              />
-            )}
-            <MoveInsight
-              game={game}
-              timeline={timeline}
-              analysis={analysis}
-              ply={ply}
-              motifs={review.motifs}
-              accuracy={review.accuracy}
-              pvActive={pvPreview !== null && pvPreview.anchorPly === ply}
-              onSeeLine={handleSeeLine}
-              onExitLine={exitPv}
-            />
-            <KeyMoments
-              game={game}
-              timeline={timeline}
-              analysis={analysis}
-              motifs={review.motifs}
-              go={go}
-              ply={ply}
-            />
-          </>
         ) : (
           <>
-            <AnalyzePrompt game={game} autoAnalyze={autoAnalyze} />
-            <p className="rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 text-xs text-slate-400">
-              🧭 {t('viewer.explore.hint')}
-            </p>
+            {mainLineBranches.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-950/25 px-3 py-2 text-xs">
+                <span className="font-mono font-semibold text-sky-300">
+                  ◆ {t('viewer.explore.savedBranches', { count: mainLineBranches.length })}
+                </span>
+                {mainLineBranches.map((branch, idx) => (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    onClick={() => selectVariationBranch(branch.id)}
+                    className="rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 font-mono font-semibold text-sky-100 transition-colors hover:border-sky-400 hover:bg-sky-500/25"
+                    title={t('viewer.explore.openBranch')}
+                  >
+                    {t('viewer.explore.branchLabel', { index: idx + 1 })}: {branch.san}
+                  </button>
+                ))}
+              </div>
+            )}
+            {analysis && review ? (
+              <>
+                {pvPreview && (
+                  <PvPreviewPanel
+                    preview={pvPreview}
+                    step={pvStep}
+                    autoPlaying={pvAuto}
+                    userColor={game.userColor}
+                    onStep={stepPvTo}
+                    onToggleAuto={() => {
+                      if (!pvAuto && pvStep >= pvPreview.steps.length) setPvStep(0)
+                      setPvAuto((v) => !v)
+                    }}
+                    onClose={exitPv}
+                  />
+                )}
+                <MoveInsight
+                  game={game}
+                  timeline={timeline}
+                  analysis={analysis}
+                  ply={ply}
+                  motifs={review.motifs}
+                  accuracy={review.accuracy}
+                  pvActive={pvPreview !== null && pvPreview.anchorPly === ply}
+                  onSeeLine={handleSeeLine}
+                  onExitLine={exitPv}
+                />
+                <KeyMoments
+                  game={game}
+                  timeline={timeline}
+                  analysis={analysis}
+                  motifs={review.motifs}
+                  go={go}
+                  ply={ply}
+                />
+              </>
+            ) : (
+              <>
+                <AnalyzePrompt game={game} autoAnalyze={autoAnalyze} />
+                <p className="rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 text-xs text-slate-400">
+                  🧭 {t('viewer.explore.hint')}
+                </p>
+              </>
+            )}
           </>
         )}
 
@@ -1007,20 +1186,123 @@ const Controls = memo(function Controls({
   )
 })
 
+const SYZYGY_CATEGORY_STYLES: Record<SyzygyCategory, string> = {
+  win: 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200',
+  'cursed-win': 'border-amber-500/60 bg-amber-500/20 text-amber-200',
+  draw: 'border-slate-500/60 bg-slate-700/40 text-slate-200',
+  'blessed-loss': 'border-amber-500/60 bg-amber-500/20 text-amber-200',
+  loss: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
+}
+
+function SyzygyTablebaseCard({
+  boardFen,
+  state,
+  onPlayMove,
+}: {
+  boardFen: string
+  state: SyzygyViewState | null
+  onPlayMove: (uci: string) => void
+}) {
+  const matching = state && state.fen === boardFen ? state : null
+  const isLoading = !matching
+  const result = matching?.result ?? null
+
+  return (
+    <section className="flex flex-col gap-2 rounded-xl border border-cyan-500/40 bg-slate-900/95 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono font-bold tracking-wider text-cyan-300 uppercase">
+            ♔ {t('viewer.syzygy.title')}
+          </span>
+          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+            {t('viewer.syzygy.badge')}
+          </span>
+        </div>
+        {isLoading ? (
+          <span className="animate-pulse font-mono text-[11px] text-slate-400">
+            {t('viewer.syzygy.loading')}
+          </span>
+        ) : result ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`rounded-md border px-2 py-0.5 font-semibold ${SYZYGY_CATEGORY_STYLES[result.category]}`}
+            >
+              {t(`viewer.syzygy.category.${result.category}`)}
+            </span>
+            {result.dtm !== null && (
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300 tabular-nums">
+                {t('viewer.syzygy.dtm', { value: Math.abs(result.dtm) })}
+              </span>
+            )}
+            {result.dtz !== null && (
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300 tabular-nums">
+                {t('viewer.syzygy.dtz', { value: Math.abs(result.dtz) })}
+              </span>
+            )}
+          </div>
+        ) : (
+          <span className="text-[11px] text-slate-400">{t('viewer.syzygy.offline')}</span>
+        )}
+      </div>
+
+      {result && result.moves.length > 0 && (
+        <div className="flex flex-col gap-1.5 border-t border-slate-800/80 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400">
+            <span className="font-mono font-semibold uppercase">
+              {t('viewer.syzygy.bestMoves')}
+            </span>
+            <span>{t('viewer.syzygy.playMoveHint')}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {result.moves.map((move) => (
+              <button
+                key={move.uci}
+                type="button"
+                onClick={() => onPlayMove(move.uci)}
+                className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/85 px-2.5 py-1 font-mono text-xs text-slate-100 transition-colors hover:border-cyan-400 hover:bg-cyan-500/15"
+              >
+                <span className="font-bold">{move.san}</span>
+                <span
+                  className={`rounded border px-1 py-0.25 text-[10px] font-semibold ${SYZYGY_CATEGORY_STYLES[move.wdlCategory]}`}
+                >
+                  {t(`viewer.syzygy.category.${move.wdlCategory}`)}
+                </span>
+                {move.dtz !== null && (
+                  <span className="text-[10px] text-slate-400 tabular-nums">
+                    {t('viewer.syzygy.dtz', { value: Math.abs(move.dtz) })}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function ExplorePanel({
-  branch,
+  tree,
+  line,
+  siblingBranches,
   boardFen,
   live,
   terminal,
   onStep,
+  onSelectNode,
+  onDeleteBranch,
   onPlayLine,
   onExit,
 }: {
-  branch: ExploreBranch
+  tree: VariationTree
+  line: ActiveVariationLine
+  siblingBranches: readonly VariationNode[]
   boardFen: string
   live: LiveExploreState | null
   terminal: PositionEval | null
   onStep: (nextCursor: number) => void
+  onSelectNode: (nodeId: string) => void
+  onDeleteBranch: (nodeId: string) => void
   onPlayLine: (steps: readonly LineStep[]) => void
   onExit: () => void
 }) {
@@ -1028,6 +1310,13 @@ function ExplorePanel({
   const isEvaluating = !terminal && !matching
   const turnColor = sideToMove(boardFen)
   const topScore = terminal?.score ?? matching?.candidates[0]?.score ?? null
+  const currentNode = line.cursor > 0 ? (line.nodes[line.cursor - 1] ?? null) : null
+  const subBranches = useMemo(() => {
+    if (!currentNode || currentNode.childrenIds.length <= 1) return []
+    return currentNode.childrenIds
+      .map((id) => tree.nodes[id])
+      .filter((n): n is VariationNode => Boolean(n))
+  }, [currentNode, tree.nodes])
 
   const candidateLines = useMemo(() => {
     const list = matching ? matching.candidates : []
@@ -1045,10 +1334,15 @@ function ExplorePanel({
             🧭 {t('viewer.explore.title')}
           </span>
           <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-            {branch.anchorPly > 0
-              ? t('viewer.explore.fromMove', { move: Math.ceil(branch.anchorPly / 2) })
+            {line.anchorPly > 0
+              ? t('viewer.explore.fromMove', { move: Math.ceil(line.anchorPly / 2) })
               : t('viewer.analysis.startPosition')}
           </span>
+          {siblingBranches.length > 1 && (
+            <span className="rounded-md bg-sky-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-200">
+              ◆ {t('viewer.explore.branches', { count: siblingBranches.length })}
+            </span>
+          )}
           {topScore ? (
             <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-200 tabular-nums">
               {formatScore(topScore, turnColor)}
@@ -1070,12 +1364,54 @@ function ExplorePanel({
         </button>
       </div>
 
+      {/* Sibling root branches at this anchor ply */}
+      {siblingBranches.length > 0 && (
+        <div className="flex flex-col gap-1 rounded-lg border border-slate-800/90 bg-slate-950/60 p-2">
+          {siblingBranches.length > 1 && (
+            <span className="text-[11px] text-slate-400">{t('viewer.explore.siblingHint')}</span>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {siblingBranches.map((branch, idx) => {
+              const isActive = branch.id === line.rootId
+              return (
+                <div
+                  key={branch.id}
+                  className={`inline-flex items-center overflow-hidden rounded-lg border text-xs ${
+                    isActive
+                      ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
+                      : 'border-slate-700 bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onSelectNode(branch.id)}
+                    className="px-2 py-1 font-mono font-semibold hover:text-white"
+                  >
+                    {t('viewer.explore.branchLabel', { index: idx + 1 })}: {branch.san}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${t('viewer.explore.deleteBranch')}: ${branch.san}`}
+                    title={t('viewer.explore.deleteBranch')}
+                    onClick={() => onDeleteBranch(branch.id)}
+                    className="border-l border-slate-700/70 px-1.5 py-1 text-[11px] text-slate-400 transition-colors hover:bg-rose-500/20 hover:text-rose-200"
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Variation controls + clickable move breadcrumb */}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
-          disabled={branch.cursor <= 0}
-          onClick={() => onStep(branch.cursor - 1)}
+          disabled={line.cursor <= 0}
+          onClick={() => onStep(line.cursor - 1)}
           aria-label={t('viewer.prev')}
           className="min-h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
         >
@@ -1083,8 +1419,8 @@ function ExplorePanel({
         </button>
         <button
           type="button"
-          disabled={branch.cursor >= branch.steps.length}
-          onClick={() => onStep(branch.cursor + 1)}
+          disabled={line.cursor >= line.nodes.length}
+          onClick={() => onStep(line.cursor + 1)}
           aria-label={t('viewer.next')}
           className="min-h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
         >
@@ -1092,23 +1428,31 @@ function ExplorePanel({
         </button>
         <button
           type="button"
-          disabled={branch.cursor === 0}
+          disabled={line.cursor === 0}
           onClick={() => onStep(0)}
           className="min-h-8 rounded-lg border border-slate-800 bg-slate-950 px-2.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-40"
         >
           ⟲ {t('viewer.explore.reset')}
         </button>
+        <button
+          type="button"
+          onClick={() => onDeleteBranch(line.rootId)}
+          className="ml-auto min-h-8 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-200 transition-colors hover:border-rose-400 hover:bg-rose-500/20"
+        >
+          ✕ {t('viewer.explore.deleteBranch')}
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-1">
-        {branch.steps.map((s, idx) => {
-          const absPly = branch.anchorPly + idx + 1
+        {line.nodes.map((node, idx) => {
+          const absPly = line.anchorPly + idx + 1
           const moveNum = Math.ceil(absPly / 2)
-          const isWhite = sideToMove(s.fenBefore) === 'white'
-          const active = branch.cursor === idx + 1
+          const isWhite = sideToMove(node.fenBefore) === 'white'
+          const active = line.cursor === idx + 1
+          const hasSubBranches = node.childrenIds.length > 1
           return (
             <button
-              key={`${idx}:${s.move.uci}`}
+              key={node.id}
               type="button"
               onClick={() => onStep(idx + 1)}
               className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold transition-colors ${
@@ -1118,11 +1462,29 @@ function ExplorePanel({
               }`}
             >
               {moveNum}
-              {isWhite ? '.' : '…'} {s.move.san}
+              {isWhite ? '.' : '…'} {node.san}
+              {hasSubBranches && ' ◆'}
             </button>
           )
         })}
       </div>
+
+      {/* Inline sub-branch switcher when the active variation node forks further */}
+      {subBranches.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-[11px] text-slate-400">{t('viewer.explore.subBranches')}</span>
+          {subBranches.map((child) => (
+            <button
+              key={child.id}
+              type="button"
+              onClick={() => onSelectNode(child.id)}
+              className="rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 font-mono font-semibold text-sky-200 hover:border-sky-400 hover:bg-sky-500/25"
+            >
+              {child.san}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Live Stockfish MultiPV candidate moves */}
       <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
@@ -1143,7 +1505,7 @@ function ExplorePanel({
           <p className="text-xs text-slate-400">{t('viewer.explore.noEval')}</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
-            {candidateLines.map((line, idx) => (
+            {candidateLines.map((candidate, idx) => (
               <li
                 key={idx}
                 className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1.5 text-xs"
@@ -1153,14 +1515,14 @@ function ExplorePanel({
                     EXPLORE_RANK_STYLES[idx] ?? 'border-slate-700 bg-slate-800 text-slate-200'
                   }`}
                 >
-                  #{idx + 1} · {line.evalText}
+                  #{idx + 1} · {candidate.evalText}
                 </span>
                 <div className="flex min-w-0 flex-wrap items-center gap-1">
-                  {line.steps.map((step, sIdx) => (
+                  {candidate.steps.map((step, sIdx) => (
                     <button
                       key={`${sIdx}:${step.move.uci}`}
                       type="button"
-                      onClick={() => onPlayLine(line.steps.slice(0, sIdx + 1))}
+                      onClick={() => onPlayLine(candidate.steps.slice(0, sIdx + 1))}
                       className={`rounded px-1.5 py-0.5 font-mono transition-colors ${
                         sIdx === 0
                           ? 'bg-slate-800 font-bold text-white hover:bg-emerald-600'

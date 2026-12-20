@@ -3,11 +3,17 @@ import { normalizeUsername } from '../../core/api/username'
 import { opponentOf, type Color } from '../../core/games/model'
 import { guideIdForOpeningFamily } from '../../core/openings/guides'
 import { summarizePrinciples } from '../../core/openings/principles'
+import {
+  analyzeRepertoireDeviations,
+  type RepertoireDeviationCluster,
+  type RepertoireReport,
+} from '../../core/openings/repertoire'
 import { openingStats, type OpeningStats } from '../../core/openings/stats'
 import { isAbortError } from '../../core/util/chunked'
 import { loadOpenings, type OpeningsData } from '../../db/openings'
-import { formatPercent, t } from '../../i18n'
+import { formatPercent, getLanguage, t } from '../../i18n'
 import { formatDate, timeClassLabel } from '../format'
+import { computeRepertoireCompliance } from '../gameViewModel'
 import { OpeningTrainer } from '../OpeningTrainer'
 import { routeHref } from '../router'
 
@@ -66,6 +72,7 @@ function Openings({
     () => (data ? summarizePrinciples([...data.warnings.values()]) : null),
     [data],
   )
+  const repertoire = useMemo(() => (data ? analyzeRepertoireDeviations(data.games) : null), [data])
 
   return (
     <div className="flex flex-col gap-5">
@@ -115,7 +122,7 @@ function Openings({
           initialGuideId={selectedGuideId}
           initialLineId={selectedLineId}
         />
-      ) : !data || !principles ? (
+      ) : !data || !principles || !repertoire ? (
         <p className="text-slate-400">{t('openings.loading')}</p>
       ) : (
         <OpeningStatsView
@@ -123,9 +130,10 @@ function Openings({
           data={data}
           stats={stats}
           principles={principles}
-          onStudyGuide={(id) => {
+          repertoire={repertoire}
+          onStudyGuide={(id, lineId = null) => {
             setSelectedGuideId(id)
-            setSelectedLineId(null)
+            setSelectedLineId(lineId)
             setTab('learn')
           }}
         />
@@ -139,13 +147,15 @@ function OpeningStatsView({
   data,
   stats,
   principles,
+  repertoire,
   onStudyGuide,
 }: {
   username: string
   data: OpeningsData
   stats: OpeningStats[]
   principles: ReturnType<typeof summarizePrinciples>
-  onStudyGuide: (guideId: string) => void
+  repertoire: RepertoireReport
+  onStudyGuide: (guideId: string, lineId?: string | null) => void
 }) {
   const scope = [
     data.filter.timeClasses.map(timeClassLabel).join(', ') || '—',
@@ -193,6 +203,12 @@ function OpeningStatsView({
               </a>
             </div>
           </section>
+
+          <RepertoireDeviationSection
+            username={username}
+            report={repertoire}
+            onStudyGuide={onStudyGuide}
+          />
 
           {/* Opening principles with plain-language explanations under every row */}
           <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 p-5">
@@ -283,6 +299,161 @@ function OpeningStatsView({
 
       <p className="text-xs text-slate-500">{t('openings.note')}</p>
     </div>
+  )
+}
+
+function RepertoireDeviationSection({
+  username,
+  report,
+  onStudyGuide,
+}: {
+  username: string
+  report: RepertoireReport
+  onStudyGuide: (guideId: string, lineId?: string | null) => void
+}) {
+  const [deviatorTab, setDeviatorTab] = useState<'user' | 'opponent'>(() =>
+    report.topUserDeviations.length > 0 ? 'user' : 'opponent',
+  )
+  const lang = getLanguage()
+  const compliance = computeRepertoireCompliance(report)
+  const clusters: readonly RepertoireDeviationCluster[] =
+    deviatorTab === 'user' ? report.topUserDeviations : report.topOpponentDeviations
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-base font-bold text-slate-100">{t('openings.repertoire.title')}</h2>
+          <p className="text-xs text-slate-400">
+            {t('openings.repertoire.subtitle', {
+              matched: report.matchedGames,
+              total: report.totalGames,
+              book: report.completedBookGames,
+            })}
+          </p>
+        </div>
+        {report.matchedGames > 0 && (
+          <span className="rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-200 tabular-nums">
+            {t('openings.repertoire.compliance', { rate: pct(compliance) })}
+          </span>
+        )}
+      </div>
+
+      {report.matchedGames === 0 ? (
+        <p className="text-sm text-slate-400">{t('openings.repertoire.empty')}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={deviatorTab === 'user'}
+              onClick={() => setDeviatorTab('user')}
+              className={`min-h-8 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                deviatorTab === 'user'
+                  ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+                  : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+              }`}
+            >
+              {t('openings.repertoire.userTab', { count: report.userDeviationCount })}
+            </button>
+            <button
+              type="button"
+              aria-pressed={deviatorTab === 'opponent'}
+              onClick={() => setDeviatorTab('opponent')}
+              className={`min-h-8 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                deviatorTab === 'opponent'
+                  ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
+                  : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+              }`}
+            >
+              {t('openings.repertoire.opponentTab', { count: report.opponentDeviationCount })}
+            </button>
+          </div>
+
+          {clusters.length === 0 ? (
+            <p className="text-sm text-slate-400">{t('openings.repertoire.noneInTab')}</p>
+          ) : (
+            <ul className="grid gap-2.5 md:grid-cols-2">
+              {clusters.map((cluster) => {
+                const latestGameId = cluster.gameIds[0]
+                return (
+                  <li
+                    key={cluster.key}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/65 p-3.5 text-xs"
+                  >
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-semibold text-slate-100">
+                          {cluster.guideName[lang]}{' '}
+                          <span className="font-normal text-slate-400">
+                            · {cluster.lineTitle[lang]}
+                          </span>
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            cluster.deviator === 'user'
+                              ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
+                              : 'border-sky-500/50 bg-sky-500/15 text-sky-200'
+                          }`}
+                        >
+                          {cluster.deviator === 'user'
+                            ? t('openings.repertoire.userBadge')
+                            : t('openings.repertoire.opponentBadge')}
+                        </span>
+                      </div>
+
+                      <p className="font-mono text-slate-200">
+                        {t('openings.repertoire.moveCompare', {
+                          move: cluster.moveNumber,
+                          played: cluster.playedSan,
+                          expected: cluster.expectedSan,
+                        })}
+                      </p>
+
+                      <p className="text-slate-400">{cluster.expectedNote[lang]}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+                      <span className="font-mono text-slate-300 tabular-nums">
+                        {t('openings.repertoire.winRate', {
+                          count: cluster.count,
+                          rate: pct(cluster.winRate),
+                        })}{' '}
+                        <span className="text-slate-500">
+                          ({cluster.wins}/{cluster.draws}/{cluster.losses})
+                        </span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onStudyGuide(cluster.guideId, cluster.lineId)}
+                          className="rounded-md bg-teal-500/15 px-2 py-1 font-semibold text-teal-200 transition-colors hover:bg-teal-500/25"
+                        >
+                          📖 {t('openings.repertoire.openGuide')}
+                        </button>
+                        {latestGameId && (
+                          <a
+                            href={routeHref({
+                              name: 'game',
+                              username,
+                              id: latestGameId,
+                              ply: cluster.deviationPly,
+                            })}
+                            className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white"
+                          >
+                            {t('openings.repertoire.openGame')}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
