@@ -1051,3 +1051,17 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Tuzaklar:** aurora kuşaklarında `clip-path` ile `filter: blur` aynı öğede olursa kenarlar sert kalır; bulanıklık
   dış, kırpma iç öğede. Hareketler `prefers-reduced-motion`'da kapalı.
 - **Seçici (`ThemeSwitch`):** nokta yerine 6 küçük sahne önizlemesi (`ThemeMeta.preview`) + etkin temanın adı.
+
+### Gece iyileştirme — Soğuk açılış & Türkçe taktik/oyun sonu açıklamaları (2026-12-20, `feat/gece-iyilestirme`)
+- **CPU sıcak yol hızlandırma (`core/analysis/hanging.ts`, `tactics.ts`, `motifs.ts`):**
+  - `staticExchange` ve `cheapestCapturer` tam tahta `chess.moves({ verbose: true })` yerine `chess.attackers(square, turn)` (en ucuz taş önce, `Ox88` kare sırası korunarak) + hedef kareye özel yasal hamle kontrolü ve ortak `evaluateExchange` kullanır. 7 gerçek fixture oyununda (355 pozisyon) `hangingPieces`+`cheapestCapturer` **6.24×** (3328 ms → 534 ms), `diagnoseGame` **5.68×** (917 ms → 162 ms) hızlandı; sonuçlar bire bir aynı.
+  - `moveTactics` artık 5 yerine en fazla 2 `Chess` örneğiyle (`forkTargetsOnBoard`, `lineTacticsOnBoard`, `discoveredAttacksFromBoards`) çalışır (**2.09×** hızlanma); `overloadedPieces` `isAttacked` / `enemyHasHeavy` ile kısa devre yapar; `motifs.ts` `boardMaterialBalance` ve sessiz hat kısa devresiyle gereksiz FEN serileştirmesini atlar.
+- **Soğuk açılış paket bölme (`core/openings/counts.ts`, `ui/App.tsx`, `ui/lazyPages.ts`, `vite.config.ts`):**
+  - `App.tsx` içindeki `OPENING_GUIDES` ve `TACTIC_LESSONS` erken importları `counts.ts` sabitleriyle değiştirildi (`guides.test.ts` ve `tacticLessons.test.ts` sayım eşitliğini doğrular).
+  - `OverviewPage` ve `GamesPage` `lazyPage` ile tembel yüklendi; `preloadAllPagesIdle` soğuk açılış çizimiyle yarışmamak için `1200 ms` yerleşme gecikmesi ekledi.
+  - Vite 8 / Rolldown `codeSplitting` ile vendor parçaları (`react-vendor`, `dexie`, `chessboard`, `chess`) ayrıldı: ana giriş paketi **537.54 kB → 83.50 kB (-%84.5)**, >500 kB uyarısı ve tüm derleme uyarıları sıfırlandı.
+- **Oyun sonu koçu (`core/endgames/coach.ts`, `ui/pages/EndgamesPage.tsx`):**
+  - Saf oyun sonu ilkeleri (`hasDirectOpposition`, `isPassedPawn`, `isKingInPawnSquare`, `kingEdgeDistance`, `rookCutOffBox`), ipucu gerekçesi (`explainEndgameHint`) ve hamle sonrası geri bildirim (`explainEndgameMoveFeedback`) eklendi. `EndgamesPage` ipucu kartında ve değerlendirme şeridinde somut Türkçe/İngilizce gerekçe gösterir. Karşılık (`takes-opposition` / `took-opposition`) yalnızca şah+piyon oyun sonlarında tetiklenir.
+- **Zenginleştirilmiş Türkçe taktik & oyun sonu tek satırlık yorumları (`core/analysis/moveComment.ts`, `ui/moveComment.ts`, `i18n/tr.ts`, `en.ts`):**
+  - `allowed-fork`, `allowed-pin`, `allowed-skewer`, `discovered-attack`, `overloaded-piece` yorumlarına `move: better` ve PV'den çıkarılan somut hedef taş/kare ayrıntıları (`targetPiece`, `doubleCheck`, `missed-free-piece` için `piece` + `square`) eklendi (PV boşsa eski genel metne düşer).
+  - Oyun sonu evresi için 4 yeni yorum: `stalemate-blunder`, `allowed-promotion`, `missed-promotion`, `passed-pawn-push`. Tüm 35 yeni anahtar hem `tr.ts` hem `en.ts`'e eklendi.
