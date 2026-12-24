@@ -1,0 +1,21 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"found\": true, \"title\": {\"tr\": \"Fil Tuzağı\", \"en\": \"The Elephant Trap\"}, \"opening\": {\"tr\": \"Vezir Gambiti\", \"en\": \"Queen's Gambit\"}, \"idea\": {\"tr\": \"Beyaz d5'teki piyonu bedava sanır. Siyah vezirini verir gibi yapar ve bir taş önde çıkar.\", \"en\": \"White thinks the d5 pawn is free. Black seems to give up the queen and comes out a piece ahead.\"}, \"takeaway\": {\"tr\": \"Açmazdaki at bazen oynayabilir: önce şahına çekilecek şahlara bak.\", \"en\": \"A pinned knight can sometimes move: first look at the checks on your own king.\"}, \"trapSide\": \"black\", \"setup\": [{\"san\": \"d4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 11}, {\"san\": \"d5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 18}, {\"san\": \"c4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 25}, {\"san\": \"e6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 32}, {\"san\": \"Nc3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 39}, {\"san\": \"Nf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 46}, {\"san\": \"Bg5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 53}, {\"san\": \"Nbd7\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 60}, {\"san\": \"cxd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 67}, {\"san\": \"exd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 74}], \"attack\": [{\"title\": {\"tr\": \"Vezir yemi\", \"en\": \"The queen bait\"}, \"moves\": [{\"san\": \"Nxd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 91}, {\"san\": \"Nxd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 98}, {\"san\": \"Bxd8\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 105}, {\"san\": \"Bb4+\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 112}, {\"san\": \"Qd2\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 119}, {\"san\": \"Bxd2+\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 126}]}], \"refute\": [{\"title\": {\"tr\": \"e3\", \"en\": \"e3\"}, \"fromMove\": 6, \"moves\": [{\"san\": \"e3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 201}, {\"san\": \"c6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 208}, {\"san\": \"Bd3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 215}, {\"san\": \"Be7\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 222}]}]}"
+     }
+    ]
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 91234,
+  "candidatesTokenCount": 2345
+ },
+ "modelVersion": "reader-two"
+}

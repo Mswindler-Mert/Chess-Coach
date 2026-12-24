@@ -1,0 +1,52 @@
+{
+ "maxVideosPerRun": 3,
+ "maxAgeDays": 14,
+ "maxVideoSeconds": 1200,
+ "readers": [
+  "reader-one",
+  "reader-two"
+ ],
+ "openings": [
+  {
+   "name": "Queen's Gambit",
+   "keywords": [
+    "queen's gambit",
+    "vezir gambiti"
+   ]
+  },
+  {
+   "name": "Caro-Kann",
+   "keywords": [
+    "caro-kann"
+   ]
+  },
+  {
+   "name": "Italian Game",
+   "keywords": [
+    "italian"
+   ]
+  }
+ ],
+ "channels": [
+  {
+   "name": "Örnek Kanal",
+   "channelId": "UCexampleexampleexample1",
+   "enabled": true
+  },
+  {
+   "name": "Example Two",
+   "channelId": "UCexampleexampleexample2",
+   "enabled": true
+  },
+  {
+   "name": "Gone",
+   "channelId": "UCexampleexampleexample3",
+   "enabled": true
+  },
+  {
+   "name": "Later",
+   "channelId": "TODO",
+   "enabled": false
+  }
+ ]
+}

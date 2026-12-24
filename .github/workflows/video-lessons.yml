@@ -1,0 +1,160 @@
+# Finds trap videos, turns them into checked lessons and opens a pull request. Nothing is published
+# until a person merges it.
+#
+# Four jobs, so that no job has both a secret (or stranger's text) and the right to write:
+#   find    no key, read only      which videos
+#   read    GEMINI_API_KEY         what the videos show (two independent readings)
+#   check   no key, read only      chess.js + Stockfish lock on those untrusted answers
+#   propose write, no key, no npm  copies the finished files into a pull request
+name: Video lessons
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      video_link:
+        description: 'YouTube link (empty: look at the channels in config/video-lessons.json)'
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: video-lessons
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.find.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: find
+        env:
+          VIDEO_LINK: ${{ inputs.video_link }}
+        run: |
+          KNOWN_BRANCHES="$(git ls-remote --heads origin 'refs/heads/video-ders/*')"
+          export KNOWN_BRANCHES
+          node --import ./scripts/ts-hooks.mjs scripts/curate.ts find
+      - if: steps.find.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: videos
+          path: curation/videos.json
+          retention-days: 7
+
+  read:
+    needs: find
+    if: needs.find.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: videos
+          path: curation
+      # The key exists in this one step only.
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node --import ./scripts/ts-hooks.mjs scripts/curate.ts read
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reads
+          path: curation/reads-*.json
+          retention-days: 7
+
+  check:
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.check.outputs.count }}
+      branch: ${{ steps.check.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: videos
+          path: curation
+      - uses: actions/download-artifact@v8
+        with:
+          name: reads
+          path: curation
+      - id: check
+        run: node --import ./scripts/ts-hooks.mjs scripts/curate.ts check
+      - if: steps.check.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lessons
+          path: curation/lessons
+          retention-days: 7
+
+  propose:
+    needs: check
+    if: needs.check.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lessons
+          path: ${{ runner.temp }}/lessons
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.check.outputs.branch }}
+          COUNT: ${{ needs.check.outputs.count }}
+          FILES: ${{ runner.temp }}/lessons
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" =~ ^video-ders/[A-Za-z0-9_-]+/[0-9]+$ ]] || { echo 'Bad branch name'; exit 1; }
+          # Only lesson files with the expected names, nothing else from the artifact.
+          for file in "$FILES"/*.json; do
+            name="$(basename "$file")"
+            [[ "$name" =~ ^(index|yt-[A-Za-z0-9_-]{11})\.json$ ]] || { echo "Unexpected file"; exit 1; }
+            [[ -f "$file" && ! -L "$file" ]] || { echo "Not a plain file"; exit 1; }
+            cp -- "$file" "public/lessons/$name"
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add public/lessons
+          git commit -m "feat(lessons): add $COUNT video lesson(s)"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Video dersleri: $COUNT yeni ders" --body-file "$FILES/report.md"

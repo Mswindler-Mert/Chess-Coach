@@ -2,7 +2,9 @@ import type { Color } from '../games/model'
 import type { BilingualText } from '../openings/guides'
 import {
   LESSON_SCHEMA_VERSION,
+  otherColor,
   type LessonBranch,
+  type LessonDraft,
   type LessonIndex,
   type LessonIndexEntry,
   type LessonMove,
@@ -147,7 +149,8 @@ class Reader {
       id: this.match(o.id, `${path}.id`, VIDEO_ID),
       title: this.text(o.title, `${path}.title`, 200),
       channel: this.text(o.channel, `${path}.channel`, LIMITS.title),
-      publishedAt: this.match(o.publishedAt, `${path}.publishedAt`, DATE),
+      publishedAt:
+        o.publishedAt === null ? null : this.match(o.publishedAt, `${path}.publishedAt`, DATE),
     }
   }
 
@@ -200,6 +203,83 @@ export function readLesson(input: unknown): ReadResult<VideoLesson> {
   const branchIds = [...lesson.attack, ...lesson.refute].map((b) => b.id)
   if (new Set(branchIds).size !== branchIds.length) r.fail('branches', 'ids must be unique')
   return r.result(lesson)
+}
+
+/** "4. Nf3!" → "Nf3", "0-0" → "O-O": the ways a model writes a move that is otherwise fine. */
+function tidySan(v: unknown): unknown {
+  if (typeof v !== 'string') return v
+  return v
+    .trim()
+    .replace(/^\d+\s*\.+\s*/, '')
+    .replace(/[!?]+$/, '')
+    .replace(/^0-0-0/, 'O-O-O')
+    .replace(/^0-0/, 'O-O')
+}
+
+/** Shortens a text that is a little too long at a word, instead of losing the lesson over it. */
+function clip(v: unknown, max: number): unknown {
+  if (typeof v !== 'string' || v.trim().length <= max) return v
+  const cut = v.trim().slice(0, max - 1)
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max / 2)).trimEnd()}…`
+}
+
+/**
+ * Reads a model's answer about a video. Only the expected fields are kept, in the lesson's own
+ * shape; whether the moves are possible or any good is not decided here.
+ */
+export function readDraft(input: unknown): ReadResult<LessonDraft> {
+  const r = new Reader()
+  const o = r.object(input, 'draft')
+  if (o.found !== true) return { ok: false, errors: ['the video does not show one clear trap'] }
+
+  const text = (v: unknown, path: string, max: number): BilingualText => {
+    const b = r.object(v, path)
+    return {
+      tr: r.text(clip(b.tr, max), `${path}.tr`, max),
+      en: r.text(clip(b.en, max), `${path}.en`, max),
+    }
+  }
+  const moves = (v: unknown, path: string, min: number, max: number) =>
+    r.list(v, path, min, max).map((item, i): LessonMove => {
+      const m = r.object(item, `${path}[${i}]`)
+      const second = m.timestampSec
+      return {
+        san: r.match(tidySan(m.san), `${path}[${i}].san`, SAN),
+        note: text(m.note, `${path}[${i}].note`, LIMITS.note),
+        // A wrong or missing time is no reason to lose the move.
+        ...(typeof second === 'number' && second >= 0 && second <= LIMITS.timestampSec
+          ? { timestampSec: Math.round(second) }
+          : {}),
+      }
+    })
+  const trapSide = r.oneOf(o.trapSide, 'trapSide', COLORS)
+  const setup = moves(o.setup, 'setup', 2, LIMITS.setupPlies)
+  const branches = (v: unknown, name: 'attack' | 'refute') =>
+    r.list(v, name, 1, LIMITS.branches).map((item, i): LessonBranch => {
+      const path = `${name}[${i}]`
+      const b = r.object(item, path)
+      const branch: LessonBranch = {
+        id: `${name}-${i + 1}`,
+        title: text(b.title, `${path}.title`, LIMITS.title),
+        moves: moves(b.moves, `${path}.moves`, 1, LIMITS.branchPlies),
+      }
+      if (name === 'refute') {
+        const move = r.int(b.fromMove, `${path}.fromMove`, 1, LIMITS.setupPlies)
+        const fromPly = (move - 1) * 2 + (otherColor(trapSide) === 'black' ? 1 : 0)
+        if (fromPly !== setup.length) branch.fromPly = fromPly
+      }
+      return branch
+    })
+  return r.result({
+    title: text(o.title, 'title', LIMITS.title),
+    opening: text(o.opening, 'opening', LIMITS.title),
+    idea: text(o.idea, 'idea', LIMITS.text),
+    takeaway: text(o.takeaway, 'takeaway', LIMITS.text),
+    trapSide,
+    setup,
+    attack: branches(o.attack, 'attack'),
+    refute: branches(o.refute, 'refute'),
+  })
 }
 
 /** Checks `index.json`. */

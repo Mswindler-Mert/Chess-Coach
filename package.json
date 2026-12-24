@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lessons": "node --import ./scripts/ts-hooks.mjs scripts/lessons.ts",
+    "curate:mock": "node --import ./scripts/ts-hooks.mjs scripts/curate.ts mock",
     "predev": "node scripts/copy-engine.mjs",
     "prebuild": "node scripts/copy-engine.mjs"
   },

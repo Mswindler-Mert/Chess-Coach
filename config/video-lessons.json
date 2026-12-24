@@ -1,0 +1,26 @@
+{
+  "maxVideosPerRun": 3,
+  "maxAgeDays": 14,
+  "maxVideoSeconds": 1200,
+  "readers": ["gemini-4-neon", "gemini-4-carbon"],
+  "openings": [
+    {
+      "name": "Italian Game",
+      "keywords": ["italian", "italyan", "giuoco", "legal", "blackburne", "fried liver"]
+    },
+    { "name": "Petrov's Defence", "keywords": ["petrov", "petroff", "russian game", "stafford"] },
+    { "name": "Caro-Kann Defence", "keywords": ["caro-kann", "caro kann"] },
+    {
+      "name": "Queen's Pawn openings",
+      "keywords": ["queen's gambit", "vezir gambiti", "london", "elephant trap", "englund"]
+    }
+  ],
+  "channels": [
+    { "name": "Sabo Satranç", "channelId": "UCHy2agLCNuhvUOi1Fx4w77g", "enabled": true },
+    { "name": "GothamChess", "channelId": "UCQHX6ViZmPsWiYSFAyS0a3Q", "enabled": true },
+    { "name": "Anna Cramling", "channelId": "UCOVfq3NNYjlYCz1iou69FwQ", "enabled": true },
+    { "name": "ChesswithAkeem", "channelId": "UCRxtTeoTNe_gHxks1G5Jnjw", "enabled": true },
+    { "name": "Eric Rosen (öneri)", "channelId": "TODO", "enabled": false },
+    { "name": "Hanging Pawns (öneri)", "channelId": "TODO", "enabled": false }
+  ]
+}

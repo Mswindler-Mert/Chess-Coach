@@ -14,8 +14,8 @@ export interface LessonVideo {
   id: string
   title: string
   channel: string
-  /** "YYYY-MM-DD" */
-  publishedAt: string
+  /** "YYYY-MM-DD"; null when only the link was known. */
+  publishedAt: string | null
 }
 
 export interface LessonMove {
@@ -76,6 +76,12 @@ export interface VideoLesson {
   soundness: Soundness
   verification: LessonVerification
 }
+
+/** What a reading of a video claims, before anything in it is checked. */
+export type LessonDraft = Pick<
+  VideoLesson,
+  'title' | 'opening' | 'idea' | 'takeaway' | 'trapSide' | 'setup' | 'attack' | 'refute'
+>
 
 /** What the lesson list and the game matcher need, without loading every lesson. */
 export interface LessonIndexEntry {
