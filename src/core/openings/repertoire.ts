@@ -1,6 +1,6 @@
-import { Chess } from 'chess.js'
+import { describeMove, type MoveDetails } from '../analysis/explainMove'
 import type { Color, Game, Outcome } from '../games/model'
-import { buildReplay, type Replay } from '../games/replay'
+import { bareSan, isStandardStart, openingSans } from '../games/sanTokens'
 import {
   buildOpeningSteps,
   guideIdForOpeningFamily,
@@ -80,8 +80,6 @@ export interface RepertoireReport {
 
 export interface AnalyzeRepertoireOptions {
   guides?: readonly OpeningGuide[]
-  /** Pre-built replays keyed by `game.id` to avoid re-parsing PGNs when already available. */
-  replays?: ReadonlyMap<string, Replay>
   /** Minimum initial half-moves that must match a line to count as entering that opening (default 2). */
   minMatchedPlies?: number
   /** Maximum clusters returned in `topUserDeviations` / `topOpponentDeviations` (default 8). */
@@ -94,11 +92,10 @@ interface ExpandedLine {
   guideName: BilingualText
   lineId: string
   lineTitle: BilingualText
-  startFen: string
   steps: OpeningStep[]
+  /** The line's moves without check marks, as `openingSans` gives them. */
+  sans: string[]
 }
-
-const DEFAULT_START_FEN = new Chess().fen()
 
 let defaultExpandedCache: ExpandedLine[] | null = null
 
@@ -107,6 +104,8 @@ function expandGuides(guides: readonly OpeningGuide[]): ExpandedLine[] {
   const expanded: ExpandedLine[] = []
   for (const guide of guides) {
     for (const line of guide.lines) {
+      // Lines from a custom position can never match a game from move one.
+      if (line.startFen) continue
       const steps = buildOpeningSteps(guide, line.id)
       if (steps.length === 0) continue
       expanded.push({
@@ -115,8 +114,8 @@ function expandGuides(guides: readonly OpeningGuide[]): ExpandedLine[] {
         guideName: guide.name,
         lineId: line.id,
         lineTitle: line.title,
-        startFen: line.startFen ?? DEFAULT_START_FEN,
         steps,
+        sans: steps.map((step) => bareSan(step.san)),
       })
     }
   }
@@ -124,23 +123,12 @@ function expandGuides(guides: readonly OpeningGuide[]): ExpandedLine[] {
   return expanded
 }
 
-function resolveReplay(
-  game: Pick<Game, 'id' | 'pgn'>,
-  replays?: ReadonlyMap<string, Replay>,
-): Replay | null {
-  const cached = replays?.get(game.id)
-  if (cached) return cached
-  try {
-    return buildReplay(game.pgn)
-  } catch {
-    return null
-  }
-}
-
 /**
  * Matches user games against `OPENING_GUIDES` variations for the user's colour, detects the exact
  * first off-book half-move (`deviationPly`) and who deviated (`'user'` vs `'opponent'`), and
  * aggregates the most frequent user & opponent deviations with win rates and guide/line links.
+ * Compares written moves instead of replaying games: from the same position, the same SAN is the
+ * same move.
  */
 export function analyzeRepertoireDeviations(
   games: readonly Pick<Game, 'id' | 'userColor' | 'outcome' | 'endTime' | 'pgn' | 'opening'>[],
@@ -184,6 +172,18 @@ export function analyzeRepertoireDeviations(
     gameIds: string[]
   }
 
+  // The same few deviations come back in many games, so each is worked out once.
+  const played = new Map<string, MoveDetails | null>()
+  const playedAt = (fen: string, san: string): MoveDetails | null => {
+    const key = `${fen}|${san}`
+    let move = played.get(key)
+    if (move === undefined) {
+      move = describeMove(fen, san)
+      played.set(key, move)
+    }
+    return move
+  }
+
   const userClusters = new Map<string, MutableCluster>()
   const opponentClusters = new Map<string, MutableCluster>()
 
@@ -191,8 +191,9 @@ export function analyzeRepertoireDeviations(
     const candidates = linesByColor[game.userColor]
     if (candidates.length === 0) continue
 
-    const replay = resolveReplay(game, options?.replays)
-    if (!replay || replay.moves.length === 0) continue
+    if (!isStandardStart(game.pgn)) continue
+    const sans = openingSans(game)
+    if (sans.length === 0) continue
 
     const preferredGuideId = game.opening?.name ? guideIdForOpeningFamily(game.opening.name) : null
 
@@ -201,12 +202,9 @@ export function analyzeRepertoireDeviations(
     let bestPreferred = false
 
     for (const line of candidates) {
-      if (line.startFen !== replay.startFen) continue
-      const limit = Math.min(line.steps.length, replay.moves.length)
+      const limit = Math.min(line.sans.length, sans.length)
       let matched = 0
-      while (matched < limit && line.steps[matched]!.uci === replay.moves[matched]!.uci) {
-        matched++
-      }
+      while (matched < limit && line.sans[matched] === sans[matched]) matched++
       if (matched < minMatchedPlies) continue
       const isPreferred = preferredGuideId !== null && line.guideId === preferredGuideId
       if (matched > bestMatched || (matched === bestMatched && isPreferred && !bestPreferred)) {
@@ -219,7 +217,7 @@ export function analyzeRepertoireDeviations(
     if (!bestLine) continue
 
     const studyKey = openingLineKey(bestLine.guideId, bestLine.lineId)
-    const canDeviate = bestMatched < bestLine.steps.length && bestMatched < replay.moves.length
+    const canDeviate = bestMatched < bestLine.steps.length && bestMatched < sans.length
 
     if (!canDeviate) {
       completedBookGames++
@@ -246,7 +244,9 @@ export function analyzeRepertoireDeviations(
     }
 
     const expectedStep = bestLine.steps[bestMatched]!
-    const playedMove = replay.moves[bestMatched]!
+    const playedMove = playedAt(expectedStep.fenBefore, sans[bestMatched]!)
+    // Only a damaged PGN has an illegal move here.
+    if (!playedMove) continue
     const deviationPly = bestMatched + 1
     const deviator: Deviator = expectedStep.side === game.userColor ? 'user' : 'opponent'
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Game } from '../games/model'
+import { OPENING_PLIES } from '../games/sanTokens'
+import { OPENING_GUIDES } from './guides'
 import { analyzeRepertoireDeviations } from './repertoire'
 
 function makeGame(
@@ -23,6 +25,21 @@ function makeGame(
 }
 
 describe('analyzeRepertoireDeviations', () => {
+  it('reads games deeper than the longest guide line', () => {
+    const longest = Math.max(...OPENING_GUIDES.flatMap((g) => g.lines.map((l) => l.moves.length)))
+    expect(OPENING_PLIES).toBeGreaterThan(longest)
+  })
+
+  it('skips games with their own start position', () => {
+    const game = makeGame({
+      id: 'fen',
+      userColor: 'white',
+      outcome: 'win',
+      pgn: '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKB1R w KQkq - 0 1"]\n\n1. e4 e5 2. Bc4 Nc6',
+    })
+    expect(analyzeRepertoireDeviations([game]).matchedGames).toBe(0)
+  })
+
   it('detects user vs opponent first deviations by colour, aggregates win rate, and links to guide/line', () => {
     const games: Game[] = [
       // White Italian Game: user deviates on ply 7 (4.Nc3 instead of 4.c3 in Giuoco Piano) - loss
