@@ -28,6 +28,7 @@ import { filterCacheKey, overviewPageCache } from '../pageCache'
 import { routeHref, type Route } from '../router'
 import { SkillRadarSection } from '../SkillRadarSection'
 import { formatErrorPattern } from '../moveText'
+import { LessonSuggestionCard } from '../LessonSuggestionCard'
 import type { ErrorPattern } from '../../core/training/errorPatterns'
 
 export interface OverviewBundle {
@@ -307,6 +308,8 @@ function OverviewCockpit({ username }: { username: string }) {
           </span>
         </div>
       </section>
+
+      <LessonSuggestionCard username={username} now={now} />
 
       {/* Block 2: Biggest weakness — one clear sentence + targeted drill CTA */}
       <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 border-l-[3px] border-l-rose-400 bg-slate-900/95 p-5 sm:flex-row sm:items-center sm:justify-between">

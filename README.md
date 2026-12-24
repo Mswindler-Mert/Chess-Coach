@@ -21,12 +21,13 @@ bunlardan **kişisel alıştırmalar** (bulmaca, açılış, oyun sonu) üreten 
 
 ## Özellikler
 
-| Modül                       | Ne yapar?                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| **Hatalarımdan bulmacalar** | Hata yaptığın pozisyonda en iyi hamleyi bulursun; aralıklı tekrarla pekiştirir. |
-| **Açılış**                  | Oynadığın açılışlar, kazanma oranları ve açılış prensibi hataları.              |
-| **Oyun sonu**               | Kaçırdığın kazanılmış oyun sonları ve temel müfredat (vezirle mat, Lucena…).    |
-| **Panel**                   | Blunder trendi, hata dağılımı, reyting grafiği ve haftanın odak konusu.         |
+| Modül                       | Ne yapar?                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| **Hatalarımdan bulmacalar** | Hata yaptığın pozisyonda en iyi hamleyi bulursun; aralıklı tekrarla pekiştirir.   |
+| **Açılış**                  | Oynadığın açılışlar, kazanma oranları ve açılış prensibi hataları.                |
+| **Video dersleri**          | Açılış tuzakları: tuzağı kur ya da çürüt; kendi maçlarında kaç kez düştüğünü gör. |
+| **Oyun sonu**               | Kaçırdığın kazanılmış oyun sonları ve temel müfredat (vezirle mat, Lucena…).      |
+| **Panel**                   | Blunder trendi, hata dağılımı, reyting grafiği ve haftanın odak konusu.           |
 
 ## Geliştirme
 
@@ -40,6 +41,8 @@ npm run typecheck  # TypeScript tip kontrolü
 npm run lint       # oxlint
 npm run format     # Prettier ile biçimlendir
 npm run build      # üretim derlemesi (dist/)
+npm run lessons    # video derslerini Stockfish ile doğrula, index.json'u yenile
+npm run curate:mock # video → ders hattını kayıtlı yanıtlarla dene (ağ ve anahtar gerekmez)
 ```
 
 ### Teknolojiler

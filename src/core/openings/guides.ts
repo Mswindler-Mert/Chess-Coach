@@ -46,6 +46,8 @@ export interface GuideMove {
   san: string
   /** Short, beginner-friendly reason for this move. */
   note: BilingualText
+  /** Other moves (SAN) as good as `san`: accepted, then the line goes on with `san`. */
+  acceptAlso?: readonly string[]
   /** Specific explanations for common wrong moves beginners try at this exact step (keyed by SAN). */
   wrongMoves?: Record<string, BilingualText>
   /** Interactive "What if?" board scenarios playable right from this step. */
@@ -86,6 +88,7 @@ export interface OpeningStep {
   fenBefore: string
   fenAfter: string
   note: BilingualText
+  acceptAlso?: readonly string[]
   wrongMoves?: Record<string, BilingualText>
   whatIfs?: readonly WhatIfScenario[]
 }
@@ -2713,6 +2716,7 @@ export function buildOpeningSteps(guide: OpeningGuide, lineId: string): OpeningS
       fenBefore,
       fenAfter: chess.fen(),
       note: entry.note,
+      acceptAlso: entry.acceptAlso,
       wrongMoves: entry.wrongMoves,
       whatIfs: entry.whatIfs,
     })

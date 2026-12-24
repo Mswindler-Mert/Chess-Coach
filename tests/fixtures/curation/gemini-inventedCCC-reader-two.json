@@ -1,0 +1,21 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"found\": true, \"title\": {\"tr\": \"Fil Tuzağı\", \"en\": \"The Elephant Trap\"}, \"opening\": {\"tr\": \"Vezir Gambiti\", \"en\": \"Queen's Gambit\"}, \"idea\": {\"tr\": \"Beyaz d5'teki piyonu bedava sanır. Siyah vezirini verir gibi yapar ve bir taş önde çıkar.\", \"en\": \"White thinks the d5 pawn is free. Black seems to give up the queen and comes out a piece ahead.\"}, \"takeaway\": {\"tr\": \"Açmazdaki at bazen oynayabilir: önce şahına çekilecek şahlara bak.\", \"en\": \"A pinned knight can sometimes move: first look at the checks on your own king.\"}, \"trapSide\": \"white\", \"setup\": [{\"san\": \"e4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"e5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}, {\"san\": \"Nf3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 24}, {\"san\": \"Nc6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 31}, {\"san\": \"Bc4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 38}], \"attack\": [{\"title\": {\"tr\": \"Hata değil\", \"en\": \"Not a mistake\"}, \"moves\": [{\"san\": \"Bc5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"c3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}]}], \"refute\": [{\"title\": {\"tr\": \"Nf6\", \"en\": \"Nf6\"}, \"fromMove\": 3, \"moves\": [{\"san\": \"Nf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"d3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}, {\"san\": \"Be7\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 24}]}]}"
+     }
+    ]
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 91234,
+  "candidatesTokenCount": 2345
+ },
+ "modelVersion": "reader-two"
+}

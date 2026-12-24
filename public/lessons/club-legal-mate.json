@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "id": "club-legal-mate",
+  "addedAt": "2026-12-24",
+  "video": null,
+  "title": {
+    "tr": "Légal matı: veziri bırak, mat et",
+    "en": "Légal's mate: give up the queen, give mate"
+  },
+  "opening": { "tr": "Philidor Savunması", "en": "Philidor Defence" },
+  "idea": {
+    "tr": "Siyahın g4'teki fili Beyaz atını vezire bağlar. Siyah gelişimi unutup g6 gibi bir hamle yaparsa, Beyaz atını yine de oynar: veziri alan Siyah üç küçük taşla mat olur.",
+    "en": "Black's bishop on g4 ties the white knight to the queen. If Black forgets development and plays something like g6, White moves the knight anyway: taking the queen allows mate by three minor pieces."
+  },
+  "takeaway": {
+    "tr": "Vezir bedava görünüyorsa dur: rakip bunu neden bıraktı? Önce şahına gelen şah çekmelere bak.",
+    "en": "If a queen looks free, stop: why did your opponent leave it? First look at the checks against your king."
+  },
+  "trapSide": "white",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkeze yerleşir, vezirin ve filin yolunu açar.",
+        "en": "White takes the centre and opens lines for the queen and bishop."
+      }
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah merkezde eşit pay ister.",
+        "en": "Black claims an equal share of the centre."
+      }
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "At gelişir ve e5 piyonuna saldırır.",
+        "en": "The knight develops and attacks the e5 pawn."
+      }
+    },
+    {
+      "san": "d6",
+      "note": {
+        "tr": "Philidor: Siyah e5'i piyonla korur, ama f8'deki filinin yolunu kapatır.",
+        "en": "The Philidor: Black defends e5 with a pawn but shuts in the bishop on f8."
+      }
+    },
+    { "san": "Bc4", "note": { "tr": "Fil f7 karesine bakar.", "en": "The bishop looks at f7." } },
+    {
+      "san": "Bg4",
+      "note": {
+        "tr": "Fil f3'teki atı açmaza alır: at oynarsa arkasındaki vezir düşer gibi görünür.",
+        "en": "The bishop pins the knight on f3: if it moves, the queen behind it seems to fall."
+      }
+    },
+    {
+      "san": "Nc3",
+      "note": {
+        "tr": "İkinci at da oyuna girer ve d5 karesine bakar.",
+        "en": "The second knight joins in and looks at d5."
+      }
+    },
+    {
+      "san": "g6",
+      "note": {
+        "tr": "Gelişim yerine yavaş bir piyon hamlesi. Şahın çevresi zayıf kaldı.",
+        "en": "A slow pawn move instead of development. The king is left weak."
+      }
+    },
+    {
+      "san": "Nxe5",
+      "note": {
+        "tr": "Açmazı kırar! Beyaz vezirini bilerek ortada bırakır.",
+        "en": "Breaking the pin! White leaves the queen hanging on purpose."
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "main",
+      "title": { "tr": "Siyah veziri alırsa: mat", "en": "Black takes the queen: mate" },
+      "moves": [
+        {
+          "san": "Bxd1",
+          "note": {
+            "tr": "Vezir bedava sanılır. Asıl hata budur.",
+            "en": "The queen looks free. This is the real mistake."
+          }
+        },
+        {
+          "san": "Bxf7+",
+          "note": {
+            "tr": "Fil şah çeker. e5'teki at onu korur, şah alamaz.",
+            "en": "The bishop gives check. The knight on e5 protects it, so the king cannot take."
+          }
+        },
+        { "san": "Ke7", "note": { "tr": "Tek yasal hamle.", "en": "The only legal move." } },
+        {
+          "san": "Nd5#",
+          "note": {
+            "tr": "Şah mat! İki at ve bir fil bütün kaçış karelerini kapatır.",
+            "en": "Checkmate! Two knights and a bishop cover every escape square."
+          }
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "develop",
+      "title": { "tr": "Tuzağa hiç girme: taş geliştir", "en": "Stay out of it: develop a piece" },
+      "moves": [
+        {
+          "san": "Nc6",
+          "note": {
+            "tr": "At çıkar ve e5'i bir kez daha korur. Şimdi Nxe5 işe yaramaz, çünkü Siyah atıyla geri alır.",
+            "en": "The knight comes out and defends e5 again. Now Nxe5 fails, because Black recaptures with the knight."
+          },
+          "acceptAlso": ["Nf6"],
+          "wrongMoves": {
+            "g6": {
+              "tr": "Yavaş kalır: Nxe5 gelir ve veziri alan mat olur.",
+              "en": "Too slow: Nxe5 comes, and whoever takes the queen gets mated."
+            }
+          }
+        },
+        {
+          "san": "h3",
+          "note": {
+            "tr": "Beyaz file ne yapacağını sorar.",
+            "en": "White asks the bishop what it wants."
+          }
+        },
+        {
+          "san": "Bxf3",
+          "note": {
+            "tr": "Fil atı alır, açmaz biter.",
+            "en": "The bishop takes the knight and the pin is over."
+          }
+        },
+        {
+          "san": "Qxf3",
+          "note": {
+            "tr": "Vezir geri alır ve f7'ye bakar.",
+            "en": "The queen takes back and looks at f7."
+          }
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "İkinci at da çıkar ve f7'ye giden yolu kapatır. Siyah sağlam.",
+            "en": "The second knight comes out and blocks the way to f7. Black is solid."
+          }
+        }
+      ],
+      "fromPly": 7
+    },
+    {
+      "id": "take-knight",
+      "title": {
+        "tr": "Nxe5 geldiyse: veziri değil atı al",
+        "en": "After Nxe5: take the knight, not the queen"
+      },
+      "moves": [
+        {
+          "san": "dxe5",
+          "note": {
+            "tr": "Veziri bırak, e5'teki atı al. Bir piyon kaybedersin ama mat olmazsın.",
+            "en": "Leave the queen and take the knight on e5. You lose a pawn, but you do not get mated."
+          },
+          "acceptAlso": ["Be6"],
+          "wrongMoves": {
+            "Bxd1": {
+              "tr": "Veziri aldın ama Bxf7+ ve ardından Nd5 mat geliyor.",
+              "en": "You win the queen, but Bxf7+ and then Nd5 is mate."
+            }
+          }
+        },
+        {
+          "san": "Qxg4",
+          "note": {
+            "tr": "Beyaz filini geri kazanır; elinde bir piyon fazla kalır.",
+            "en": "White takes the bishop and stays a pawn up."
+          }
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "At vezire saldırarak gelişir. Oyun devam ediyor.",
+            "en": "The knight develops with an attack on the queen. The game goes on."
+          },
+          "acceptAlso": ["Nc6"]
+        }
+      ]
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 0,
+    "checkedAt": "2026-12-24",
+    "contentHash": "7b087e8433293cb5"
+  }
+}

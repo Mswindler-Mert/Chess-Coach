@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Color } from '../core/games/model'
+import type { LessonRole } from '../core/lessons/types'
 
 // Hash routes work on GitHub Pages without any server-side fallback.
 export type Route =
@@ -36,6 +37,8 @@ export type Route =
   | { name: 'vision'; username: string }
   /** Interactive middlegame tactical mini-lessons. */
   | { name: 'tactics'; username: string; guide?: string; line?: string }
+  /** Trap lessons: the list, or one lesson in a role. */
+  | { name: 'videos'; username: string; lesson?: string; role?: LessonRole }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
 
@@ -137,6 +140,15 @@ export function parseRoute(hash: string): Route {
       if (parts[3]) return { name: 'tactics', username: parts[1], guide: parts[3] }
       return { name: 'tactics', username: parts[1] }
     }
+    if (parts[2] === 'videos') {
+      const role = parts[4] === 'attack' || parts[4] === 'refute' ? parts[4] : undefined
+      return {
+        name: 'videos',
+        username: parts[1],
+        ...(parts[3] ? { lesson: parts[3] } : {}),
+        ...(role ? { role } : {}),
+      }
+    }
     if (parts[2] === 'endgames') {
       return parts[3]
         ? { name: 'endgames', username: parts[1], lesson: parts[3] }
@@ -212,6 +224,11 @@ export function routeHref(route: Route): string {
         return `${base}/${encodeURIComponent(route.guide)}/${encodeURIComponent(route.line)}`
       }
       return route.guide ? `${base}/${encodeURIComponent(route.guide)}` : base
+    }
+    case 'videos': {
+      const base = `#/u/${encodeURIComponent(route.username)}/videos`
+      if (!route.lesson) return base
+      return `${base}/${encodeURIComponent(route.lesson)}${route.role ? `/${route.role}` : ''}`
     }
     case 'endgames':
       return `#/u/${encodeURIComponent(route.username)}/endgames${

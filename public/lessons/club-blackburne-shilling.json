@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "id": "club-blackburne-shilling",
+  "addedAt": "2026-12-24",
+  "video": null,
+  "title": {
+    "tr": "Blackburne Shilling: bedava görünen e5 piyonu",
+    "en": "Blackburne Shilling: the e5 pawn that looks free"
+  },
+  "opening": { "tr": "İtalyan Açılışı", "en": "Italian Game" },
+  "idea": {
+    "tr": "Siyah atını d4'e koyup e5 piyonunu yem olarak bırakır. Piyonu, ardından f7'yi atıyla alan Beyaz birkaç hamlede mat olur. Ama tuzak riskli: Beyaz doğru oynarsa Siyah sadece kötü bir konumda kalır.",
+    "en": "Black puts a knight on d4 and leaves the e5 pawn as bait. If White takes it and then grabs f7 with the knight, White is mated within a few moves. But the trap is risky: against correct play Black is simply worse."
+  },
+  "takeaway": {
+    "tr": "Bedava görünen bir piyonu almadan önce sor: alırsam rakibin veziri nereye gelir, neyi tehdit eder?",
+    "en": "Before taking a pawn that looks free, ask: if I take it, where does the enemy queen go and what does it threaten?"
+  },
+  "trapSide": "black",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkeze yerleşir, vezirin ve filin yolunu açar.",
+        "en": "White takes the centre and opens lines for the queen and bishop."
+      }
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah merkezde eşit pay ister.",
+        "en": "Black claims an equal share of the centre."
+      }
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "At gelişir ve e5 piyonuna saldırır.",
+        "en": "The knight develops and attacks the e5 pawn."
+      }
+    },
+    {
+      "san": "Nc6",
+      "note": { "tr": "At gelişirken e5'i korur.", "en": "The knight develops and defends e5." }
+    },
+    {
+      "san": "Bc4",
+      "note": {
+        "tr": "İtalyan Açılışı: fil f7 karesine bakar.",
+        "en": "The Italian Game: the bishop looks at f7."
+      }
+    },
+    {
+      "san": "Nd4",
+      "note": {
+        "tr": "Tuzak kuruldu. e5 piyonu artık korumasız görünüyor, ama aynı atı ikinci kez oynamak Siyah'a zaman kaybettirir.",
+        "en": "The trap is set. The e5 pawn now looks unprotected, but moving the same knight twice costs Black time."
+      }
+    },
+    {
+      "san": "Nxe5",
+      "note": {
+        "tr": "Yem alındı. Beyaz hemen kaybetmez, ama işi zorlaşır; basit Nxd4 daha iyiydi.",
+        "en": "The bait is taken. White is not lost yet, but life gets harder; the simple Nxd4 was better."
+      }
+    },
+    {
+      "san": "Qg5",
+      "note": {
+        "tr": "Vezir aynı anda iki yere saldırır: e5'teki ata ve g2'deki piyona.",
+        "en": "The queen attacks two things at once: the knight on e5 and the pawn on g2."
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "main",
+      "title": {
+        "tr": "Beyaz f7'yi atla alırsa: mat",
+        "en": "White takes f7 with the knight: mate"
+      },
+      "moves": [
+        {
+          "san": "Nxf7",
+          "note": {
+            "tr": "Vezire ve kaleye birden çatal atar, harika görünür. Asıl hata budur: g2 açık kaldı.",
+            "en": "It forks the queen and the rook and looks great. This is the real mistake: g2 is left open."
+          }
+        },
+        {
+          "san": "Qxg2",
+          "note": {
+            "tr": "Vezir çataldan kaçarken g2'yi alır ve h1'deki kaleye saldırır.",
+            "en": "The queen escapes the fork by taking g2 and hits the rook on h1."
+          }
+        },
+        {
+          "san": "Rf1",
+          "note": {
+            "tr": "Kale kaçar, ama artık şahın kaçacak yeri kalmadı.",
+            "en": "The rook runs, but now the king has nowhere to go."
+          }
+        },
+        {
+          "san": "Qxe4+",
+          "note": {
+            "tr": "Vezir e4 piyonunu şah çekerek alır.",
+            "en": "The queen takes the e4 pawn with check."
+          }
+        },
+        {
+          "san": "Be2",
+          "note": {
+            "tr": "Beyaz fille kapatır. Ama bu fil kendi şahının önünü tıkar ve açmazda kalır.",
+            "en": "White blocks with the bishop. But this bishop shuts in its own king and is pinned."
+          }
+        },
+        {
+          "san": "Nf3#",
+          "note": {
+            "tr": "Şah mat! e2'deki fil açmazda olduğu için atı alamaz, şahın da kaçacak karesi yok.",
+            "en": "Checkmate! The bishop on e2 is pinned and cannot take the knight, and the king has no square."
+          }
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "take-knight",
+      "title": { "tr": "En sade cevap: atı değiş", "en": "The simplest answer: trade the knight" },
+      "moves": [
+        {
+          "san": "Nxd4",
+          "note": {
+            "tr": "Yemi görmezden gel, d4'teki atı al. Tuzak biter, Siyah'ın harcadığı hamleler Beyaz'a kalır.",
+            "en": "Ignore the bait and take the knight on d4. The trap is over and Black has wasted moves."
+          },
+          "acceptAlso": ["O-O"],
+          "wrongMoves": {
+            "Nxe5": {
+              "tr": "Siyah'ın istediği tam bu. Qg5 hem e5'teki ata hem g2'ye saldırır.",
+              "en": "Exactly what Black wants. Qg5 hits both the knight on e5 and g2."
+            }
+          }
+        },
+        {
+          "san": "exd4",
+          "note": {
+            "tr": "Siyah geri alır, ama d4'teki piyon artık yalnız ve hiçbir Siyah taş gelişmemiş.",
+            "en": "Black takes back, but the pawn on d4 is alone and no Black piece is developed."
+          }
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Şah güvende, kale oyunda. Beyaz gelişimde açıkça önde.",
+            "en": "The king is safe and the rook joins in. White is clearly ahead in development."
+          },
+          "acceptAlso": ["d3"]
+        }
+      ],
+      "fromPly": 6
+    },
+    {
+      "id": "already-took",
+      "title": {
+        "tr": "Piyonu zaten aldıysan: atla değil, fille vur",
+        "en": "Already took the pawn? Strike with the bishop, not the knight"
+      },
+      "moves": [
+        {
+          "san": "Bxf7+",
+          "note": {
+            "tr": "Şah çekerek al! Siyah şahını oynatmak zorunda kalır, g2'yi almaya vakti olmaz.",
+            "en": "Take with check! Black has to move the king and has no time for g2."
+          },
+          "wrongMoves": {
+            "Nxf7": {
+              "tr": "Kaybeden hamle: Qxg2 gelir, h1'deki kale düşer ya da birkaç hamlede mat olur.",
+              "en": "The losing move: Qxg2 comes, and the rook on h1 falls or it is mate in a few moves."
+            },
+            "Ng4": {
+              "tr": "At kaçar ama ortalık karışır: d5 iki taşına birden saldırır.",
+              "en": "The knight runs, but d5 then attacks two of your pieces at once."
+            }
+          }
+        },
+        {
+          "san": "Kd8",
+          "note": {
+            "tr": "Şah kaçar ve artık rok yapamaz.",
+            "en": "The king steps away and can no longer castle."
+          }
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Rok yap: g2 korunur, şah güvende. Siyah atı alsa bile Beyaz'ın iki piyonu ve daha güvenli şahı var.",
+            "en": "Castle: g2 is covered and the king is safe. Even if Black takes the knight, White has two pawns and the safer king."
+          }
+        }
+      ]
+    }
+  ],
+  "soundness": "risky",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 0,
+    "checkedAt": "2026-12-24",
+    "contentHash": "9974e3079772d1f4"
+  }
+}

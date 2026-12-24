@@ -1,0 +1,25 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "Let me look at the board…",
+      "thought": true
+     },
+     {
+      "text": "{\"found\": true, \"title\": {\"tr\": \"Fil Tuzağı\", \"en\": \"The Elephant Trap\"}, \"opening\": {\"tr\": \"Vezir Gambiti\", \"en\": \"Queen's Gambit\"}, \"idea\": {\"tr\": \"Beyaz d5'teki piyonu bedava sanır. Siyah vezirini verir gibi yapar ve bir taş önde çıkar.\", \"en\": \"White thinks the d5 pawn is free. Black seems to give up the queen and comes out a piece ahead.\"}, \"takeaway\": {\"tr\": \"Açmazdaki at bazen oynayabilir: önce şahına çekilecek şahlara bak.\", \"en\": \"A pinned knight can sometimes move: first look at the checks on your own king.\"}, \"trapSide\": \"black\", \"setup\": [{\"san\": \"1. d4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"d5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}, {\"san\": \"c4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 24}, {\"san\": \"e6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 31}, {\"san\": \"Nc3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 38}, {\"san\": \"Nf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 45}, {\"san\": \"Bg5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 52}, {\"san\": \"Nbd7\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 59}, {\"san\": \"cxd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 66}, {\"san\": \"exd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 73}], \"attack\": [{\"title\": {\"tr\": \"Piyonu alırsa\", \"en\": \"If White takes the pawn\"}, \"moves\": [{\"san\": \"Nxd5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 90}, {\"san\": \"Nxd5!\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 97}, {\"san\": \"Bxd8\", \"note\": {\"tr\": \"Fil veziri alır, ama e5'teki at Siyah'ı kurtarır.\", \"en\": \"The bishop takes the queen, but the knight on e5 saves Black.\"}, \"timestampSec\": 104}, {\"san\": \"Bb4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 111}, {\"san\": \"Qd2\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 118}, {\"san\": \"Bxd2\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 125}, {\"san\": \"Kxd2\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 132}, {\"san\": \"Kxd8\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 139}]}, {\"title\": {\"tr\": \"Yalnız bir okumada\", \"en\": \"Seen by one reading only\"}, \"moves\": [{\"san\": \"Bxf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 150}, {\"san\": \"Nxf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 157}]}], \"refute\": [{\"title\": {\"tr\": \"Sakin gelişim\", \"en\": \"Quiet development\"}, \"fromMove\": 6, \"moves\": [{\"san\": \"e3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 200}, {\"san\": \"c6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 207}, {\"san\": \"Bd3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 214}]}]}"
+     }
+    ]
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 91234,
+  "candidatesTokenCount": 2345
+ },
+ "modelVersion": "reader-one"
+}

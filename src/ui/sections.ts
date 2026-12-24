@@ -11,6 +11,7 @@ export type Section =
   | 'vision'
   | 'openings'
   | 'tactics'
+  | 'videos'
   | 'endgames'
   | 'dashboard'
 
@@ -24,6 +25,7 @@ export const SECTION_LABELS: Record<Section, MessageKey> = {
   vision: 'nav.vision',
   openings: 'nav.openings',
   tactics: 'nav.tactics',
+  videos: 'nav.videos',
   endgames: 'nav.endgames',
   dashboard: 'nav.dashboard',
 }
@@ -121,6 +123,15 @@ export const SECTION_STYLES: Record<Section, SectionStyle> = {
     activeBorder: 'border-l-indigo-400',
     badgeBg: 'bg-indigo-500/25 text-indigo-200',
     mobileText: 'text-indigo-400',
+  },
+  videos: {
+    pageGlow: 'rgba(239, 68, 68, 0.10)',
+    iconBg: 'bg-red-500/15',
+    iconText: 'text-red-400',
+    activeBg: 'bg-red-500/18 text-red-100',
+    activeBorder: 'border-l-red-400',
+    badgeBg: 'bg-red-500 text-white',
+    mobileText: 'text-red-400',
   },
   endgames: {
     pageGlow: 'rgba(168, 85, 247, 0.11)',

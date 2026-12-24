@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+ <title>Videos</title>
+ <entry>
+  <id>yt:video:elephantAAA</id>
+  <yt:videoId>elephantAAA</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>Vezir Gambiti&#39;nde Fil TUZAĞI &amp; @everyone [tıkla](https://evil.example) &lt;img src=x&gt;</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=elephantAAA"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2026-12-21T15:00:00+00:00</published>
+ </entry>
+ <entry>
+  <id>yt:video:oldoldoldol</id>
+  <yt:videoId>oldoldoldol</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>Queen's Gambit trap from last year</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=oldoldoldol"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2025-12-21T15:00:00+00:00</published>
+ </entry>
+ <entry>
+  <id>yt:video:offtopicXXX</id>
+  <yt:videoId>offtopicXXX</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>My trip to Norway</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=offtopicXXX"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2026-12-22T15:00:00+00:00</published>
+ </entry>
+ <entry>
+  <id>yt:video:../../etc/p</id>
+  <yt:videoId>../../etc/p</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>Caro-Kann trap</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=../../etc/p"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2026-12-22T15:00:00+00:00</published>
+ </entry>
+</feed>

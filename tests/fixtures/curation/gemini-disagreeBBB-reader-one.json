@@ -1,0 +1,21 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"found\": true, \"title\": {\"tr\": \"Fil Tuzağı\", \"en\": \"The Elephant Trap\"}, \"opening\": {\"tr\": \"Vezir Gambiti\", \"en\": \"Queen's Gambit\"}, \"idea\": {\"tr\": \"Beyaz d5'teki piyonu bedava sanır. Siyah vezirini verir gibi yapar ve bir taş önde çıkar.\", \"en\": \"White thinks the d5 pawn is free. Black seems to give up the queen and comes out a piece ahead.\"}, \"takeaway\": {\"tr\": \"Açmazdaki at bazen oynayabilir: önce şahına çekilecek şahlara bak.\", \"en\": \"A pinned knight can sometimes move: first look at the checks on your own king.\"}, \"trapSide\": \"white\", \"setup\": [{\"san\": \"e4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"c6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}, {\"san\": \"d4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 24}, {\"san\": \"d5\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 31}, {\"san\": \"Nc3\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 38}, {\"san\": \"dxe4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 45}, {\"san\": \"Nxe4\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 52}, {\"san\": \"Nd7\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 59}, {\"san\": \"Qe2\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 66}], \"attack\": [{\"title\": {\"tr\": \"Mat\", \"en\": \"Mate\"}, \"moves\": [{\"san\": \"Ngf6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}, {\"san\": \"Nd6#\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 17}]}], \"refute\": [{\"title\": {\"tr\": \"e6\", \"en\": \"e6\"}, \"fromMove\": 5, \"moves\": [{\"san\": \"e6\", \"note\": {\"tr\": \"Bu hamle planın bir parçası.\", \"en\": \"This move is part of the plan.\"}, \"timestampSec\": 10}]}]}"
+     }
+    ]
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 91234,
+  "candidatesTokenCount": 2345
+ },
+ "modelVersion": "reader-one"
+}

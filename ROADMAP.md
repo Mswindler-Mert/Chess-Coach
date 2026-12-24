@@ -66,3 +66,12 @@ Arkadaşlardan Lichess kullananlar için.
 
 - [x] i18n çoğul desteği (`Intl.PluralRules`; "1 game" / "2 games").
 - [x] Uçtan uca duman testi (Playwright): bağımlılık ağır olduğu için atlandı (bkz. CLAUDE.md Karar Notları).
+
+## R8 – Video dersleri (tuzak + çürütme)
+
+- [x] Ders şeması, doğrulama kilidi, 3 elle yazılmış ders, "Videolar" sekmesi, tekrar takvimi, çevrimdışı.
+- [x] Dersi kendi maçlarıyla eşleştirme, "Kendi maçından başla"; repertuvar raporu hızlandırma.
+- [x] Ders sonunda "Serbest dene" (varyant ağacı + motor).
+- [x] Haftalık kürasyon iş akışı (PR onaylı, sahte yanıtlarla test edildi).
+- [ ] Canlı deneme: `GEMINI_API_KEY` ile gerçek 5–10 videoda okuma doğruluğunu ölç, eşikleri/istemi ayarla.
+- [ ] Uygulamadan link yapıştırma (Cloudflare Worker).

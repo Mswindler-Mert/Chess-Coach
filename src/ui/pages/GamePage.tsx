@@ -11,16 +11,13 @@ import {
   deleteVariationBranch,
   exitVariation,
   getActiveVariationLine,
+  getActiveVariationPath,
   getBranchedPlies,
   getBranchesAtPly,
   playVariationLine,
   playVariationMove,
-  resetVariationToAnchor,
   selectVariationNode,
-  stepVariationBack,
-  stepVariationForward,
-  type ActiveVariationLine,
-  type VariationNode,
+  stepVariationTo,
   type VariationTree,
 } from '../../core/analysis/variationTree'
 import {
@@ -36,7 +33,6 @@ import { commentMove } from '../../core/analysis/moveComment'
 import { formatMoveComment } from '../moveComment'
 import { keyMoments, nextCriticalPly, prevCriticalPly } from '../../core/analysis/review'
 import { buildGameTimeline } from '../../core/analysis/timeline'
-import type { PositionEval, Score } from '../../core/analysis/types'
 import { gameSource } from '../../core/api/source'
 import { safeExternalGameUrl } from '../../core/games/externalUrl'
 import { filterByDateRange, type GameFilter } from '../../core/games/filter'
@@ -48,12 +44,13 @@ import { getAnalysis } from '../../db/analyses'
 import { getGame, getGameFilter } from '../../db/games'
 import type { AnalysisRecord } from '../../db/schema'
 import { analysisRunner } from '../../engine/runner'
-import { getSharedEngine } from '../../engine/shared'
 import { formatNumber, formatPercent, t } from '../../i18n'
 import { ErrorChips, MotifChips, ProgressBar } from '../analysis'
 import { MOVE_CLASS_TEXT, MOVE_SYMBOLS, useAnalysisRunner } from '../analysisStyles'
 import { EvalBar } from '../EvalBar'
 import { EvalGraph } from '../EvalGraph'
+import { candidateArrows, useLiveExplore, type ExploreEvalSnapshot } from '../explore'
+import { ExplorePanel } from '../ExplorePanel'
 import {
   endReasonLabel,
   formatDateTime,
@@ -81,22 +78,9 @@ const TARGET_STYLE: CSSProperties = {
 const THREAT_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(244, 63, 94, 0.9)' }
 const BEST_ARROW = 'rgba(16, 185, 129, 0.88)'
 const PV_OPP_ARROW = 'rgba(56, 189, 248, 0.9)'
-const EXPLORE_ARROW_COLORS = [
-  'rgba(16, 185, 129, 0.92)',
-  'rgba(56, 189, 248, 0.78)',
-  'rgba(251, 191, 36, 0.64)',
-] as const
-const EXPLORE_RANK_STYLES = [
-  'border-emerald-500/60 bg-emerald-500/20 text-emerald-200',
-  'border-sky-500/60 bg-sky-500/20 text-sky-200',
-  'border-amber-500/60 bg-amber-500/20 text-amber-200',
-] as const
 
 const AUTO_SEEK_INTERVAL_MS = 270
 const PV_AUTO_INTERVAL_MS = 950
-const EXPLORE_DEBOUNCE_MS = 240
-const EXPLORE_DEPTH = 10
-const EXPLORE_MULTI_PV = 3
 const RAPID_STEP_WINDOW_MS = 150
 
 export function GamePage({
@@ -191,17 +175,6 @@ interface PvPreviewState {
   steps: LineStep[]
 }
 
-interface LiveExploreState {
-  fen: string
-  candidates: PositionEval[]
-  failed?: boolean
-}
-
-interface ExploreEvalSnapshot {
-  score: Score
-  sideToMove: Color
-}
-
 interface SyzygyViewState {
   fen: string
   status: 'ready' | 'offline'
@@ -233,8 +206,6 @@ function ReplayView({
   const [pvAuto, setPvAuto] = useState(false)
   const [variationTree, setVariationTree] = useState<VariationTree>(() => createVariationTree())
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
-  const [liveExplore, setLiveExplore] = useState<LiveExploreState | null>(null)
-  const [exploreBarEval, setExploreBarEval] = useState<ExploreEvalSnapshot | null>(null)
   const [syzygyState, setSyzygyState] = useState<SyzygyViewState | null>(null)
   const [snapAnim, setSnapAnim] = useState(false)
 
@@ -245,6 +216,20 @@ function ReplayView({
   const activeVariation = useMemo(() => getActiveVariationLine(variationTree), [variationTree])
   const branchedPlies = useMemo(() => getBranchedPlies(variationTree), [variationTree])
   const branchCounts = useMemo(() => getBranchCountsByPly(variationTree), [variationTree])
+  // Live debounced Stockfish MultiPV evaluation exclusively in Explore (What-If) mode.
+  const explorePositionReq = useMemo(
+    () => (activeVariation ? buildVariationPositionRequest(replay, activeVariation) : null),
+    [activeVariation, replay],
+  )
+  const exploreTerminal = useMemo(
+    () => (explorePositionReq ? terminalEval(explorePositionReq.fen) : null),
+    [explorePositionReq],
+  )
+  const {
+    live: liveExplore,
+    barEval: exploreBarEval,
+    clear: clearLiveExplore,
+  } = useLiveExplore(explorePositionReq, exploreTerminal)
   const activeSiblingBranches = useMemo(
     () => (activeVariation ? getBranchesAtPly(variationTree, activeVariation.anchorPly) : []),
     [activeVariation, variationTree],
@@ -285,9 +270,8 @@ function ReplayView({
   const exitExplore = useCallback(() => {
     setVariationTree((prev) => exitVariation(prev))
     setSelectedSquare(null)
-    setLiveExplore(null)
-    setExploreBarEval(null)
-  }, [])
+    clearLiveExplore()
+  }, [clearLiveExplore])
 
   const go = useCallback(
     (next: number) => {
@@ -301,8 +285,7 @@ function ReplayView({
       setPvAuto(false)
       setVariationTree((prev) => exitVariation(prev))
       setSelectedSquare(null)
-      setLiveExplore(null)
-      setExploreBarEval(null)
+      clearLiveExplore()
       const current = plyRef.current
       const clamped = Math.max(0, Math.min(total, next))
       if (clamped !== current && clamped > 0) {
@@ -311,7 +294,7 @@ function ReplayView({
       }
       setPly(clamped)
     },
-    [replay.moves, total],
+    [clearLiveExplore, replay.moves, total],
   )
 
   const stepPvTo = useCallback(
@@ -349,27 +332,12 @@ function ReplayView({
     setSnapAnim(false)
     setVariationTree((prev) => {
       const line = getActiveVariationLine(prev)
-      if (!line) return prev
-      const clamped = Math.max(0, Math.min(line.nodes.length, nextCursor))
-      if (clamped === line.cursor) return prev
-      if (clamped === 0) {
-        playSound('move')
-        return resetVariationToAnchor(prev)
-      }
-      if (clamped === line.cursor - 1) {
-        playSound('move')
-        return stepVariationBack(prev)
-      }
-      if (clamped === line.cursor + 1) {
-        const nextNode = line.nodes[clamped - 1]
-        if (nextNode) playMoveSan(nextNode.san)
-        return stepVariationForward(prev)
-      }
-      const target = line.nodes[clamped - 1]
-      if (!target) return prev
-      if (clamped > line.cursor) playMoveSan(target.san)
+      const next = stepVariationTo(prev, nextCursor)
+      if (!line || next === prev) return prev
+      const reached = nextCursor > line.cursor ? getActiveVariationPath(next).at(-1) : null
+      if (reached) playMoveSan(reached.san)
       else playSound('move')
-      return selectVariationNode(prev, target.id)
+      return next
     })
   }, [])
 
@@ -450,51 +418,6 @@ function ReplayView({
     }, PV_AUTO_INTERVAL_MS)
     return () => window.clearTimeout(timer)
   }, [pvPreview, pvAuto, pvStep])
-
-  // Live debounced Stockfish MultiPV evaluation exclusively in Explore (What-If) mode.
-  const explorePositionReq = useMemo(
-    () => (activeVariation ? buildVariationPositionRequest(replay, activeVariation) : null),
-    [activeVariation, replay],
-  )
-  const exploreTerminal = useMemo(
-    () => (explorePositionReq ? terminalEval(explorePositionReq.fen) : null),
-    [explorePositionReq],
-  )
-
-  useEffect(() => {
-    if (!explorePositionReq || exploreTerminal) return
-    const fen = explorePositionReq.fen
-    const controller = new AbortController()
-
-    const timer = window.setTimeout(() => {
-      void getSharedEngine()
-        .then((engine) =>
-          engine.evaluateMultiPv(explorePositionReq, {
-            depth: EXPLORE_DEPTH,
-            multiPv: EXPLORE_MULTI_PV,
-            signal: controller.signal,
-            priority: 'interactive',
-          }),
-        )
-        .then((candidates) => {
-          if (controller.signal.aborted) return
-          setLiveExplore({ fen, candidates })
-          if (candidates[0]) {
-            setExploreBarEval({ score: candidates[0].score, sideToMove: sideToMove(fen) })
-          }
-        })
-        .catch((err) => {
-          if (controller.signal.aborted) return
-          if (err instanceof Error && err.name === 'AbortError') return
-          setLiveExplore({ fen, candidates: [], failed: true })
-        })
-    }, EXPLORE_DEBOUNCE_MS)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [explorePositionReq, exploreTerminal])
 
   // Stable keyboard navigation handler backed by refs so listeners never tear down on every ply.
   const keyStateRef = useRef({
@@ -803,22 +726,7 @@ function ReplayView({
 
   const arrows = (() => {
     if (activeVariation) {
-      if (!showArrow || exploreCandidates.length === 0) return []
-      const seen = new Set<string>()
-      const list: { startSquare: string; endSquare: string; color: string }[] = []
-      for (let i = 0; i < exploreCandidates.length && list.length < EXPLORE_MULTI_PV; i++) {
-        const uci = exploreCandidates[i]?.bestMove
-        if (!uci || uci.length < 4) continue
-        const key = uci.slice(0, 4)
-        if (seen.has(key)) continue
-        seen.add(key)
-        list.push({
-          startSquare: uci.slice(0, 2),
-          endSquare: uci.slice(2, 4),
-          color: EXPLORE_ARROW_COLORS[list.length] ?? BEST_ARROW,
-        })
-      }
-      return list
+      return showArrow ? candidateArrows(exploreCandidates) : []
     }
     if (pvPreview) {
       return nextPvStepObj
@@ -1278,268 +1186,6 @@ function SyzygyTablebaseCard({
         </div>
       )}
     </section>
-  )
-}
-
-function ExplorePanel({
-  tree,
-  line,
-  siblingBranches,
-  boardFen,
-  live,
-  terminal,
-  onStep,
-  onSelectNode,
-  onDeleteBranch,
-  onPlayLine,
-  onExit,
-}: {
-  tree: VariationTree
-  line: ActiveVariationLine
-  siblingBranches: readonly VariationNode[]
-  boardFen: string
-  live: LiveExploreState | null
-  terminal: PositionEval | null
-  onStep: (nextCursor: number) => void
-  onSelectNode: (nodeId: string) => void
-  onDeleteBranch: (nodeId: string) => void
-  onPlayLine: (steps: readonly LineStep[]) => void
-  onExit: () => void
-}) {
-  const matching = !terminal && live && live.fen === boardFen ? live : null
-  const isEvaluating = !terminal && !matching
-  const turnColor = sideToMove(boardFen)
-  const topScore = terminal?.score ?? matching?.candidates[0]?.score ?? null
-  const currentNode = line.cursor > 0 ? (line.nodes[line.cursor - 1] ?? null) : null
-  const subBranches = useMemo(() => {
-    if (!currentNode || currentNode.childrenIds.length <= 1) return []
-    return currentNode.childrenIds
-      .map((id) => tree.nodes[id])
-      .filter((n): n is VariationNode => Boolean(n))
-  }, [currentNode, tree.nodes])
-
-  const candidateLines = useMemo(() => {
-    const list = matching ? matching.candidates : []
-    return list.slice(0, EXPLORE_MULTI_PV).map((c) => ({
-      evalText: formatScore(c.score, turnColor),
-      steps: buildLineSteps(boardFen, c.pv, 5),
-    }))
-  }, [boardFen, matching, turnColor])
-
-  return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-emerald-500/50 bg-slate-900 p-3.5 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-bold tracking-wider text-emerald-300 uppercase">
-            🧭 {t('viewer.explore.title')}
-          </span>
-          <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-            {line.anchorPly > 0
-              ? t('viewer.explore.fromMove', { move: Math.ceil(line.anchorPly / 2) })
-              : t('viewer.analysis.startPosition')}
-          </span>
-          {siblingBranches.length > 1 && (
-            <span className="rounded-md bg-sky-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-200">
-              ◆ {t('viewer.explore.branches', { count: siblingBranches.length })}
-            </span>
-          )}
-          {topScore ? (
-            <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-200 tabular-nums">
-              {formatScore(topScore, turnColor)}
-            </span>
-          ) : (
-            isEvaluating && (
-              <span className="animate-pulse font-mono text-[11px] text-slate-400">
-                {t('viewer.explore.thinking')}
-              </span>
-            )
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onExit}
-          className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-500"
-        >
-          ↩ {t('viewer.explore.backToGame')}
-        </button>
-      </div>
-
-      {/* Sibling root branches at this anchor ply */}
-      {siblingBranches.length > 0 && (
-        <div className="flex flex-col gap-1 rounded-lg border border-slate-800/90 bg-slate-950/60 p-2">
-          {siblingBranches.length > 1 && (
-            <span className="text-[11px] text-slate-400">{t('viewer.explore.siblingHint')}</span>
-          )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {siblingBranches.map((branch, idx) => {
-              const isActive = branch.id === line.rootId
-              return (
-                <div
-                  key={branch.id}
-                  className={`inline-flex items-center overflow-hidden rounded-lg border text-xs ${
-                    isActive
-                      ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
-                      : 'border-slate-700 bg-slate-900 text-slate-300'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => onSelectNode(branch.id)}
-                    className="px-2 py-1 font-mono font-semibold hover:text-white"
-                  >
-                    {t('viewer.explore.branchLabel', { index: idx + 1 })}: {branch.san}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${t('viewer.explore.deleteBranch')}: ${branch.san}`}
-                    title={t('viewer.explore.deleteBranch')}
-                    onClick={() => onDeleteBranch(branch.id)}
-                    className="border-l border-slate-700/70 px-1.5 py-1 text-[11px] text-slate-400 transition-colors hover:bg-rose-500/20 hover:text-rose-200"
-                  >
-                    ×
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Variation controls + clickable move breadcrumb */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          disabled={line.cursor <= 0}
-          onClick={() => onStep(line.cursor - 1)}
-          aria-label={t('viewer.prev')}
-          className="min-h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
-        >
-          ◀
-        </button>
-        <button
-          type="button"
-          disabled={line.cursor >= line.nodes.length}
-          onClick={() => onStep(line.cursor + 1)}
-          aria-label={t('viewer.next')}
-          className="min-h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 disabled:opacity-40"
-        >
-          ▶
-        </button>
-        <button
-          type="button"
-          disabled={line.cursor === 0}
-          onClick={() => onStep(0)}
-          className="min-h-8 rounded-lg border border-slate-800 bg-slate-950 px-2.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-40"
-        >
-          ⟲ {t('viewer.explore.reset')}
-        </button>
-        <button
-          type="button"
-          onClick={() => onDeleteBranch(line.rootId)}
-          className="ml-auto min-h-8 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-200 transition-colors hover:border-rose-400 hover:bg-rose-500/20"
-        >
-          ✕ {t('viewer.explore.deleteBranch')}
-        </button>
-      </div>
-
-      <div className="flex flex-wrap gap-1">
-        {line.nodes.map((node, idx) => {
-          const absPly = line.anchorPly + idx + 1
-          const moveNum = Math.ceil(absPly / 2)
-          const isWhite = sideToMove(node.fenBefore) === 'white'
-          const active = line.cursor === idx + 1
-          const hasSubBranches = node.childrenIds.length > 1
-          return (
-            <button
-              key={node.id}
-              type="button"
-              onClick={() => onStep(idx + 1)}
-              className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold transition-colors ${
-                active
-                  ? 'border-emerald-300 bg-emerald-500 text-slate-950'
-                  : 'border-slate-700 bg-slate-950/80 text-slate-200 hover:border-slate-500'
-              }`}
-            >
-              {moveNum}
-              {isWhite ? '.' : '…'} {node.san}
-              {hasSubBranches && ' ◆'}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Inline sub-branch switcher when the active variation node forks further */}
-      {subBranches.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[11px] text-slate-400">{t('viewer.explore.subBranches')}</span>
-          {subBranches.map((child) => (
-            <button
-              key={child.id}
-              type="button"
-              onClick={() => onSelectNode(child.id)}
-              className="rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 font-mono font-semibold text-sky-200 hover:border-sky-400 hover:bg-sky-500/25"
-            >
-              {child.san}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Live Stockfish MultiPV candidate moves */}
-      <div className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-            {t('viewer.explore.candidates')}
-          </span>
-          {isEvaluating && (
-            <span className="animate-pulse text-[11px] text-emerald-300">
-              {t('viewer.explore.thinking')}
-            </span>
-          )}
-        </div>
-
-        {terminal ? (
-          <p className="text-xs text-slate-300">{t('viewer.explore.terminal')}</p>
-        ) : candidateLines.length === 0 ? (
-          <p className="text-xs text-slate-400">{t('viewer.explore.noEval')}</p>
-        ) : (
-          <ul className="flex flex-col gap-1.5">
-            {candidateLines.map((candidate, idx) => (
-              <li
-                key={idx}
-                className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1.5 text-xs"
-              >
-                <span
-                  className={`rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                    EXPLORE_RANK_STYLES[idx] ?? 'border-slate-700 bg-slate-800 text-slate-200'
-                  }`}
-                >
-                  #{idx + 1} · {candidate.evalText}
-                </span>
-                <div className="flex min-w-0 flex-wrap items-center gap-1">
-                  {candidate.steps.map((step, sIdx) => (
-                    <button
-                      key={`${sIdx}:${step.move.uci}`}
-                      type="button"
-                      onClick={() => onPlayLine(candidate.steps.slice(0, sIdx + 1))}
-                      className={`rounded px-1.5 py-0.5 font-mono transition-colors ${
-                        sIdx === 0
-                          ? 'bg-slate-800 font-bold text-white hover:bg-emerald-600'
-                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {step.move.san}
-                    </button>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-[11px] text-slate-500">{t('viewer.explore.hint')}</p>
-      </div>
-    </div>
   )
 }
 

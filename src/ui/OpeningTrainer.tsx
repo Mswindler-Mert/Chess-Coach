@@ -25,6 +25,7 @@ import {
 } from '../db/openings'
 import { getLanguage, t } from '../i18n'
 import { ProgressBar } from './analysis'
+import { FreePlay } from './FreePlay'
 import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from './MoveHistory'
 import { formatMoveBadge, formatThreatSentence } from './moveText'
 import { playMoveSan, playSound } from './sound'
@@ -58,6 +59,15 @@ const WHATIF_CARD_ACCENT: Record<WhatIfKind, string> = {
   deviation: 'border-l-4 border-l-sky-400 hover:border-sky-400/70',
 }
 
+type TrainerMode = 'learn' | 'practice'
+
+export interface LineResult {
+  lineId: string
+  mode: TrainerMode
+  /** Finished without a wrong move or a hint. */
+  clean: boolean
+}
+
 function textOf(b: BilingualText): string {
   return getLanguage() === 'en' ? b.en : b.tr
 }
@@ -72,6 +82,9 @@ export function OpeningTrainer({
   variationsText,
   offbookText,
   activityCategory = 'openings',
+  initialMode = 'learn',
+  embedded = false,
+  onLineResult,
 }: {
   initialGuideId?: string | null
   initialLineId?: string | null
@@ -82,6 +95,10 @@ export function OpeningTrainer({
   variationsText?: string
   offbookText?: string
   activityCategory?: 'openings' | 'puzzles'
+  initialMode?: TrainerMode
+  /** For pages about a single guide, which have their own title and back link. */
+  embedded?: boolean
+  onLineResult?: (result: LineResult) => void
 }) {
   const [progress, setProgress] = useState<OpeningProgress>({})
   const [guideId, setGuideId] = useState<string | null>(initialGuideId)
@@ -105,8 +122,12 @@ export function OpeningTrainer({
         guide={selected}
         initialLineId={guideId === initialGuideId ? initialLineId : null}
         progress={progress}
-        onComplete={onLineComplete}
-        onBack={() => setGuideId(null)}
+        initialMode={initialMode}
+        onComplete={(lineKey, result) => {
+          onLineResult?.(result)
+          return onLineComplete(lineKey)
+        }}
+        onBack={embedded ? null : () => setGuideId(null)}
         backText={backText}
         variationsText={variationsText}
         offbookText={offbookText}
@@ -169,6 +190,7 @@ export function OpeningTrainer({
 function GuideLesson({
   guide,
   initialLineId,
+  initialMode,
   progress,
   onComplete,
   onBack,
@@ -178,9 +200,10 @@ function GuideLesson({
 }: {
   guide: OpeningGuide
   initialLineId?: string | null
+  initialMode: TrainerMode
   progress: OpeningProgress
-  onComplete: (lineKey: string) => Promise<void>
-  onBack: () => void
+  onComplete: (lineKey: string, result: LineResult) => Promise<void>
+  onBack: (() => void) | null
   backText?: string
   variationsText?: string
   offbookText?: string
@@ -190,7 +213,7 @@ function GuideLesson({
       ? initialLineId
       : (guide.lines[0]?.id ?? '')
   const [lineId, setLineId] = useState(validInitial)
-  const [mode, setMode] = useState<'learn' | 'practice'>('learn')
+  const [mode, setMode] = useState<TrainerMode>(initialMode)
   const [runId, setRunId] = useState(0)
 
   const lineIndex = guide.lines.findIndex((l) => l.id === lineId)
@@ -198,58 +221,66 @@ function GuideLesson({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-sm font-medium text-emerald-400 hover:underline"
-        >
-          ← {backText ?? t('openings.guide.back')}
-        </button>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-200">
-          <span
-            aria-hidden="true"
-            className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
-              guide.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
-            }`}
-          />
-          {t('openings.guide.playAs', { color: t(`color.${guide.color}`) })}
-        </span>
-      </div>
+      {onBack && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onBack}
+              className="text-sm font-medium text-emerald-400 hover:underline"
+            >
+              ← {backText ?? t('openings.guide.back')}
+            </button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-200">
+              <span
+                aria-hidden="true"
+                className={`inline-block size-2.5 rounded-sm border border-slate-400 ${
+                  guide.color === 'white' ? 'bg-slate-100' : 'bg-slate-950'
+                }`}
+              />
+              {t('openings.guide.playAs', { color: t(`color.${guide.color}`) })}
+            </span>
+          </div>
 
-      <header className="flex flex-col gap-1">
-        <h2 className="text-2xl font-bold tracking-tight text-white">{textOf(guide.name)}</h2>
-        <p className="text-sm text-slate-300">{textOf(guide.tagline)}</p>
-      </header>
+          <header className="flex flex-col gap-1">
+            <h2 className="text-2xl font-bold tracking-tight text-white">{textOf(guide.name)}</h2>
+            <p className="text-sm text-slate-300">{textOf(guide.tagline)}</p>
+          </header>
+        </>
+      )}
 
       {/* Bite-sized intro: Core idea, Strengths, Watch out for */}
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className={`grid gap-3 ${guide.pros.length > 0 ? 'md:grid-cols-3' : ''}`}>
         <div className="flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 text-sm">
           <p className="text-xs font-semibold tracking-wide text-sky-300 uppercase">
             🎯 {t('openings.guide.idea')}
           </p>
           <p className="leading-relaxed text-slate-200">{textOf(guide.idea)}</p>
         </div>
-        <div className="flex flex-col gap-1.5 rounded-xl border border-emerald-900/60 bg-slate-900/90 p-3.5 text-sm">
-          <p className="text-xs font-semibold tracking-wide text-emerald-300 uppercase">
-            ✓ {t('openings.guide.pros')}
-          </p>
-          <ul className="flex flex-col gap-1 text-slate-200">
-            {guide.pros.map((item, idx) => (
-              <li key={idx}>• {textOf(item)}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex flex-col gap-1.5 rounded-xl border border-amber-900/60 bg-slate-900/90 p-3.5 text-sm">
-          <p className="text-xs font-semibold tracking-wide text-amber-300 uppercase">
-            ⚠ {t('openings.guide.cons')}
-          </p>
-          <ul className="flex flex-col gap-1 text-slate-200">
-            {guide.cons.map((item, idx) => (
-              <li key={idx}>• {textOf(item)}</li>
-            ))}
-          </ul>
-        </div>
+        {guide.pros.length > 0 && (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-emerald-900/60 bg-slate-900/90 p-3.5 text-sm">
+            <p className="text-xs font-semibold tracking-wide text-emerald-300 uppercase">
+              ✓ {t('openings.guide.pros')}
+            </p>
+            <ul className="flex flex-col gap-1 text-slate-200">
+              {guide.pros.map((item, idx) => (
+                <li key={idx}>• {textOf(item)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {guide.cons.length > 0 && (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-amber-900/60 bg-slate-900/90 p-3.5 text-sm">
+            <p className="text-xs font-semibold tracking-wide text-amber-300 uppercase">
+              ⚠ {t('openings.guide.cons')}
+            </p>
+            <ul className="flex flex-col gap-1 text-slate-200">
+              {guide.cons.map((item, idx) => (
+                <li key={idx}>• {textOf(item)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* Variation selector */}
@@ -294,7 +325,9 @@ function GuideLesson({
         mode={mode}
         onModeChange={setMode}
         onRestart={() => setRunId((r) => r + 1)}
-        onComplete={() => void onComplete(openingLineKey(guide.id, lineId))}
+        onComplete={(clean) =>
+          void onComplete(openingLineKey(guide.id, lineId), { lineId, mode, clean })
+        }
         nextLine={nextLine}
         offbookText={offbookText}
         onNextLine={
@@ -329,10 +362,10 @@ function LineBoard({
 }: {
   guide: OpeningGuide
   lineId: string
-  mode: 'learn' | 'practice'
-  onModeChange: (mode: 'learn' | 'practice') => void
+  mode: TrainerMode
+  onModeChange: (mode: TrainerMode) => void
   onRestart: () => void
-  onComplete: () => void
+  onComplete: (clean: boolean) => void
   nextLine: OpeningGuide['lines'][number] | undefined
   offbookText?: string
   onNextLine: (() => void) | undefined
@@ -345,6 +378,10 @@ function LineBoard({
   const [wrongFeedback, setWrongFeedback] = useState<string | null>(null)
   const [wrongTrySan, setWrongTrySan] = useState<string | null>(null)
   const [showHint, setShowHint] = useState(false)
+  const [flawed, setFlawed] = useState(false)
+  const [freePlay, setFreePlay] = useState(false)
+  /** Set when the user played another good move and the line went on with its own. */
+  const [alternative, setAlternative] = useState<{ played: string; lesson: string } | null>(null)
 
   // Live "What if?" board simulation state
   const [activeWhatIf, setActiveWhatIf] = useState<ActiveWhatIf | null>(null)
@@ -372,11 +409,11 @@ function LineBoard({
       setStepIndex(next)
       if (next >= steps.length) {
         playSound('correct')
-        onComplete()
+        onComplete(!flawed)
       }
     }, 480)
     return () => window.clearTimeout(timer)
-  }, [activeWhatIf, expected, stepIndex, steps.length, onComplete])
+  }, [activeWhatIf, expected, flawed, stepIndex, steps.length, onComplete])
 
   // Auto-advance the "What if?" scenario so the player watches the consequence unfold live.
   useEffect(() => {
@@ -469,8 +506,11 @@ function LineBoard({
       return false
     }
     setSelected(null)
-    if (move.from === expected.from && move.to === expected.to) {
-      playMoveSan(move.san)
+    const isLessonMove = move.from === expected.from && move.to === expected.to
+    if (isLessonMove || expected.acceptAlso?.includes(move.san)) {
+      // An equally good move is praised, but the line has one track: it goes on with its own move.
+      playMoveSan(expected.san)
+      setAlternative(isLessonMove ? null : { played: move.san, lesson: expected.san })
       setWrongFeedback(null)
       setWrongTrySan(null)
       setShowHint(false)
@@ -479,11 +519,12 @@ function LineBoard({
       setStepIndex(next)
       if (next >= steps.length) {
         playSound('correct')
-        onComplete()
+        onComplete(!flawed)
       }
-      return true
+      return isLessonMove
     }
     playSound('wrong')
+    setFlawed(true)
     setWrongTrySan(move.san)
     // 1. Specific pedagogical explanation for common mistakes at this step (e.g. Bxd5 vs exd5).
     const specific = expected.wrongMoves?.[move.san]
@@ -543,9 +584,20 @@ function LineBoard({
     [steps, stepIndex],
   )
 
+  if (freePlay) {
+    return (
+      <FreePlay
+        startFen={lineStartFen}
+        moves={steps.map((s) => s.uci)}
+        orientation={guide.color}
+        onExit={() => setFreePlay(false)}
+      />
+    )
+  }
+
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
+      <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:w-[54%] lg:shrink-0 lg:self-start">
         <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1.5">
           <button
             type="button"
@@ -757,6 +809,12 @@ function LineBoard({
                 </div>
               )}
 
+              {alternative && (
+                <p className="rounded-xl border border-sky-600/60 bg-sky-950/35 px-4 py-3 text-base leading-relaxed text-sky-100">
+                  {t('openings.guide.alsoGood', alternative)}
+                </p>
+              )}
+
               {wrongFeedback && !done && (
                 <div className="flex flex-col gap-2 rounded-xl border border-rose-700/70 bg-rose-950/35 px-4 py-3 text-base leading-relaxed text-rose-100">
                   <p>{wrongFeedback}</p>
@@ -805,6 +863,13 @@ function LineBoard({
                       {t('openings.guide.nextLine')} →
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setFreePlay(true)}
+                    className="min-h-11 rounded-xl border border-slate-600 px-4 text-sm font-semibold text-slate-100 hover:border-slate-400"
+                  >
+                    🧭 {t('openings.free.start')}
+                  </button>
                 </div>
               </div>
             )}
@@ -814,7 +879,10 @@ function LineBoard({
               {!done && isUserTurn && mode === 'practice' && !showHint && (
                 <button
                   type="button"
-                  onClick={() => setShowHint(true)}
+                  onClick={() => {
+                    setShowHint(true)
+                    setFlawed(true)
+                  }}
                   className="min-h-11 rounded-xl border border-sky-500/70 bg-sky-950/40 px-4 text-sm font-semibold text-sky-200 transition-colors hover:border-sky-400 hover:bg-sky-900/50"
                 >
                   💡 {t('openings.guide.hint')}

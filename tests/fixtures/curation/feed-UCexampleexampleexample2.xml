@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+ <title>Videos</title>
+ <entry>
+  <id>yt:video:disagreeBBB</id>
+  <yt:videoId>disagreeBBB</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>Caro-Kann trap in 6 moves</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=disagreeBBB"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2026-12-20T15:00:00+00:00</published>
+ </entry>
+ <entry>
+  <id>yt:video:inventedCCC</id>
+  <yt:videoId>inventedCCC</yt:videoId>
+  <yt:channelId>UCexampleexampleexample1</yt:channelId>
+  <title>The İTALIAN Game explained</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=inventedCCC"/>
+  <author><name>Örnek Kanal</name></author>
+  <published>2026-12-23T15:00:00+00:00</published>
+ </entry>
+</feed>

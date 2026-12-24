@@ -1,0 +1,196 @@
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { checkReads, findVideos, readTwice, safeMarkdown } from '../scripts/lib/curation'
+import { startCurationEngine } from '../scripts/lib/curationEngine'
+import { ANSWER_SCHEMA, geminiAnswer, geminiBody, readVideo } from '../scripts/lib/gemini'
+import { mockFetch } from '../scripts/lib/mockFetch'
+import { readLessonIndex } from '../src/core/lessons/schema'
+import { checkLessonFile } from '../src/core/lessons/verify'
+import { readCurationConfig } from '../src/core/lessons/videos'
+
+// Written by hand in the documented response format; no live API was called for them.
+const MOCK = 'tests/fixtures/curation'
+const NOW = Date.parse('2026-12-24T00:00:00Z')
+const readJson = async (path: string) => JSON.parse(await readFile(path, 'utf8')) as unknown
+const config = readCurationConfig(await readJson(join(MOCK, 'config.json')))
+const quiet = () => {}
+const sleep = async () => {}
+
+describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
+  let engine: Awaited<ReturnType<typeof startCurationEngine>>
+  let work: string
+  beforeAll(async () => {
+    // Shallower than the real run (16) to keep the suite quick.
+    engine = await startCurationEngine(12)
+    work = await mkdtemp(join(tmpdir(), 'curation-test-'))
+  })
+  afterAll(async () => {
+    engine.terminate()
+    await rm(work, { recursive: true })
+  })
+
+  const check = (dir: string) =>
+    checkReads({
+      work: dir,
+      out: join(dir, 'lessons'),
+      engine,
+      today: '2026-12-24',
+      run: '7',
+      log: quiet,
+    })
+
+  it('goes from the feeds to a checked lesson and a report', async () => {
+    const calls: string[] = []
+    const fetcher = mockFetch(MOCK, calls)
+    const videos = await findVideos({ work, config, fetch: fetcher, now: NOW, log: quiet })
+    expect(videos.map((v) => v.id)).toEqual(['elephantAAA', 'disagreeBBB', 'inventedCCC'])
+    expect(await readTwice({ work, config, fetch: fetcher, apiKey: 'k', sleep, log: quiet })).toBe(
+      3,
+    )
+    expect(calls.filter((url) => url.includes('generativelanguage'))).toHaveLength(6)
+
+    const summary = await check(work)
+    expect(summary.accepted).toEqual(['yt-elephantAAA'])
+    expect(summary.branch).toBe('video-ders/elephantAAA/7')
+    expect(summary.rejected.map((r) => [r.id, r.errors[0]])).toEqual([
+      ['disagreeBBB', expect.stringContaining('disagree on the setup')],
+      ['inventedCCC', expect.stringContaining('not a real mistake')],
+    ])
+
+    const out = join(work, 'lessons')
+    expect((await readdir(out)).sort()).toEqual(['index.json', 'report.md', 'yt-elephantAAA.json'])
+    const file = checkLessonFile(await readJson(join(out, 'yt-elephantAAA.json')))
+    expect(file.errors).toEqual([])
+    expect(file.lesson!.soundness).toBe('sound')
+    expect(file.lesson!.attack).toHaveLength(1)
+    // The recorded note claims a knight on e5 that is not there.
+    expect(file.lesson!.attack[0]!.moves[2]!.note.tr).toBe('Fil, d8 karesinde taş alır (Bxd8).')
+    const index = readLessonIndex(await readJson(join(out, 'index.json')))
+    expect(index.ok && index.value.lessons.map((l) => l.id)).toContain('yt-elephantAAA')
+    expect(index.ok && index.value.lessons.length).toBeGreaterThan(3)
+
+    const report = await readFile(join(out, 'report.md'), 'utf8')
+    expect(report).not.toMatch(/@everyone|evil\.example|<img/)
+    expect(report).toContain('Elenenler')
+  })
+
+  it('reads one pasted link; a video without a trap gives no pull request', async () => {
+    const dir = await mkdtemp(join(work, 'manual-'))
+    const options = { work: dir, config, fetch: mockFetch(MOCK), now: NOW, log: quiet }
+    const [video] = await findVideos({ ...options, link: 'https://youtu.be/notrapDDDDD' })
+    expect(video).toMatchObject({ id: 'notrapDDDDD', publishedAt: null })
+    await readTwice({ ...options, apiKey: 'k', sleep })
+    const summary = await check(dir)
+    expect(summary).toMatchObject({ accepted: [], branch: null })
+    expect(await readdir(join(dir, 'lessons'))).toEqual(['report.md'])
+    await expect(findVideos({ ...options, link: 'https://evil.example/x' })).rejects.toThrow('link')
+    await expect(findVideos({ ...options, link: 'privateEEEE' })).rejects.toThrow('not public')
+  })
+
+  it('skips videos that already wait in a pull request', async () => {
+    const dir = await mkdtemp(join(work, 'known-'))
+    const branches = '1\trefs/heads/video-ders/elephantAAA_disagreeBBB/3'
+    const options = { work: dir, config, fetch: mockFetch(MOCK), now: NOW, log: quiet, branches }
+    expect((await findVideos(options)).map((v) => v.id)).toEqual(['inventedCCC'])
+  })
+
+  it('survives a failed or tampered reading', async () => {
+    const dir = await mkdtemp(join(work, 'broken-'))
+    const ids = ['httpfailed1', 'tamperedXXX', 'missingXXXX']
+    const videos = ids.map((id) => ({ id, title: 't', channel: 'c', publishedAt: null }))
+    await writeFile(join(dir, 'videos.json'), JSON.stringify(videos.slice(0, 1)))
+    const read = { work: dir, config, fetch: mockFetch(MOCK), apiKey: 'k', sleep, log: quiet }
+    expect(await readTwice(read)).toBe(0)
+    await writeFile(join(dir, 'videos.json'), JSON.stringify(videos))
+    await writeFile(join(dir, 'reads-tamperedXXX.json'), '{"reads":[{"found":true},"rm -rf"]}')
+    const summary = await check(dir)
+    expect(summary.accepted).toEqual([])
+    expect(summary.rejected.map((r) => r.errors[0])).toEqual([
+      expect.stringContaining('HTTP 404'),
+      expect.stringContaining('reading 1'),
+      'was not read',
+    ])
+  })
+})
+
+describe('Gemini client', () => {
+  const request = { videoId: 'abcdefghijk', model: 'm', maxSeconds: 1200 }
+  const ok = (text: string) =>
+    Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] })
+
+  it('sends the video, a time limit and the answer schema', () => {
+    const body = geminiBody(request)
+    expect(body.contents[0]!.parts[0]).toEqual({
+      fileData: { fileUri: 'https://www.youtube.com/watch?v=abcdefghijk' },
+      videoMetadata: { startOffset: '0s', endOffset: '1200s' },
+    })
+    expect(body.generationConfig.responseJsonSchema).toBe(ANSWER_SCHEMA)
+  })
+
+  it('keeps the key out of addresses and error messages', async () => {
+    const fetcher = vi.fn<() => Promise<Response>>(
+      async () => new Response('key secret-key is bad', { status: 400 }),
+    )
+    const deps = { fetch: fetcher as unknown as typeof fetch, apiKey: 'secret-key', sleep }
+    const error = await readVideo(request, deps).catch((e: Error) => e)
+    expect(String(error)).toContain('HTTP 400')
+    expect(String(error)).not.toContain('secret-key')
+    expect(JSON.stringify(fetcher.mock.calls.map((call: unknown[]) => call[0]))).not.toContain(
+      'secret-key',
+    )
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits and tries again when the service is busy, but not forever', async () => {
+    const answers = [new Response('', { status: 429 }), new Response('', { status: 503 }), ok('{}')]
+    const waits: number[] = []
+    const busy = {
+      fetch: (async () => answers.shift()!) as unknown as typeof fetch,
+      apiKey: 'k',
+      sleep: async (ms: number) => void waits.push(ms),
+    }
+    expect(await readVideo(request, busy)).toEqual({})
+    expect(waits).toEqual([15_000, 45_000])
+    const full = (async () => new Response('', { status: 429 })) as unknown as typeof fetch
+    await expect(readVideo(request, { ...busy, fetch: full })).rejects.toThrow('HTTP 429')
+  })
+
+  it('refuses blocked, cut off and unreadable answers', () => {
+    expect(() => geminiAnswer({ promptFeedback: { blockReason: 'SAFETY' } })).toThrow('SAFETY')
+    expect(() => geminiAnswer({ candidates: [{ finishReason: 'MAX_TOKENS' }] })).toThrow('early')
+    const parts = [{ text: 'thinking', thought: true }, { text: '{"found":' }]
+    expect(() => geminiAnswer({ candidates: [{ content: { parts } }] })).toThrow('not valid JSON')
+  })
+
+  it('makes strangers’ text harmless in the report', () => {
+    expect(safeMarkdown('@all [x](y)\n<b>|`')).not.toMatch(/[@[\]()<>|`\n]/)
+  })
+})
+
+describe('video-lessons workflow', async () => {
+  const yaml = await readFile('.github/workflows/video-lessons.yml', 'utf8')
+  const jobs = new Map(
+    [...yaml.slice(yaml.indexOf('\njobs:')).matchAll(/^ {2}(\w+):\n((?: {4}.*\n| *\n)+)/gm)].map(
+      (m) => [m[1]!, m[2]!],
+    ),
+  )
+
+  it('never gives one job both the key and the right to write', () => {
+    expect([...jobs.keys()]).toEqual(['find', 'read', 'check', 'propose'])
+    const having = (pattern: RegExp) => [...jobs].filter(([, j]) => pattern.test(j)).map(([n]) => n)
+    expect(having(/secrets\./)).toEqual(['read'])
+    expect(having(/: write/)).toEqual(['propose'])
+    expect(having(/npm |node /)).not.toContain('propose')
+    expect(yaml).toMatch(/^permissions: \{\}$/m)
+  })
+
+  it('never pastes outside text into a shell command', () => {
+    for (const job of jobs.values()) {
+      for (const [, script] of job.matchAll(/run: (\|\n(?: {10}.*\n)+|.*\n)/g)) {
+        expect(script).not.toContain('${{')
+      }
+    }
+  })
+})

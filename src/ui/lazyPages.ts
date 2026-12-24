@@ -15,6 +15,7 @@ export const OpeningsPage = lazyPage(() =>
   import('./pages/OpeningsPage').then((m) => m.OpeningsPage),
 )
 export const TacticsPage = lazyPage(() => import('./pages/TacticsPage').then((m) => m.TacticsPage))
+export const VideosPage = lazyPage(() => import('./pages/VideosPage').then((m) => m.VideosPage))
 export const HangingPage = lazyPage(() => import('./pages/HangingPage').then((m) => m.HangingPage))
 export const MatesPage = lazyPage(() => import('./pages/MatesPage').then((m) => m.MatesPage))
 export const VisionPage = lazyPage(() => import('./pages/VisionPage').then((m) => m.VisionPage))
@@ -33,6 +34,7 @@ const SECTION_PAGES: Record<Section, Preloadable> = {
   endgames: EndgamesPage,
   openings: OpeningsPage,
   tactics: TacticsPage,
+  videos: VideosPage,
   hanging: HangingPage,
   mates: MatesPage,
   vision: VisionPage,
@@ -50,6 +52,7 @@ const IDLE_PRELOAD_QUEUE: readonly Preloadable[] = [
   VisionPage,
   OpeningsPage,
   TacticsPage,
+  VideosPage,
   EndgamesPage,
   DashboardPage,
   RivalsPage,
