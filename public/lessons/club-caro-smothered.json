@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "id": "club-caro-smothered",
+  "addedAt": "2026-12-24",
+  "video": null,
+  "title": {
+    "tr": "Caro-Kann'da 6 hamlede boğmaca mat",
+    "en": "Smothered mate on move 6 in the Caro-Kann"
+  },
+  "opening": { "tr": "Caro-Kann Savunması", "en": "Caro-Kann Defence" },
+  "idea": {
+    "tr": "Beyaz vezirini e2'ye koyar ve e7 piyonunu sessizce açmaza alır. Siyah alışkanlıkla g8'deki atını çıkarırsa at d6'ya gelir ve mat eder: Siyah şahı kendi taşları boğar.",
+    "en": "White puts the queen on e2 and quietly pins the e7 pawn. If Black develops the g8 knight out of habit, the other knight lands on d6 with mate: the king is smothered by its own pieces."
+  },
+  "takeaway": {
+    "tr": "Rakibin veziri şahınla aynı sütundaysa, aradaki piyon artık taş alamaz. Her hamlede şahının kaçacak karesini say.",
+    "en": "When the enemy queen is on the same file as your king, the pawn in between can no longer capture. Count your king's escape squares every move."
+  },
+  "trapSide": "white",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkeze yerleşir, vezirin ve filin yolunu açar.",
+        "en": "White takes the centre and opens lines for the queen and bishop."
+      }
+    },
+    {
+      "san": "c6",
+      "note": {
+        "tr": "Caro-Kann: Siyah d5'i piyonla desteklemeye hazırlanır.",
+        "en": "The Caro-Kann: Black prepares to support d5 with a pawn."
+      }
+    },
+    {
+      "san": "d4",
+      "note": {
+        "tr": "Beyaz merkezi iki piyonla doldurur.",
+        "en": "White fills the centre with two pawns."
+      }
+    },
+    {
+      "san": "d5",
+      "note": { "tr": "Siyah e4 piyonuna saldırır.", "en": "Black attacks the e4 pawn." }
+    },
+    { "san": "Nc3", "note": { "tr": "At e4'ü korur.", "en": "The knight defends e4." } },
+    {
+      "san": "dxe4",
+      "note": { "tr": "Siyah merkezdeki piyonu değişir.", "en": "Black trades the central pawn." }
+    },
+    {
+      "san": "Nxe4",
+      "note": {
+        "tr": "At merkeze geri alır; buradan d6'ya sıçrayabilir.",
+        "en": "The knight recaptures in the centre; from here it can jump to d6."
+      }
+    },
+    {
+      "san": "Nd7",
+      "note": {
+        "tr": "Sağlam bir hamle: öteki atı f6'ya hazırlar. Ama şahın d7 karesini kapatır.",
+        "en": "A solid move that prepares the other knight for f6. But it takes d7 away from the king."
+      }
+    },
+    {
+      "san": "Qe2",
+      "note": {
+        "tr": "Sıradan görünür, ama e7'deki piyon artık açmazda: d6'daki bir taşı alamaz.",
+        "en": "It looks harmless, but the pawn on e7 is now pinned: it cannot capture anything on d6."
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "main",
+      "title": {
+        "tr": "Siyah yanlış atı çıkarırsa: mat",
+        "en": "Black develops the wrong knight: mate"
+      },
+      "moves": [
+        {
+          "san": "Ngf6",
+          "note": {
+            "tr": "Doğal ama yanlış at. Şahın çevresi kendi taşlarıyla dolu kaldı.",
+            "en": "Natural, but the wrong knight. The king is still boxed in by its own pieces."
+          }
+        },
+        {
+          "san": "Nd6#",
+          "note": {
+            "tr": "Boğmaca mat! e7'deki piyon açmazda olduğu için atı alamaz, şahın kaçacak karesi yok.",
+            "en": "Smothered mate! The pawn on e7 is pinned and cannot take, and the king has no square."
+          }
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "right-knight",
+      "title": {
+        "tr": "Doğru cevap: d7'deki atı f6'ya oyna",
+        "en": "The right answer: play the d7 knight to f6"
+      },
+      "moves": [
+        {
+          "san": "Ndf6",
+          "note": {
+            "tr": "d7 karesi şaha açılır ve d6 yeniden vezirle korunur. Mat tehdidi kalmadı.",
+            "en": "This opens d7 for the king and lets the queen guard d6 again. No more mate threat."
+          },
+          "wrongMoves": {
+            "Ngf6": {
+              "tr": "Yanlış at! Nd6 anında mat: e7'deki piyon açmazda.",
+              "en": "The wrong knight! Nd6 is mate at once: the pawn on e7 is pinned."
+            },
+            "g6": {
+              "tr": "Tehdidi görmüyor: Nd6 yine mat.",
+              "en": "This misses the threat: Nd6 is still mate."
+            }
+          }
+        },
+        {
+          "san": "Nxf6+",
+          "note": {
+            "tr": "Beyaz atları değişir ve şah çeker.",
+            "en": "White trades knights with check."
+          }
+        },
+        {
+          "san": "Nxf6",
+          "note": {
+            "tr": "İkinci at gelişerek geri alır.",
+            "en": "The second knight takes back and develops."
+          }
+        },
+        {
+          "san": "Nf3",
+          "note": {
+            "tr": "Beyaz normal gelişimine devam eder.",
+            "en": "White carries on developing."
+          }
+        },
+        {
+          "san": "Bf5",
+          "note": {
+            "tr": "Fil dışarı çıkar. Siyah rahat ve eşit bir oyuna ulaştı.",
+            "en": "The bishop comes out. Black has reached a comfortable, equal game."
+          },
+          "acceptAlso": ["Bg4"]
+        }
+      ]
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 0,
+    "checkedAt": "2026-12-24",
+    "contentHash": "f29d80725b2f13cb"
+  }
+}
