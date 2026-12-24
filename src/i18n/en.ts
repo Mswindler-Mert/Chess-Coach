@@ -1169,6 +1169,10 @@ export const en: Record<MessageKey, string> = {
     'Starting from your game against {opponent} on {date}. Find the right move this time.',
   'lessons.games.full': 'Play the full lesson',
   'lessons.card.met': 'In your games: met {entered|once|# times}, fell for it {fell|once|# times}',
+  'openings.free.start': 'Try it freely',
+  'openings.free.intro':
+    'You move both sides. Go back to any move of the lesson and try something else; the engine shows the best replies with arrows.',
+  'openings.free.exit': 'Back to the lesson',
   'tactics.title': 'Middlegame Tactical Mini-Lessons',
   'tactics.guide.intro':
     'Watch each tactic step by step in guided mode, then practice without arrows — and explore common traps with “What if?” simulations.',

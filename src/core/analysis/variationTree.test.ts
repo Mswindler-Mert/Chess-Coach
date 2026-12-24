@@ -14,6 +14,8 @@ import {
   selectVariationNode,
   stepVariationBack,
   stepVariationForward,
+  stepVariationTo,
+  variationFromLine,
 } from './variationTree'
 
 describe('VariationTree multi-branch What-If sandbox', () => {
@@ -113,5 +115,43 @@ describe('VariationTree multi-branch What-If sandbox', () => {
     tree = exitVariation(tree)
     expect(tree.activeAnchorPly).toBeNull()
     expect(getBranchedPlies(tree)).toEqual(new Set([0]))
+  })
+})
+
+describe('stepVariationTo and variationFromLine', () => {
+  const start = new Chess().fen()
+  const line = ['e2e4', 'e7e5', 'g1f3', 'b8c6']
+  const cursorOf = (tree: ReturnType<typeof variationFromLine>) =>
+    getActiveVariationLine(tree)!.cursor
+
+  it('opens a line at any move and keeps the rest ahead', () => {
+    const tree = variationFromLine(start, line, 2)
+    const active = getActiveVariationLine(tree)!
+    expect(active.cursor).toBe(2)
+    expect(active.anchorPly).toBe(0)
+    expect(active.nodes.map((n) => n.san)).toEqual(['e4', 'e5', 'Nf3', 'Nc6'])
+  })
+
+  it('steps anywhere in the line, clamping the ends', () => {
+    const tree = variationFromLine(start, line, 4)
+    expect(cursorOf(stepVariationTo(tree, 1))).toBe(1)
+    expect(cursorOf(stepVariationTo(tree, -3))).toBe(0)
+    expect(cursorOf(stepVariationTo(stepVariationTo(tree, 0), 99))).toBe(4)
+    expect(stepVariationTo(tree, 4)).toBe(tree)
+    expect(stepVariationTo(createVariationTree(), 1)).toEqual(createVariationTree())
+  })
+
+  it('keeps the original line when a new move branches off inside it', () => {
+    const tree = variationFromLine(start, line, 2)
+    const fen = getActiveVariationLine(tree)!.nodes[1]!.fenAfter
+    const branched = playVariationMove(tree, 0, fen, 'f1c4')
+    expect(getActiveVariationLine(branched)!.nodes.map((n) => n.san)).toEqual(['e4', 'e5', 'Bc4'])
+    const parent = getActiveVariationLine(branched)!.nodes[1]!
+    expect(parent.childrenIds).toHaveLength(2)
+  })
+
+  it('numbers moves from the start position', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3'
+    expect(getActiveVariationLine(variationFromLine(fen, ['c6d4'], 1))!.anchorPly).toBe(5)
   })
 })

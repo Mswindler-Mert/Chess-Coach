@@ -275,6 +275,31 @@ export function resetVariationToAnchor(tree: VariationTree): VariationTree {
   }
 }
 
+/** Moves along the active line; `0` is its anchor. Out-of-range cursors are clamped. */
+export function stepVariationTo(tree: VariationTree, cursor: number): VariationTree {
+  const line = getActiveVariationLine(tree)
+  if (!line) return tree
+  const target = Math.max(0, Math.min(line.nodes.length, cursor))
+  if (target === line.cursor) return tree
+  if (target === 0) return resetVariationToAnchor(tree)
+  return selectVariationNode(tree, line.nodes[target - 1]!.id)
+}
+
+/**
+ * A tree holding one known line as its first branch, open at `cursor` moves into it. For exploring
+ * without a game around it, so the anchor is the line's own start.
+ */
+export function variationFromLine(
+  startFen: string,
+  ucis: readonly string[],
+  cursor: number,
+): VariationTree {
+  const [, turn, , , , move] = startFen.split(' ')
+  const anchorPly = (Math.max(1, Number(move) || 1) - 1) * 2 + (turn === 'b' ? 1 : 0)
+  const tree = playVariationLine(createVariationTree(), anchorPly, startFen, ucis)
+  return stepVariationTo(tree, cursor)
+}
+
 /** Exits sandbox exploration back to the main game while keeping all recorded branches intact. */
 export function exitVariation(tree: VariationTree): VariationTree {
   if (

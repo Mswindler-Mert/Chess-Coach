@@ -25,6 +25,7 @@ import {
 } from '../db/openings'
 import { getLanguage, t } from '../i18n'
 import { ProgressBar } from './analysis'
+import { FreePlay } from './FreePlay'
 import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from './MoveHistory'
 import { formatMoveBadge, formatThreatSentence } from './moveText'
 import { playMoveSan, playSound } from './sound'
@@ -378,6 +379,7 @@ function LineBoard({
   const [wrongTrySan, setWrongTrySan] = useState<string | null>(null)
   const [showHint, setShowHint] = useState(false)
   const [flawed, setFlawed] = useState(false)
+  const [freePlay, setFreePlay] = useState(false)
   /** Set when the user played another good move and the line went on with its own. */
   const [alternative, setAlternative] = useState<{ played: string; lesson: string } | null>(null)
 
@@ -581,6 +583,17 @@ function LineBoard({
     () => steps.slice(0, stepIndex).map((s, idx) => ({ ply: idx + 1, san: s.san })),
     [steps, stepIndex],
   )
+
+  if (freePlay) {
+    return (
+      <FreePlay
+        startFen={lineStartFen}
+        moves={steps.map((s) => s.uci)}
+        orientation={guide.color}
+        onExit={() => setFreePlay(false)}
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -850,6 +863,13 @@ function LineBoard({
                       {t('openings.guide.nextLine')} →
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setFreePlay(true)}
+                    className="min-h-11 rounded-xl border border-slate-600 px-4 text-sm font-semibold text-slate-100 hover:border-slate-400"
+                  >
+                    🧭 {t('openings.free.start')}
+                  </button>
                 </div>
               </div>
             )}

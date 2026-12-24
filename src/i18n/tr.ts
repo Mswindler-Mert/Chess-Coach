@@ -1159,6 +1159,10 @@ export const tr = {
     '{opponent} ile {date} tarihli maçından başlıyorsun. Bu kez doğru hamleyi bul.',
   'lessons.games.full': 'Dersi baştan oyna',
   'lessons.card.met': 'Maçlarında: {entered} kez girdin, {fell} kez düştün',
+  'openings.free.start': 'Serbest dene',
+  'openings.free.intro':
+    'İki tarafı da sen oynatırsın. Dersin istediğin hamlesine geri dönüp başka bir hamle dene; motor en iyi cevapları oklarla gösterir.',
+  'openings.free.exit': 'Derse dön',
   'tactics.title': 'Orta Oyun Taktik Mini Dersleri',
   'tactics.guide.intro':
     'Her derste önce rehberli hamleleri tahtada gör, sonra ok olmadan kendin dene — yaygın hataları “Ya Farklı Oynanırsa?” senaryolarıyla izle.',
