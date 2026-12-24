@@ -16,9 +16,13 @@ export const roleColor = (trapSide: Color, role: LessonRole): Color =>
 /**
  * Turns a lesson into one trainer guide per role, so `OpeningTrainer` can play it unchanged.
  * Refute lines that start after the defender already went wrong begin on that position: nobody
- * should have to practise the mistake first.
+ * should have to practise the mistake first. With `fromEntry` every line starts where the trap
+ * stands on the board, e.g. to continue from one of the user's own games.
  */
-export function compileVideoLesson(lesson: VideoLesson): Record<LessonRole, OpeningGuide> {
+export function compileVideoLesson(
+  lesson: VideoLesson,
+  { fromEntry = false }: { fromEntry?: boolean } = {},
+): Record<LessonRole, OpeningGuide> {
   const expanded = expandLesson(lesson)
   if (!expanded.ok) throw new Error(`${lesson.id}: ${expanded.errors.join('; ')}`)
   const { setup } = expanded.value
@@ -26,16 +30,13 @@ export function compileVideoLesson(lesson: VideoLesson): Record<LessonRole, Open
 
   const toLine = (branch: LessonBranch, role: LessonRole): OpeningLine => {
     const fromPly = branch.fromPly ?? setup.length
-    const skipSetup = role === 'refute' && fromPly > entryPly
-    const moves: GuideMove[] = [
-      ...(skipSetup ? [] : lesson.setup.slice(0, fromPly)),
-      ...branch.moves,
-    ]
+    const firstPly = role === 'refute' && fromPly > entryPly ? fromPly : fromEntry ? entryPly : 0
+    const moves: GuideMove[] = [...lesson.setup.slice(firstPly, fromPly), ...branch.moves]
     return {
       id: branch.id,
       title: branch.title,
       when: whenText(branch, role, fromPly),
-      ...(skipSetup ? { startFen: setup[fromPly - 1]!.fenAfter } : {}),
+      ...(firstPly > 0 ? { startFen: setup[firstPly - 1]!.fenAfter } : {}),
       moves,
     }
   }

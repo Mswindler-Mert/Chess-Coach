@@ -172,6 +172,17 @@ describe('compileVideoLesson', () => {
     expect(steps.at(-1)!.isUserMove).toBe(true)
   })
 
+  it('can start where the trap is already on the board', () => {
+    const own = compileVideoLesson(shilling(), { fromEntry: true })
+    expect(buildOpeningSteps(own.refute, 'take-knight').map((s) => s.san)[0]).toBe('Nxd4')
+    const attack = buildOpeningSteps(own.attack, 'main')
+    expect(attack.slice(0, 3).map((s) => [s.san, s.isUserMove])).toEqual([
+      ['Nxe5', false],
+      ['Qg5', true],
+      ['Nxf7', false],
+    ])
+  })
+
   it('never makes the defender practise the mistake', () => {
     const early = buildOpeningSteps(guides.refute, 'take-knight')
     expect(early.map((s) => s.san)).not.toContain('Nxe5')

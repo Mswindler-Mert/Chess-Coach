@@ -8,18 +8,24 @@ import {
   roleAttempt,
   startedLessons,
 } from '../../core/lessons/progress'
+import type { LessonGame, RangedMatches } from '../../core/lessons/match'
 import type { LessonIndexEntry, LessonRole, VideoLesson } from '../../core/lessons/types'
+import { opponentOf } from '../../core/games/model'
 import { intervalDays, recordAttempt, type PuzzleProgress } from '../../core/training/leitner'
+import { loadLessonMatches } from '../../db/lessonMatches'
 import { LESSON_PROGRESS_KEY, loadLesson, loadLessonIndex } from '../../db/lessons'
 import { getGuideProgress } from '../../db/openings'
 import { listPuzzleProgress, savePuzzleProgress } from '../../db/puzzles'
 import { t } from '../../i18n'
+import { formatDate } from '../format'
 import { localText, SOUNDNESS_STYLES } from '../lessonStyles'
 import { MiniBoard } from '../MiniBoard'
+import { LessonGames } from '../LessonGames'
 import { OpeningTrainer, type LineResult } from '../OpeningTrainer'
 import { navigate, routeHref } from '../router'
 
 const ROLES: readonly LessonRole[] = ['refute', 'attack']
+const TRAINER_ID = 'lesson-trainer'
 
 export function VideosPage({
   username: rawUsername,
@@ -30,12 +36,21 @@ export function VideosPage({
   lessonId: string | null
   role: LessonRole | null
 }) {
+  // Retrying after a failed load mounts the page again.
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => setAttempt((n) => n + 1)
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
   return lessonId ? (
-    <LessonDetail key={lessonId} username={username} id={lessonId} role={role} />
+    <LessonDetail
+      key={`${lessonId}:${attempt}`}
+      username={username}
+      id={lessonId}
+      role={role}
+      onRetry={retry}
+    />
   ) : (
-    <LessonList username={username} />
+    <LessonList key={attempt} username={username} onRetry={retry} />
   )
 }
 
@@ -60,10 +75,10 @@ interface ListData {
   progress: Map<string, PuzzleProgress>
 }
 
-function LessonList({ username }: { username: string }) {
+function LessonList({ username, onRetry }: { username: string; onRetry: () => void }) {
   const [now] = useState(() => Date.now())
-  const [attempt, setAttempt] = useState(0)
   const [data, setData] = useState<ListData | 'error' | null>(null)
+  const [matches, setMatches] = useState<Map<string, RangedMatches>>(new Map())
 
   useEffect(() => {
     let active = true
@@ -73,8 +88,12 @@ function LessonList({ username }: { username: string }) {
       listPuzzleProgress(username),
     ]).then(
       ([lessons, lines, progress]) => {
-        if (active)
-          setData({ lessons, progress, started: startedLessons(Object.keys(lines), progress) })
+        if (!active) return
+        setData({ lessons, progress, started: startedLessons(Object.keys(lines), progress) })
+        // The cards do not wait for the user's games.
+        void loadLessonMatches(username, lessons, now).then((found) => {
+          if (active) setMatches(found)
+        })
       },
       () => {
         if (active) setData('error')
@@ -83,7 +102,7 @@ function LessonList({ username }: { username: string }) {
     return () => {
       active = false
     }
-  }, [username, attempt])
+  }, [username, now])
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,19 +113,20 @@ function LessonList({ username }: { username: string }) {
       {data === null ? (
         <p className="text-slate-400">{t('app.loading')}</p>
       ) : data === 'error' ? (
-        <LoadError
-          onRetry={() => {
-            setData(null)
-            setAttempt((n) => n + 1)
-          }}
-        />
+        <LoadError onRetry={onRetry} />
       ) : data.lessons.length === 0 ? (
         <p className="text-slate-400">{t('lessons.empty')}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data.lessons.map((lesson) => (
             <li key={lesson.id}>
-              <LessonCard username={username} lesson={lesson} data={data} now={now} />
+              <LessonCard
+                username={username}
+                lesson={lesson}
+                data={data}
+                matches={matches.get(lesson.id)}
+                now={now}
+              />
             </li>
           ))}
         </ul>
@@ -119,11 +139,13 @@ function LessonCard({
   username,
   lesson,
   data,
+  matches,
   now,
 }: {
   username: string
   lesson: LessonIndexEntry
   data: ListData
+  matches: RangedMatches | undefined
   now: number
 }) {
   const due = ROLES.some((role) => {
@@ -163,6 +185,14 @@ function LessonCard({
           {localText(lesson.title)}
         </span>
         <span className="text-xs text-slate-400">{localText(lesson.opening)}</span>
+        {matches && matches.counts.refute.entered > 0 && (
+          <span className="text-xs font-semibold text-red-200">
+            {t('lessons.card.met', {
+              entered: matches.counts.refute.entered,
+              fell: matches.counts.refute.fell,
+            })}
+          </span>
+        )}
         <span className="mt-auto text-xs text-slate-400">
           {t('lessons.trapBy', { color: t(`color.${lesson.trapSide}`) })} ·{' '}
           {lesson.channel ?? t('lessons.classic')}
@@ -176,15 +206,17 @@ function LessonDetail({
   username,
   id,
   role: routeRole,
+  onRetry,
 }: {
   username: string
   id: string
   role: LessonRole | null
+  onRetry: () => void
 }) {
-  const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<
     { lesson: VideoLesson; progress: Map<string, PuzzleProgress> } | 'error' | null
   >(null)
+  const [ownGame, setOwnGame] = useState<{ match: LessonGame; run: number } | null>(null)
 
   useEffect(() => {
     let active = true
@@ -199,7 +231,7 @@ function LessonDetail({
     return () => {
       active = false
     }
-  }, [id, username, attempt])
+  }, [id, username])
 
   const back = (
     <a
@@ -216,29 +248,34 @@ function LessonDetail({
         {loaded === null ? (
           <p className="text-slate-400">{t('app.loading')}</p>
         ) : (
-          <LoadError
-            onRetry={() => {
-              setLoaded(null)
-              setAttempt((n) => n + 1)
-            }}
-          />
+          <LoadError onRetry={onRetry} />
         )}
       </div>
     )
   }
   const { lesson, progress } = loaded
+  const startFromGame = (match: LessonGame) => {
+    setOwnGame({ match, run: (ownGame?.run ?? 0) + 1 })
+    document.getElementById(TRAINER_ID)?.scrollIntoView({ behavior: 'smooth' })
+  }
   const role = routeRole ?? defaultRole(lesson.soundness)
   return (
     <div className="flex flex-col gap-5">
       {back}
       <LessonHeader lesson={lesson} />
       <RolePicker username={username} lesson={lesson} role={role} />
+      <LessonGames username={username} lesson={lesson} role={role} onStart={startFromGame} />
       <RoleTrainer
-        key={role}
+        key={`${role}:${ownGame?.match.role === role ? ownGame.run : 0}`}
+        ownGame={ownGame?.match.role === role ? ownGame.match : null}
+        onFullLesson={() => setOwnGame(null)}
         username={username}
         lesson={lesson}
         role={role}
-        initialProgress={progress.get(lessonProgressId(lesson.id, role))}
+        progress={progress.get(lessonProgressId(lesson.id, role))}
+        onProgress={(next) =>
+          setLoaded({ lesson, progress: new Map(progress).set(next.puzzleId, next) })
+        }
       />
     </div>
   )
@@ -335,15 +372,31 @@ function RoleTrainer({
   username,
   lesson,
   role,
-  initialProgress,
+  progress,
+  onProgress,
+  ownGame,
+  onFullLesson,
 }: {
   username: string
   lesson: VideoLesson
   role: LessonRole
-  initialProgress: PuzzleProgress | undefined
+  progress: PuzzleProgress | undefined
+  onProgress: (next: PuzzleProgress) => void
+  /** Set when practising from the position of one of the user's games. */
+  ownGame: LessonGame | null
+  onFullLesson: () => void
 }) {
-  const guide = useMemo(() => compileVideoLesson(lesson)[role], [lesson, role])
-  const [progress, setProgress] = useState(initialProgress)
+  const guide = useMemo(
+    () => compileVideoLesson(lesson, { fromEntry: ownGame !== null })[role],
+    [lesson, role, ownGame],
+  )
+  // Only the state at the start decides the mode; saving a result must not switch it.
+  const [startMode] = useState<LineResult['mode']>(progress || ownGame ? 'practice' : 'learn')
+  // Open the line about the very move they had to find in that game.
+  const ownLine =
+    ownGame && role === 'refute'
+      ? lesson.refute.find((b) => (b.fromPly ?? lesson.setup.length) === ownGame.decisionPly)
+      : undefined
   const [solved, setSolved] = useState<ReadonlySet<string>>(new Set())
   const [practised, setPractised] = useState(false)
 
@@ -362,12 +415,29 @@ function RoleTrainer({
     if (attempt.result === null || !countsForReview(progress, attempt.result, now)) return
     const puzzleId = lessonProgressId(lesson.id, role)
     const next = recordAttempt(progress, { puzzleId, username }, attempt.result, now)
-    setProgress(next)
+    onProgress(next)
     void savePuzzleProgress(next)
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div id={TRAINER_ID} className="flex scroll-mt-4 flex-col gap-4">
+      {ownGame && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-600/60 bg-sky-950/35 px-4 py-3 text-sm text-sky-100">
+          <p>
+            {t('lessons.games.from', {
+              opponent: opponentOf(ownGame.game).username,
+              date: formatDate(ownGame.game.endTime),
+            })}
+          </p>
+          <button
+            type="button"
+            onClick={onFullLesson}
+            className="font-semibold text-sky-300 hover:underline"
+          >
+            {t('lessons.games.full')}
+          </button>
+        </div>
+      )}
       {practised && (
         <p role="status" className="text-sm text-slate-300">
           🔁{' '}
@@ -378,12 +448,13 @@ function RoleTrainer({
       )}
       <OpeningTrainer
         initialGuideId={guide.id}
+        initialLineId={ownLine?.id ?? null}
         guides={[guide]}
         progressKey={LESSON_PROGRESS_KEY}
         embedded
         variationsText={t('lessons.lines')}
         offbookText={t('lessons.rule')}
-        initialMode={initialProgress ? 'practice' : 'learn'}
+        initialMode={startMode}
         onLineResult={onLineResult}
       />
     </div>
