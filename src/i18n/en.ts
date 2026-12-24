@@ -1162,6 +1162,7 @@ export const en: Record<MessageKey, string> = {
   'lessons.games.refute.played': 'You played {san} on move {move}.',
   'lessons.games.attack.played': 'Your opponent played {san} on move {move}.',
   'lessons.games.win': 'Your winning chance: {before} → {after}.',
+  'lessons.games.more': '{count|# more game|# more games}',
   'lessons.games.start': 'Start from your game',
   'lessons.games.open': 'Open the game',
   'lessons.games.bot': 'Play a bot from here',

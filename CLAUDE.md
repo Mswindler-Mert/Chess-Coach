@@ -1065,3 +1065,33 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Zenginleştirilmiş Türkçe taktik & oyun sonu tek satırlık yorumları (`core/analysis/moveComment.ts`, `ui/moveComment.ts`, `i18n/tr.ts`, `en.ts`):**
   - `allowed-fork`, `allowed-pin`, `allowed-skewer`, `discovered-attack`, `overloaded-piece` yorumlarına `move: better` ve PV'den çıkarılan somut hedef taş/kare ayrıntıları (`targetPiece`, `doubleCheck`, `missed-free-piece` için `piece` + `square`) eklendi (PV boşsa eski genel metne düşer).
   - Oyun sonu evresi için 4 yeni yorum: `stalemate-blunder`, `allowed-promotion`, `missed-promotion`, `passed-pawn-push`. Tüm 35 yeni anahtar hem `tr.ts` hem `en.ts`'e eklendi.
+
+### Video dersleri: tuzaklar ve çürütmeleri (2026-12-24, `feat/video-dersleri`)
+- **Ders = `public/lessons/<id>.json`** (`core/lessons/types.ts`, `VideoLesson`): `setup` (kilit konuma kadar),
+  `attack` (yem + ceza), `refute` (doğru cevaplar; `fromPly` ile daha erken başlayabilir). `video: null` = elle yazılmış
+  kulüp klasiği (`club-…`), videodan gelen `yt-<videoId>`. Liste ve maç eşleştirici sadece `index.json` okur.
+- **Doğrulama kilidi:** şema (`schema.ts`, bilinmeyen alan/HTML/bağlantı reddedilir) → yasal hamle (`expand.ts`) → notlar tahtayla
+  uyumlu mu (`textCheck.ts`) → Stockfish (`engineCheck.ts`: yem ≥ 20 kayıp, öğretilen hamle ≤ 5, ceza mat / ≥ 2 materyal /
+  ≥ %75). `contentHash` damgası motor kontrolünden sonra değişen dersi testte düşürür. **Ders elle değişirse
+  `npm run lessons`** (derinlik 16, damga + index). `soundness`: tuzağı kuranın en kötü hazırlık hamlesi > 5 → `risky`,
+  ≥ 20 → `unsound`; riskli derste önce "Çürüt" önerilir.
+- **Ekran (`#/u/:user/videos[/:ders[/:rol]]`):** ders `compileVideoLesson` ile `OpeningGuide`'a çevrilir, tahta `OpeningTrainer`.
+  Eşit iyi hamleler (`acceptAlso`) övülür, hat kendi hamlesiyle sürer. Tekrar: Leitner `video:<ders>:<rol>` (sadece pratik modu,
+  bütün hatlar bitince). Özet'te "Yeni eklendi" kartı (21 gün). Dersler service worker önbelleğinde.
+- **Kendi maçları (`core/lessons/match.ts`):** PGN metninden SAN okunur (`core/games/sanTokens.ts`), chess.js sadece hamle sırası
+  farklı adaylarda çalışır (236 maç 2 ms, 2593 maç 27 ms). Girdin / düştün / maçı kaybettin ayrı sayılır; "tuzak yüzünden kaybettin"
+  denmez. Seçili aralık boşsa tüm maçlar, o da boşsa bölüm gizli.
+- **Repertuvar raporu hızlandı:** `analyzeRepertoireDeviations` artık maçları tekrar oynatmaz, yazılı hamleleri karşılaştırır. Açılışlar
+  sayfasında ana thread kilidi 3503 → 59 ms (dev sunucusu, 236 maç; 900 maçta çıktı birebir aynı).
+- **Serbest dene (`ui/FreePlay.tsx`):** ders hattı `VariationTree`'nin ilk dalı (`variationFromLine`). `ExplorePanel` ve canlı motor
+  hook'u (`ui/explore.ts`, `useLiveExplore`) `GamePage`'den ayrıldı, ikisi de aynı kodu kullanır.
+- **Kürasyon (`.github/workflows/video-lessons.yml`, `scripts/curate.ts`):** `find` → `read` (**tek** `GEMINI_API_KEY` işi) →
+  `check` (chess.js + Stockfish) → `propose` (**tek** yazma yetkili iş, npm çalıştırmaz). Hiçbir işte anahtar ve yazma yetkisi
+  birlikte yok; `tests/curation.test.ts` bunu denetler. İki model bağımsız okur (`core/lessons/curate.ts`, `agree`): hazırlık
+  hamleleri birebir aynı olmalı, hatların sadece ortak başı kalır. Yayın her zaman PR onayıyla.
+  - Kanallar, açılışlar, modeller: `config/video-lessons.json`. Kimliği bilinmeyen kanal `"TODO"` + `enabled: false`; açık kanalda
+    geçersiz kimlik hata verir. İstem değişirse `PROMPT_VERSION` artır.
+  - RSS'te video süresi yok: çok uzun videonun ilk 20 dakikası okunur; Shorts/canlı `UULF` listesiyle elenir (belgesiz, yoksa düz akış).
+  - **Canlı Gemini çağrısı henüz hiç yapılmadı.** Sahte yanıtlar belgedeki biçime göre elle yazıldı (`npm run curate:mock`).
+  - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
+- **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).

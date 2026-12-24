@@ -55,9 +55,73 @@ export function LessonGames({
         .slice(0, SHOWN),
     [matches, role],
   )
-  if (!matches || games.length === 0) return null
+  const [first, ...rest] = games
+  if (!matches || !first) return null
   const counts = matches.counts[role]
   const color = roleColor(lesson.trapSide, role)
+  const row = (match: LessonGame) => {
+    const { game, decisionPly, playedSan } = match
+    const win = wins.get(game.id)
+    return (
+      <li key={game.id} className="flex flex-col gap-2 py-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span
+            className={`rounded-md px-2 py-0.5 text-xs font-bold ${outcomeStyles[game.outcome]}`}
+          >
+            {t(`outcome.${game.outcome}`)}
+          </span>
+          <span className="font-medium text-slate-100">{opponentOf(game).username}</span>
+          <span className="text-xs text-slate-400">{formatDate(game.endTime)}</span>
+          {match.fell && (
+            <span className="rounded-md bg-red-500/20 px-2 py-0.5 text-xs font-semibold text-red-200">
+              {t(`lessons.games.${role}.fellBadge`)}
+            </span>
+          )}
+        </div>
+        {playedSan && (
+          <p className="text-sm text-slate-300">
+            {t(`lessons.games.${role}.played`, { move: moveNo(decisionPly), san: playedSan })}
+            {role === 'refute' && win && (
+              <>
+                {' '}
+                {t('lessons.games.win', {
+                  before: formatPercent(win.before / 100),
+                  after: formatPercent(win.after / 100),
+                })}
+              </>
+            )}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={() => onStart(match)}
+            className="min-h-10 rounded-xl bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+          >
+            {t('lessons.games.start')}
+          </button>
+          <a
+            href={routeHref({ name: 'game', username, id: game.id, ply: decisionPly + 1 })}
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 px-3 text-slate-200 hover:border-slate-500"
+          >
+            {t('lessons.games.open')}
+          </a>
+          <a
+            href={routeHref({
+              name: 'rivals',
+              username,
+              tab: 'nemesis',
+              fen: entry.entryFen,
+              color,
+            })}
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 px-3 text-slate-200 hover:border-slate-500"
+          >
+            {t('lessons.games.bot')}
+          </a>
+        </div>
+      </li>
+    )
+  }
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
@@ -75,71 +139,15 @@ export function LessonGames({
           </div>
         ))}
       </dl>
-      <ul className="flex flex-col divide-y divide-slate-800">
-        {games.map((match) => {
-          const { game, decisionPly, playedSan } = match
-          const win = wins.get(game.id)
-          return (
-            <li key={game.id} className="flex flex-col gap-2 py-3">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span
-                  className={`rounded-md px-2 py-0.5 text-xs font-bold ${outcomeStyles[game.outcome]}`}
-                >
-                  {t(`outcome.${game.outcome}`)}
-                </span>
-                <span className="font-medium text-slate-100">{opponentOf(game).username}</span>
-                <span className="text-xs text-slate-400">{formatDate(game.endTime)}</span>
-                {match.fell && (
-                  <span className="rounded-md bg-red-500/20 px-2 py-0.5 text-xs font-semibold text-red-200">
-                    {t(`lessons.games.${role}.fellBadge`)}
-                  </span>
-                )}
-              </div>
-              {playedSan && (
-                <p className="text-sm text-slate-300">
-                  {t(`lessons.games.${role}.played`, { move: moveNo(decisionPly), san: playedSan })}
-                  {role === 'refute' && win && (
-                    <>
-                      {' '}
-                      {t('lessons.games.win', {
-                        before: formatPercent(win.before / 100),
-                        after: formatPercent(win.after / 100),
-                      })}
-                    </>
-                  )}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <button
-                  type="button"
-                  onClick={() => onStart(match)}
-                  className="min-h-10 rounded-xl bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
-                >
-                  {t('lessons.games.start')}
-                </button>
-                <a
-                  href={routeHref({ name: 'game', username, id: game.id, ply: decisionPly + 1 })}
-                  className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 px-3 text-slate-200 hover:border-slate-500"
-                >
-                  {t('lessons.games.open')}
-                </a>
-                <a
-                  href={routeHref({
-                    name: 'rivals',
-                    username,
-                    tab: 'nemesis',
-                    fen: entry.entryFen,
-                    color,
-                  })}
-                  className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 px-3 text-slate-200 hover:border-slate-500"
-                >
-                  {t('lessons.games.bot')}
-                </a>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <ul>{row(first)}</ul>
+      {rest.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-300 hover:text-white">
+            {t('lessons.games.more', { count: rest.length })}
+          </summary>
+          <ul className="mt-1 flex flex-col divide-y divide-slate-800">{rest.map(row)}</ul>
+        </details>
+      )}
     </section>
   )
 }

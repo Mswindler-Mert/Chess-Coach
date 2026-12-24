@@ -1152,6 +1152,7 @@ export const tr = {
   'lessons.games.refute.played': '{move}. hamlede {san} oynadın.',
   'lessons.games.attack.played': 'Rakip {move}. hamlede {san} oynadı.',
   'lessons.games.win': 'Kazanma şansın: {before} → {after}.',
+  'lessons.games.more': '{count} maç daha',
   'lessons.games.start': 'Kendi maçından başla',
   'lessons.games.open': 'Maçı aç',
   'lessons.games.bot': 'Bu konumdan bota karşı oyna',
