@@ -72,6 +72,7 @@ describe('groupForRoute & groupForSection', () => {
     expect(groupForRoute({ name: 'vision', username: 'alice' })?.id).toBe('training')
     expect(groupForRoute({ name: 'openings', username: 'alice' })?.id).toBe('lessons')
     expect(groupForRoute({ name: 'tactics', username: 'alice' })?.id).toBe('lessons')
+    expect(groupForRoute({ name: 'videos', username: 'alice' })?.id).toBe('lessons')
     expect(groupForRoute({ name: 'endgames', username: 'alice' })?.id).toBe('lessons')
   })
 

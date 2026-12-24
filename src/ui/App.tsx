@@ -22,6 +22,7 @@ import {
   PuzzlePage,
   RivalsPage,
   TacticsPage,
+  VideosPage,
   VisionPage,
 } from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
@@ -256,6 +257,14 @@ export default function App() {
                 username={route.username}
                 initialGuideId={route.guide ?? null}
                 initialLineId={route.line ?? null}
+              />
+            )}
+            {route.name === 'videos' && (
+              <VideosPage
+                key={`${route.username}:${route.lesson ?? ''}`}
+                username={route.username}
+                lessonId={route.lesson ?? null}
+                role={route.role ?? null}
               />
             )}
             {route.name === 'openings' && (

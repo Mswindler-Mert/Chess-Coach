@@ -157,6 +157,14 @@ describe('compileVideoLesson', () => {
     expect(lessonProgressId('club-x', 'refute')).toBe('video:club-x:refute')
   })
 
+  it('does not give a refutation away in its cue', () => {
+    for (const line of guides.refute.lines) {
+      expect(line.when.tr + line.when.en).not.toContain(line.moves[0]!.san)
+      expect(line.when.tr).toMatch(/Karar senin: [45]\. hamle/)
+    }
+    expect(guides.attack.lines[0]!.when.tr).toBe('Rakip 5.Nxf7 oynarsa')
+  })
+
   it('plays the attack from move one to mate', () => {
     const steps = buildOpeningSteps(guides.attack, 'main')
     expect(steps[0]!.san).toBe('e4')

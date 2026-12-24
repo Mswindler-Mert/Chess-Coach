@@ -1,5 +1,5 @@
 import type { Color } from '../games/model'
-import type { GuideMove, OpeningGuide, OpeningLine } from '../openings/guides'
+import type { BilingualText, GuideMove, OpeningGuide, OpeningLine } from '../openings/guides'
 import { entryPlyOf, expandLesson } from './expand'
 import { otherColor, type LessonBranch, type LessonRole, type VideoLesson } from './types'
 
@@ -34,10 +34,7 @@ export function compileVideoLesson(lesson: VideoLesson): Record<LessonRole, Open
     return {
       id: branch.id,
       title: branch.title,
-      when: {
-        tr: `${moveNumber(fromPly)} ${role === 'attack' ? 'Rakip' : 'Sen'}: ${branch.moves[0]!.san}`,
-        en: `${moveNumber(fromPly)} ${role === 'attack' ? 'Opponent' : 'You'}: ${branch.moves[0]!.san}`,
-      },
+      when: whenText(branch, role, fromPly),
       ...(skipSetup ? { startFen: setup[fromPly - 1]!.fenAfter } : {}),
       moves,
     }
@@ -55,6 +52,17 @@ export function compileVideoLesson(lesson: VideoLesson): Record<LessonRole, Open
     lines: lesson[role].map((branch) => toLine(branch, role)),
   })
   return { attack: guide('attack'), refute: guide('refute') }
+}
+
+/** The cue under a line's title. A refute line must not give its own answer away. */
+function whenText(branch: LessonBranch, role: LessonRole, fromPly: number): BilingualText {
+  const move = `${moveNumber(fromPly)}${branch.moves[0]!.san}`
+  return role === 'attack'
+    ? { tr: `Rakip ${move} oynarsa`, en: `If the opponent plays ${move}` }
+    : {
+        tr: `Karar senin: ${Math.floor(fromPly / 2) + 1}. hamle`,
+        en: `Your decision: move ${Math.floor(fromPly / 2) + 1}`,
+      }
 }
 
 /** "4." for White's fourth move, "4…" for Black's, after `ply` half-moves. */
