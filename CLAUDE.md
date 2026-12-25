@@ -1099,6 +1099,8 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - Kanallar, açılışlar, modeller: `config/video-lessons.json`. Kimliği bilinmeyen kanal `"TODO"` + `enabled: false`; açık kanalda
     geçersiz kimlik hata verir. İstem değişirse `PROMPT_VERSION` artır.
   - RSS'te video süresi yok: çok uzun videonun ilk 20 dakikası okunur; Shorts/canlı `UULF` listesiyle elenir (belgesiz, yoksa düz akış).
-  - **Canlı Gemini çağrısı henüz hiç yapılmadı.** Sahte yanıtlar belgedeki biçime göre elle yazıldı (`npm run curate:mock`).
+  - **Okuyucu modeller ücretsiz katmanda olmalı** (`gemini-helium`, `gemini-4-hydrogen`). İlk canlı deneme (2026-12-25)
+    `gemini-4-neon` ile HTTP 429 aldı; Google'ın fiyat sayfasına göre Neon ve Carbon ücretsiz katmanda yok. Hata kaydı artık dolan
+    kotayı da yazar. **Başarılı bir canlı okuma henüz olmadı;** sahte yanıtlar elle yazıldı (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
 - **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).
