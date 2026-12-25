@@ -1095,12 +1095,14 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Kürasyon (`.github/workflows/video-lessons.yml`, `scripts/curate.ts`):** `find` → `read` (**tek** `GEMINI_API_KEY` işi) →
   `check` (chess.js + Stockfish) → `propose` (**tek** yazma yetkili iş, npm çalıştırmaz). Hiçbir işte anahtar ve yazma yetkisi
   birlikte yok; `tests/curation.test.ts` bunu denetler. İki model bağımsız okur (`core/lessons/curate.ts`, `agree`): hazırlık
-  hamleleri birebir aynı olmalı, hatların sadece ortak başı kalır. Yayın her zaman PR onayıyla.
+  hamleleri birebir aynı olmalı, hatların sadece ortak başı kalır; aynı hamleyle başlayan hatlardan ilki kalır. Yayın her zaman PR onayıyla.
   - Kanallar, açılışlar, modeller: `config/video-lessons.json`. Kimliği bilinmeyen kanal `"TODO"` + `enabled: false`; açık kanalda
     geçersiz kimlik hata verir. İstem değişirse `PROMPT_VERSION` artır.
   - RSS'te video süresi yok: çok uzun videonun ilk 20 dakikası okunur; Shorts/canlı `UULF` listesiyle elenir (belgesiz, yoksa düz akış).
   - **Okuyucu modeller ücretsiz katmanda olmalı** (`gemini-helium`, `gemini-4-hydrogen`). İlk canlı deneme (2026-12-25)
     `gemini-4-neon` ile HTTP 429 aldı; Google'ın fiyat sayfasına göre Neon ve Carbon ücretsiz katmanda yok. Hata kaydı artık dolan
-    kotayı da yazar. **Başarılı bir canlı okuma henüz olmadı;** sahte yanıtlar elle yazıldı (`npm run curate:mock`).
+    kotayı da yazar. Ücretsiz modellerle ilk canlı okuma aynı gün başarılı oldu (`W8xHXaAsjbg`), ama videodaki tuzağı Stockfish
+    haklı olarak eledi (yem yalnızca %1 kaybettiriyor). **Henüz canlı okumadan ders çıkmadı;** sahte yanıtlar elle yazıldı
+    (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
 - **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).

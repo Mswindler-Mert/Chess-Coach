@@ -110,6 +110,17 @@ describe('agree (double reading)', () => {
     expect(result.ok && result.value.draft.refute.map((b) => b.moves.length)).toEqual([1, 3])
   })
 
+  it('keeps the first of two lines that start with the same move, whatever their order', () => {
+    const main = { title: text, moves: moves('Nxf7 Qxg2 Rf1 Qxe4+') }
+    const later = { title: text, moves: moves('Nxf7 Qxg2 Nxh8 Qxh1+') }
+    const result = agree(answer({ attack: [main, later] }), answer({ attack: [later, main] }))
+    const attack = result.ok ? result.value.draft.attack : []
+    expect(attack.map((b) => b.moves.map((m) => m.san).join(' '))).toEqual(['Nxf7 Qxg2 Rf1 Qxe4+'])
+    expect(result.ok && result.value.dropped).toEqual([
+      'attack-2: starts with the same move as attack-1',
+    ])
+  })
+
   it('drops a side branch with an impossible move and says so', () => {
     const misread = answer()
     misread.refute[1] = { title: text, fromMove: 5, moves: moves('Bxf7+ Kf8 O-O Nxc2 Nxd8') }

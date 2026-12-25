@@ -71,9 +71,20 @@ function canonicalise(draft: LessonDraft): Outcome<DraftResult> {
 
 const sansOf = (moves: readonly LessonMove[]) => moves.map((m) => m.san)
 
+const startsLike = (a: LessonBranch) => (b: LessonBranch) =>
+  a.fromPly === b.fromPly && a.moves[0]?.san === b.moves[0]?.san
+
+/** How many moves two lines share from the start. */
+function sharedLength(a: readonly LessonMove[], b: readonly LessonMove[]): number {
+  let length = 0
+  while (length < Math.min(a.length, b.length) && a[length]!.san === b[length]!.san) length++
+  return length
+}
+
 /**
  * Combines two independent readings of the same video. The way into the trap must be identical;
- * each branch keeps only the moves both readings saw. Texts come from the first reading.
+ * each branch keeps only the moves both readings saw. Texts come from the first reading. Of the
+ * lines that start with the same move only the first stays, since `expandLesson` refuses such pairs.
  */
 export function agree(first: unknown, second: unknown): Outcome<DraftResult> {
   const reads = [first, second].map((input, i): Outcome<DraftResult> => {
@@ -98,31 +109,31 @@ export function agree(first: unknown, second: unknown): Outcome<DraftResult> {
   if (errors.length > 0) return { ok: false, errors }
 
   const dropped = a.value.dropped
-  const common = (name: 'attack' | 'refute', learner: 'white' | 'black') =>
-    one[name].flatMap((branch): LessonBranch[] => {
-      const twin = two[name].find(
-        (other) => other.fromPly === branch.fromPly && other.moves[0]?.san === branch.moves[0]?.san,
-      )
-      if (!twin) {
+  const common = (name: 'attack' | 'refute', learner: 'white' | 'black') => {
+    const kept: LessonBranch[] = []
+    for (const branch of one[name]) {
+      const earlier = kept.find(startsLike(branch))
+      if (earlier) {
+        dropped.push(`${branch.id}: starts with the same move as ${earlier.id}`)
+        continue
+      }
+      const twins = two[name].filter(startsLike(branch))
+      if (twins.length === 0) {
         dropped.push(`${branch.id}: only one reading has it`)
-        return []
+        continue
       }
-      let length = 0
-      while (
-        length < Math.min(branch.moves.length, twin.moves.length) &&
-        branch.moves[length]!.san === twin.moves[length]!.san
-      ) {
-        length++
-      }
+      let length = Math.max(...twins.map((twin) => sharedLength(branch.moves, twin.moves)))
       // The defender starts both kinds of branch; end on a move the user gets to play.
       const learnerStarts = learner !== one.trapSide
       if (length % 2 !== (learnerStarts ? 1 : 0)) length--
       if (length < (learnerStarts ? 1 : 2)) {
         dropped.push(`${branch.id}: the readings agree on too few moves`)
-        return []
+        continue
       }
-      return [{ ...branch, moves: branch.moves.slice(0, length) }]
-    })
+      kept.push({ ...branch, moves: branch.moves.slice(0, length) })
+    }
+    return kept
+  }
   const attack = common('attack', one.trapSide)
   const refute = common('refute', otherColor(one.trapSide))
   if (attack[0]?.id !== 'attack-1') errors.push('the readings disagree on the trap itself')

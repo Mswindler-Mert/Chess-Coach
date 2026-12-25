@@ -1,7 +1,7 @@
 import { LIMITS } from '../../src/core/lessons/schema'
 
 /** Raise this when the prompt or the answer's shape changes; lessons carry it in their stamp. */
-export const PROMPT_VERSION = 1
+export const PROMPT_VERSION = 2
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models'
 const RETRY_WAITS_MS = [15_000, 45_000]
@@ -66,6 +66,8 @@ Fields:
   sides' moves, until mate or until the gain is clear. At most ${LIMITS.branchPlies} half-moves. The main line comes first.
 - refute: 1-${LIMITS.branches} correct answers. Each starts with a move of the side the trap is aimed at.
   fromMove is the move number of that first move (4 for "4. Nxd4" or "4... d6"); it may be earlier than the bait.
+- Every line in attack starts with a different move, and so does every line in refute that has the same fromMove.
+  If the video shows several replies later in one line, keep only the reply it explains most.
 - san: standard algebraic notation, no move numbers ("Nxe5", "O-O", "Qxf2#").
 - timestampSec: the second of the video in which the move is on the board.
 - note: one or two short sentences for a beginner on why the move is played. Name only pieces and squares that
