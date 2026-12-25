@@ -384,15 +384,16 @@ export const en: Record<MessageKey, string> = {
 
   'backup.title': 'Back up and move',
   'backup.intro':
-    'Save your analyses and progress to a file and load it on another device (e.g. your phone). Handy for analysing on a computer and training on the phone. Games are not in the file; they are fetched again when you open the same username there.',
+    'Save your analyses, all practice and lesson progress and your records to a file and load it on another device (e.g. your phone). Handy for analysing on a computer and training on the phone. Games are not in the file; they are fetched again when you open the same username there.',
   'backup.export': 'Download backup',
   'backup.import': 'Load backup',
   'backup.exported': '{count|# analysis|# analyses} written to the backup file.',
   'backup.imported':
-    'Loaded: {analyses|# analysis|# analyses} and {progress|# puzzle record|# puzzle records} updated. Reloading…',
+    'Loaded: {analyses|# analysis|# analyses} and {progress|# puzzle record|# puzzle records} updated; lesson progress and best scores combined. Reloading…',
   'backup.error.not-json': 'This file could not be read (not JSON).',
   'backup.error.format': 'This is not a Chess Coach backup.',
-  'backup.error.version': 'This backup is from an unsupported version.',
+  'backup.error.version':
+    'This backup is from another version of the app. Update the app, then try again.',
   'backup.error.shape': 'The backup file looks damaged.',
 
   'home.site.label': 'Where are your games?',

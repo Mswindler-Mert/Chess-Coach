@@ -1,9 +1,11 @@
 import type { GameAnalysis } from '../analysis/types'
-import type { ActivityLog } from '../training/daily'
+import type { ActivityLog, DailyBreakdownLog, DailyCounts } from '../training/daily'
 import type { PuzzleProgress } from '../training/leitner'
+import { VISION_MODES, type VisionMode } from '../training/vision'
 
 export const BACKUP_FORMAT = 'chess-coach-backup'
-export const BACKUP_VERSION = 1
+/** Version 2 added everything in `PracticeProgress`; version 1 files are still read. */
+export const BACKUP_VERSION = 2
 
 /** One stored analysis, as in the database. */
 export interface BackupAnalysis extends GameAnalysis {
@@ -22,11 +24,29 @@ export interface EndgameProgress {
   bestMoves: number | null
 }
 
+/** Best result in the reflex game. */
+export interface ReflexBest {
+  bestScore: number
+  bestStreak: number
+}
+
+/** Finished lesson lines, records and the daily goal's categories (since version 2). */
+export interface PracticeProgress {
+  openingProgress: Record<string, boolean>
+  tacticProgress: Record<string, boolean>
+  /** Finished lines of the video lessons. */
+  lessonProgress: Record<string, boolean>
+  visionBest: Partial<Record<VisionMode, number>>
+  /** By username. */
+  reflexBest: Record<string, ReflexBest>
+  dailyBreakdown: DailyBreakdownLog
+}
+
 /**
  * Everything that is expensive to rebuild: analyses and training progress. Games are left out
  * (they are fetched again from Chess.com), and so are device preferences (filters, depth, language).
  */
-export interface Backup {
+export interface Backup extends PracticeProgress {
   format: typeof BACKUP_FORMAT
   version: typeof BACKUP_VERSION
   exportedAt: number
@@ -98,6 +118,54 @@ function cleanRecord<T>(record: Record<string, unknown>, check: (v: unknown) => 
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
+const isScore = (v: unknown): v is number => isFiniteNumber(v) && v >= 0
+
+const isReflexBest = (v: unknown): v is ReflexBest =>
+  isObject(v) && isScore(v.bestScore) && isScore(v.bestStreak)
+
+/** A category may be missing (0), but not be something else than a count. */
+const isDailyCounts = (v: unknown): v is Partial<DailyCounts> =>
+  isObject(v) && [v.puzzles, v.openings, v.sparring].every((n) => n === undefined || isCount(n))
+
+/** Reads the version 2 part of a backup file. Null when any of it is damaged. */
+function readPractice(data: Record<string, unknown>): PracticeProgress | null {
+  const read = <T>(value: unknown, check: (v: unknown) => v is T) =>
+    isObject(value) ? cleanRecord(value, check) : null
+  const openingProgress = read(data.openingProgress, isBoolean)
+  const tacticProgress = read(data.tacticProgress, isBoolean)
+  const lessonProgress = read(data.lessonProgress, isBoolean)
+  const visionBest = read(data.visionBest, isScore)
+  const reflexBest = read(data.reflexBest, isReflexBest)
+  const days = read(data.dailyBreakdown, isDailyCounts)
+  if (
+    !openingProgress ||
+    !tacticProgress ||
+    !lessonProgress ||
+    !visionBest ||
+    !reflexBest ||
+    !days
+  ) {
+    return null
+  }
+  return {
+    openingProgress,
+    tacticProgress,
+    lessonProgress,
+    visionBest: mergeVisionBest({}, visionBest),
+    reflexBest,
+    dailyBreakdown: mergeDailyBreakdown({}, days),
+  }
+}
+
+const NO_PRACTICE: Record<keyof PracticeProgress, object> = {
+  openingProgress: {},
+  tacticProgress: {},
+  lessonProgress: {},
+  visionBest: {},
+  reflexBest: {},
+  dailyBreakdown: {},
+}
 
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
 export function readBackup(text: string): BackupCheck {
@@ -108,7 +176,7 @@ export function readBackup(text: string): BackupCheck {
     return { ok: false, error: 'not-json' }
   }
   if (!isObject(data) || data.format !== BACKUP_FORMAT) return { ok: false, error: 'format' }
-  if (data.version !== BACKUP_VERSION) return { ok: false, error: 'version' }
+  if (data.version !== 1 && data.version !== BACKUP_VERSION) return { ok: false, error: 'version' }
   const { analyses, puzzleProgress, endgameProgress, activityLog, usernames } = data
   if (
     !Array.isArray(analyses) ||
@@ -124,10 +192,17 @@ export function readBackup(text: string): BackupCheck {
   }
   const endgames = cleanRecord(endgameProgress, isEndgameProgress)
   const activity = cleanRecord(activityLog, isFiniteNumber)
-  if (!endgames || !activity) return { ok: false, error: 'shape' }
+  const practice = readPractice(data.version === 1 ? NO_PRACTICE : data)
+  if (!endgames || !activity || !practice) return { ok: false, error: 'shape' }
   return {
     ok: true,
-    backup: { ...(data as unknown as Backup), endgameProgress: endgames, activityLog: activity },
+    backup: {
+      ...(data as unknown as Backup),
+      version: BACKUP_VERSION,
+      endgameProgress: endgames,
+      activityLog: activity,
+      ...practice,
+    },
   }
 }
 
@@ -170,10 +245,70 @@ export function mergeEndgameProgress(
   return merged
 }
 
+/** All safe entries of both records; `combine` decides where both have one. */
+function mergeRecords<T>(
+  a: Record<string, T>,
+  b: Record<string, T>,
+  combine: (a: T, b: T) => T,
+): Record<string, T> {
+  const merged = Object.create(null) as Record<string, T>
+  for (const [key, value] of [...safeEntries(a), ...safeEntries(b)]) {
+    const current = merged[key]
+    merged[key] = current === undefined ? value : combine(current, value)
+  }
+  return merged
+}
+
 /** Activity from two devices: the larger count per day (the same exercise is not counted twice). */
 export function mergeActivityLog(a: ActivityLog, b: ActivityLog): ActivityLog {
-  const merged: ActivityLog = Object.create(null) as ActivityLog
-  for (const [day, n] of safeEntries(a)) merged[day] = n
-  for (const [day, n] of safeEntries(b)) merged[day] = Math.max(merged[day] ?? 0, n)
+  return mergeRecords(a, b, Math.max)
+}
+
+/** Finished lines from two devices: finished on either one counts. */
+export function mergeDone(
+  a: Record<string, boolean>,
+  b: Record<string, boolean>,
+): Record<string, boolean> {
+  return mergeRecords(a, b, (x, y) => x || y)
+}
+
+/** The better score per mode; anything that is not a mode is left out. */
+export function mergeVisionBest(
+  a: PracticeProgress['visionBest'],
+  b: PracticeProgress['visionBest'],
+): PracticeProgress['visionBest'] {
+  const merged: PracticeProgress['visionBest'] = {}
+  for (const mode of VISION_MODES) {
+    const best = Math.max(a[mode] ?? 0, b[mode] ?? 0)
+    if (best > 0) merged[mode] = best
+  }
+  return merged
+}
+
+/** The best score and the best streak per user; they may come from different devices. */
+export function mergeReflexBest(
+  a: Record<string, ReflexBest>,
+  b: Record<string, ReflexBest>,
+): Record<string, ReflexBest> {
+  return mergeRecords(a, b, (x, y) => ({
+    bestScore: Math.max(x.bestScore, y.bestScore),
+    bestStreak: Math.max(x.bestStreak, y.bestStreak),
+  }))
+}
+
+/** The larger count per day and category, like `mergeActivityLog`. */
+export function mergeDailyBreakdown(
+  a: Record<string, Partial<DailyCounts>>,
+  b: Record<string, Partial<DailyCounts>>,
+): DailyBreakdownLog {
+  const merged = Object.create(null) as DailyBreakdownLog
+  for (const [day, counts] of [...safeEntries(a), ...safeEntries(b)]) {
+    const current = merged[day]
+    merged[day] = {
+      puzzles: Math.max(current?.puzzles ?? 0, counts.puzzles ?? 0),
+      openings: Math.max(current?.openings ?? 0, counts.openings ?? 0),
+      sparring: Math.max(current?.sparring ?? 0, counts.sparring ?? 0),
+    }
+  }
   return merged
 }
