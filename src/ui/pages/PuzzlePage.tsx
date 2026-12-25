@@ -1,50 +1,22 @@
-import { Chess, type Square } from 'chess.js'
+import type { Square } from 'chess.js'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
 import type { Phase } from '../../core/analysis/types'
 import { opponentOf, type Color } from '../../core/games/model'
-import {
-  intervalDays,
-  planPuzzles,
-  recordAttempt,
-  summarizeLeitner,
-  type PuzzleProgress,
-} from '../../core/training/leitner'
+import { intervalDays, summarizeLeitner, type PuzzleProgress } from '../../core/training/leitner'
 import {
   ALL_PUZZLES,
   comparePuzzleEval,
-  EMPTY_HISTORY,
-  filterPuzzles,
-  resolveCurrentPuzzle,
-  stepHistoryNext,
-  stepHistoryPrev,
   type Puzzle,
   type PuzzleFilter,
-  type PuzzleHistoryState,
 } from '../../core/training/puzzles'
 import { normalizeUsername } from '../../core/api/username'
 import { isAbortError } from '../../core/util/chunked'
-import { getAnalysisDepth } from '../../db/analyses'
 import { getGame } from '../../db/games'
-import {
-  listPuzzleProgress,
-  loadPuzzles,
-  savePuzzleProgress,
-  type PuzzleSet,
-} from '../../db/puzzles'
-import { recordCategoryActivity } from '../../db/daily'
 import { loadErrorPatterns } from '../../db/errorPatterns'
-import {
-  motifWeakness,
-  patternOf,
-  weaknessPriority,
-  type ErrorPattern,
-  type MotifWeakness,
-} from '../../core/training/errorPatterns'
-import { judgeAttempt, type JudgeOutcome } from '../../engine/judge'
-import { getSharedEngine } from '../../engine/shared'
+import { patternOf, type ErrorPattern } from '../../core/training/errorPatterns'
 import { formatNumber, t } from '../../i18n'
-import { explainMistake, type MistakeCoaching } from '../../core/analysis/coachExplain'
+import type { MistakeCoaching } from '../../core/analysis/coachExplain'
 import { buildLineSteps, describeMove } from '../../core/analysis/explainMove'
 import { compareLines, type LineComparison } from '../../core/analysis/lineCompare'
 import { isMotif, MOTIFS, type Motif } from '../../core/analysis/motifs'
@@ -62,13 +34,11 @@ import {
   formatMoveBadge,
   formatPlayedReason,
 } from '../moveText'
-import {
-  buildRecurringMistakeReport,
-  recurringClusterForPuzzle,
-} from '../../core/training/recurringMistakes'
-import { buildPrioritizedPuzzleQueue, formatRecurringClusterSignature } from '../gameViewModel'
+import { recurringClusterForPuzzle } from '../../core/training/recurringMistakes'
+import { formatRecurringClusterSignature } from '../gameViewModel'
+import { usePuzzleAttempt, usePuzzleSession, type Answer, type OnAnswered } from '../puzzleSession'
 import { routeHref } from '../router'
-import { playMoveSan, playSound } from '../sound'
+import { playMoveSan } from '../sound'
 import { useBoardColors } from '../theme'
 
 const SELECTED_STYLE: CSSProperties = { backgroundColor: 'rgba(255, 213, 79, 0.55)' }
@@ -83,8 +53,6 @@ const CAPTURE_TARGET_STYLE: CSSProperties = {
     'radial-gradient(circle, transparent 72%, rgba(0, 0, 0, 0.32) 74%, rgba(0, 0, 0, 0.32) 90%, transparent 92%)',
   cursor: 'pointer',
 }
-/** Delay before animating the opponent's last move when a fresh puzzle opens. */
-const OPPONENT_MOVE_DELAY_MS = 350
 const ARROW_GOOD = 'rgba(16, 185, 129, 0.92)'
 const ARROW_THREAT = 'rgba(249, 115, 22, 0.9)'
 const THREAT_TARGET_STYLE: CSSProperties = {
@@ -98,20 +66,6 @@ const ARROW_BAD = 'rgba(244, 63, 94, 0.85)'
 const PHASES: (Phase | 'all')[] = ['all', 'opening', 'middlegame', 'endgame']
 const COLORS: (Color | 'all')[] = ['all', 'white', 'black']
 const SESSION_GOAL = 5
-
-type Answer =
-  | { status: 'solving' }
-  | { status: 'checking'; uci: string; san: string; fen: string }
-  | {
-      status: 'done'
-      uci: string | null
-      san: string | null
-      fen: string
-      result: JudgeOutcome
-      /** Solved only after a first wrong try (counts as a miss for spaced repetition). */
-      retried?: boolean
-    }
-  | { status: 'error'; message: string }
 
 export function PuzzlePage({
   username: rawUsername,
@@ -139,40 +93,27 @@ function PuzzleTrainer({
   username: string
   initialFilter: PuzzleFilter
 }) {
-  const [now] = useState(() => Date.now())
-  const [set, setSet] = useState<PuzzleSet | null>(null)
-  const [progress, setProgress] = useState<Map<string, PuzzleProgress> | null>(null)
   const [filter, setFilter] = useState<PuzzleFilter>(initialFilter)
-  const [history, setHistory] = useState<PuzzleHistoryState>(EMPTY_HISTORY)
-  const [sessionAnswers, setSessionAnswers] = useState<Map<string, Answer>>(() => new Map())
-  const [session, setSession] = useState({ correct: 0, total: 0, streak: 0 })
+  const {
+    now,
+    set,
+    progress,
+    filteredPuzzles,
+    plan,
+    recurringReport,
+    current,
+    canPrev,
+    canNext,
+    sessionAnswers,
+    session,
+    onAnswered,
+    onPrev,
+    onNext,
+    resetHistory,
+  } = usePuzzleSession(username, filter)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [srOpen, setSrOpen] = useState(false)
   const [patterns, setPatterns] = useState<ErrorPattern[]>([])
-  // Weakest motifs, taken once when the page loads so the queue does not reshuffle mid-session.
-  const [weakness, setWeakness] = useState<MotifWeakness[] | null>(null)
-
-  useEffect(() => {
-    void getSharedEngine().catch(() => undefined)
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    void Promise.all([
-      loadPuzzles(username, now, { signal: controller.signal }),
-      listPuzzleProgress(username),
-    ])
-      .then(([puzzles, saved]) => {
-        if (controller.signal.aborted) return
-        setSet(puzzles)
-        setProgress(saved)
-        setWeakness(motifWeakness(puzzles.puzzles, saved))
-      })
-      .catch((error: unknown) => {
-        if (!isAbortError(error)) throw error
-      })
-    return () => controller.abort()
-  }, [username, now])
 
   useEffect(() => {
     if (!set) return
@@ -187,52 +128,9 @@ function PuzzleTrainer({
     return () => controller.abort()
   }, [set, now])
 
-  const freshPriority = useMemo(
-    () => (weakness ? weaknessPriority(weakness) : undefined),
-    [weakness],
-  )
-
-  const filteredPuzzles = useMemo(
-    () => (set ? filterPuzzles(set.puzzles, filter) : []),
-    [set, filter],
-  )
-  const recurringReport = useMemo(
-    () => (set ? buildRecurringMistakeReport(set.puzzles) : null),
-    [set],
-  )
-  const plan = useMemo(
-    () =>
-      set && progress && weakness
-        ? planPuzzles(filteredPuzzles, progress, now, freshPriority)
-        : null,
-    [set, progress, weakness, filteredPuzzles, now, freshPriority],
-  )
-  const prioritizedQueue = useMemo(
-    () =>
-      plan && progress
-        ? buildPrioritizedPuzzleQueue(filteredPuzzles, plan.queue, recurringReport, progress, now)
-        : [],
-    [plan, progress, filteredPuzzles, recurringReport, now],
-  )
   const srSummary = useMemo(
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
     [set, progress, filteredPuzzles, now],
-  )
-
-  const resolved = useMemo(
-    () =>
-      set && plan
-        ? resolveCurrentPuzzle(history, set.puzzles, prioritizedQueue)
-        : { puzzle: null, history },
-    [history, set, plan, prioritizedQueue],
-  )
-  const current = resolved.puzzle
-  const activeHistory = resolved.history
-  const canPrev = activeHistory.index > 0
-  const canNext = Boolean(
-    plan &&
-    ((activeHistory.index >= 0 && activeHistory.index < activeHistory.ids.length - 1) ||
-      prioritizedQueue.some((p) => p.id !== current?.id)),
   )
 
   const topRecurring = useMemo(
@@ -248,42 +146,9 @@ function PuzzleTrainer({
       ? (recurringReport.rankByKey.get(activeRecurring.key) ?? 1)
       : null
 
-  /** `credited`: whether spaced repetition and the session score count it as solved. */
-  function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean, credited = correct) {
-    const firstAttempt = !sessionAnswers.has(puzzle.id)
-    setSessionAnswers((prev) => new Map(prev).set(puzzle.id, finalAnswer))
-    setHistory(activeHistory)
-    if (!firstAttempt) return
-
-    playSound(correct ? 'correct' : 'wrong')
-    void recordCategoryActivity('puzzles')
-    setSession((s) => ({
-      correct: s.correct + (credited ? 1 : 0),
-      total: s.total + 1,
-      streak: credited ? s.streak + 1 : 0,
-    }))
-    const next = recordAttempt(
-      progress?.get(puzzle.id),
-      { puzzleId: puzzle.id, username },
-      credited,
-      Date.now(),
-    )
-    setProgress((map) => new Map(map).set(puzzle.id, next))
-    void savePuzzleProgress(next)
-  }
-
-  function onPrev() {
-    setHistory(stepHistoryPrev(activeHistory))
-  }
-
-  function onNext() {
-    if (!plan) return
-    setHistory(stepHistoryNext(activeHistory, prioritizedQueue))
-  }
-
   function onFilter(next: PuzzleFilter) {
     setFilter(next)
-    setHistory(EMPTY_HISTORY)
+    resetHistory()
   }
 
   const back = (
@@ -587,21 +452,12 @@ function PuzzleBoard({
   /** The repeating mistake this puzzle belongs to, if any. */
   pattern: ErrorPattern | null
   onPracticePattern: (motif: Motif) => void
-  onAnswered: (puzzle: Puzzle, answer: Answer, correct: boolean, credited?: boolean) => void
+  onAnswered: OnAnswered
   onPrev: () => void
   onNext: () => void
 }) {
   const boardColors = useBoardColors()
-  const [answer, setAnswer] = useState<Answer>(() => initialAnswer ?? { status: 'solving' })
-  const [selected, setSelected] = useState<Square | null>(null)
   const [opponent, setOpponent] = useState<string | null>(null)
-  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
-  // The first wrong try: the move bounces back and the user gets one more go.
-  const [miss, setMiss] = useState<{ uci: string; san: string } | null>(null)
-  const missMove = useMemo(
-    () => (miss ? describeMove(puzzle.fen, miss.uci) : null),
-    [miss, puzzle.fen],
-  )
   const [reviewMode, setReviewMode] = useState<'mine' | 'best' | 'played'>(() =>
     initialAnswer?.status === 'done' && initialAnswer.result.correct && initialAnswer.uci
       ? 'mine'
@@ -611,18 +467,36 @@ function PuzzleBoard({
   const [bestStep, setBestStep] = useState(0)
   const [refStep, setRefStep] = useState(0)
 
-  const coaching = useMemo(
-    () =>
-      explainMistake({
-        fen: puzzle.fen,
-        color: puzzle.color,
-        playedUci: puzzle.played.uci,
-        bestUci: puzzle.solution.uci,
-        bestPv: puzzle.solutionPvUci,
-        afterPlayedPv: puzzle.refutationUci,
-        motifs: puzzle.motifs,
-      }),
-    [puzzle],
+  const {
+    answer,
+    coaching,
+    opponentLastMove,
+    introDone,
+    solving,
+    canMove,
+    myPrefix,
+    selected,
+    setSelected,
+    targets,
+    miss,
+    hintLevel,
+    setHintLevel,
+    tryMove,
+    onReveal,
+    onSquareClick,
+  } = usePuzzleAttempt({
+    puzzle,
+    initialAnswer,
+    onAnswered,
+    onDone: (correct) => {
+      setReviewMode(correct ? 'mine' : 'best')
+      setMyStep(correct ? 1 : 0)
+      setBestStep(0)
+    },
+  })
+  const missMove = useMemo(
+    () => (miss ? describeMove(puzzle.fen, miss.uci) : null),
+    [miss, puzzle.fen],
   )
 
   useEffect(() => {
@@ -631,129 +505,8 @@ function PuzzleBoard({
     })
   }, [puzzle.gameId])
 
-  const opponentLastMove = useMemo(() => {
-    if (puzzle.moves.length === 0) return null
-    try {
-      const chess = new Chess(puzzle.startFen)
-      for (const uci of puzzle.moves) {
-        chess.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci.length > 4 ? uci.slice(4, 5) : undefined,
-        })
-      }
-      const last = chess.undo()
-      const uci = puzzle.moves[puzzle.moves.length - 1]
-      if (!last || !uci) return null
-      const fenBefore = chess.fen()
-      return {
-        from: last.from,
-        to: last.to,
-        san: last.san,
-        uci,
-        fenBefore,
-        details: describeMove(fenBefore, uci),
-      }
-    } catch {
-      return null
-    }
-  }, [puzzle.startFen, puzzle.moves])
-
-  const [introDone, setIntroDone] = useState(
-    () => Boolean(initialAnswer) || opponentLastMove === null,
-  )
-
-  useEffect(() => {
-    if (introDone || !opponentLastMove) return
-    const id = window.setTimeout(() => {
-      setIntroDone(true)
-      playMoveSan(opponentLastMove.san)
-    }, OPPONENT_MOVE_DELAY_MS)
-    return () => window.clearTimeout(id)
-  }, [introDone, opponentLastMove])
-
-  const myPrefix = puzzle.color === 'white' ? 'w' : 'b'
-  const solving = answer.status === 'solving'
-  const canMove = solving && introDone
   // Motifs describe the game move's error, so they would give the answer away: show them after.
   const answered = answer.status === 'done'
-
-  const targets = useMemo<{ to: Square; capture: boolean }[]>(() => {
-    if (!selected) return []
-    return new Chess(puzzle.fen)
-      .moves({ square: selected, verbose: true })
-      .map((m) => ({ to: m.to, capture: Boolean(m.captured) || m.flags.includes('e') }))
-  }, [puzzle.fen, selected])
-
-  function tryMove(from: string, to: string): boolean {
-    if (!canMove) return false
-    const chess = new Chess(puzzle.fen)
-    let move
-    try {
-      // Promote to a queen; under-promotion is never the answer at this level.
-      move = chess.move({ from, to, promotion: 'q' })
-    } catch {
-      return false
-    }
-    setSelected(null)
-    const attempt = { uci: move.lan, san: move.san, fen: chess.fen() }
-    setAnswer({ status: 'checking', ...attempt })
-    void (async () => {
-      try {
-        const depth = await getAnalysisDepth()
-        const result = await judgeAttempt(puzzle, attempt.uci, attempt.fen, depth)
-        if (!result.correct && !miss) {
-          setMiss({ uci: attempt.uci, san: attempt.san })
-          setAnswer({ status: 'solving' })
-          playSound('wrong')
-          return
-        }
-        const retried = miss !== null
-        const finalAnswer: Answer = { status: 'done', ...attempt, result, retried }
-        setAnswer(finalAnswer)
-        setReviewMode(result.correct ? 'mine' : 'best')
-        setMyStep(result.correct ? 1 : 0)
-        setBestStep(0)
-        onAnswered(puzzle, finalAnswer, result.correct, result.correct && !retried)
-      } catch (error) {
-        setAnswer({
-          status: 'error',
-          message: error instanceof Error ? error.message : String(error),
-        })
-      }
-    })()
-    return true
-  }
-
-  function onReveal() {
-    setIntroDone(true)
-    setSelected(null)
-    const finalAnswer: Answer = {
-      status: 'done',
-      uci: null,
-      san: null,
-      fen: puzzle.fen,
-      result: {
-        correct: false,
-        exact: false,
-        loss: 0,
-        attemptScore: null,
-        attemptPvUci: [],
-      },
-    }
-    setAnswer(finalAnswer)
-    setReviewMode('best')
-    setBestStep(0)
-    onAnswered(puzzle, finalAnswer, false)
-  }
-
-  function onSquareClick(square: string, pieceType: string | undefined) {
-    if (!canMove) return
-    if (selected && targets.some((target) => target.to === square) && tryMove(selected, square)) {
-      return
-    }
-    setSelected(pieceType?.startsWith(myPrefix) ? (square as Square) : null)
-  }
 
   const done = answer.status === 'done' ? answer : null
   const wrong = done && !done.result.correct
@@ -1412,7 +1165,7 @@ function PuzzleBoard({
           {solving && coaching && hintLevel < 2 && (
             <button
               type="button"
-              onClick={() => setHintLevel((h) => (h === 0 ? 1 : 2))}
+              onClick={() => setHintLevel(hintLevel === 0 ? 1 : 2)}
               className="min-h-11 rounded-lg border border-sky-600/70 bg-sky-950/30 px-4 font-medium text-sky-200 transition-colors hover:border-sky-400"
             >
               💡 {hintLevel === 0 ? t('coach.hint') : t('coach.hintPiece')}

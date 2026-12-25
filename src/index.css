@@ -70,6 +70,42 @@
   --grid-line: rgba(255, 240, 220, 0.032);
 }
 
+/* Phone view (default): navy ground, yellow accent. Only the phone view offers it. */
+[data-theme='navy'] {
+  color-scheme: dark;
+  --color-slate-950: #12305a;
+  --color-slate-900: #1b4175;
+  --color-slate-800: #24508c;
+  --color-slate-700: #2f62a6;
+  --color-slate-600: #4a7cbd;
+  --color-slate-500: #9dbbe2;
+  --color-slate-400: #b3cbeb;
+  --color-slate-300: #c3d7f2;
+  --color-slate-200: #e1ebf9;
+  --color-slate-100: #ffffff;
+
+  /* Buttons carry white text, so 600 is a blue; lines and small text get the yellow. */
+  --color-emerald-950: #0f4a2a;
+  --color-emerald-900: #17653b;
+  --color-emerald-800: #1c7a48;
+  --color-emerald-700: #1fae62;
+  --color-emerald-600: #2a6fd0;
+  --color-emerald-500: #ffcf3f;
+  --color-emerald-400: #ffcf3f;
+  --color-emerald-300: #ffdc70;
+  --color-emerald-200: #ffe9a8;
+
+  --goal-bg: #17653b;
+  --goal-border: #1c7a48;
+  --goal-ring: #ffcf3f;
+  --grid-line: transparent;
+}
+
+/* Dark text on an accent button would be navy on blue here. */
+[data-theme='navy'] .bg-emerald-600.text-slate-950 {
+  color: #ffffff;
+}
+
 /* Scene 1: Night Tournament (indigo night, crescent moon, lamp-gold accent, castle on the hill). */
 [data-theme='night'] {
   color-scheme: dark;

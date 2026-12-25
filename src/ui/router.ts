@@ -39,6 +39,12 @@ export type Route =
   | { name: 'tactics'; username: string; guide?: string; line?: string }
   /** Trap lessons: the list, or one lesson in a role. */
   | { name: 'videos'; username: string; lesson?: string; role?: LessonRole }
+  /** Phone view only: earlier games, or one of them. */
+  | { name: 'history'; username: string; id?: string }
+  /** Phone view only: links to every other section. */
+  | { name: 'more'; username: string }
+  /** Phone view only. */
+  | { name: 'settings'; username: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
 
@@ -98,6 +104,13 @@ export function parseRoute(hash: string): Route {
         : { name: 'puzzles', username: parts[1] }
     }
     if (parts[2] === 'games') return { name: 'games', username: parts[1] }
+    if (parts[2] === 'history') {
+      return parts[3]
+        ? { name: 'history', username: parts[1], id: parts[3] }
+        : { name: 'history', username: parts[1] }
+    }
+    if (parts[2] === 'more') return { name: 'more', username: parts[1] }
+    if (parts[2] === 'settings') return { name: 'settings', username: parts[1] }
     if (parts[2] === 'rivals') {
       const params = new URLSearchParams(queryStr)
       const tabParam = params.get('tab')
@@ -201,6 +214,14 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}/puzzles${
         route.focus ? `/${encodeURIComponent(route.focus)}` : ''
       }`
+    case 'history':
+      return `#/u/${encodeURIComponent(route.username)}/history${
+        route.id ? `/${encodeURIComponent(route.id)}` : ''
+      }`
+    case 'more':
+      return `#/u/${encodeURIComponent(route.username)}/more`
+    case 'settings':
+      return `#/u/${encodeURIComponent(route.username)}/settings`
     case 'dashboard':
       return `#/u/${encodeURIComponent(route.username)}/dashboard`
     case 'openings': {
@@ -234,6 +255,21 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}/endgames${
         route.lesson ? `/${encodeURIComponent(route.lesson)}` : ''
       }`
+  }
+}
+
+/** The route a wide screen shows instead of a screen that only the phone view has. */
+export function desktopRoute(route: Route): Route {
+  switch (route.name) {
+    case 'history':
+      return route.id
+        ? { name: 'game', username: route.username, id: route.id }
+        : { name: 'games', username: route.username }
+    case 'more':
+    case 'settings':
+      return { name: 'overview', username: route.username }
+    default:
+      return route
   }
 }
 

@@ -1106,3 +1106,16 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
 - **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).
+
+### Telefon görünümü (R9, 2026-12-25)
+
+- **Ne zaman açılır:** dokunmatik ve dar ekranda (`ui/phone/phoneLayout.ts`, `PHONE_QUERY`). Geniş ekranda hiçbir şey değişmez;
+  `ui/phone` ayrı parça olarak iner, masaüstü onu hiç yüklemez.
+- **Beş ekran:** Bugün (yol), Çöz, Oyunlarım (son oyun), Önceki oyunlar, Daha fazla (+ Ayarlar). Diğer bölümler `PhoneApp`
+  çerçevesinde aynı sayfalarıyla açılır. Yeni adresler `history[/:id]`, `more`, `settings`; geniş ekranda `desktopRoute` onları
+  eski karşılıklarına çevirir. İlke: az yazı, büyük düğme.
+- **Bulmaca mantığı tek yerde:** `ui/puzzleSession.ts` (`usePuzzleSession`, `usePuzzleAttempt`); masaüstü sayfası da telefon da onu kullanır.
+- **Tema:** telefonun seçimi ayrı saklanır (`chess-coach:phone-theme`, `navy` ya da `carbon`), masaüstünün temasına karışmaz.
+- **Bugünün yolu:** `core/training/dailyPath.ts`. Günün oyun sonu dersi ve bakılan son oyun `settings`'te (`phoneDayLesson`,
+  `phoneReviewedGame`); sadece bu cihaz ve o gün için, bu yüzden yedeğe **bilerek** girmez.
+- **Yeni bağımlılık `@fontsource-variable/baloo-2`:** onaylanan çizimin yazı tipi. Sadece telefon parçasında yüklenir, dışarıya istek atmaz.

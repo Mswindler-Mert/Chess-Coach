@@ -75,3 +75,8 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Haftalık kürasyon iş akışı (PR onaylı, sahte yanıtlarla test edildi).
 - [ ] Canlı deneme: `GEMINI_API_KEY` ile gerçek 5–10 videoda okuma doğruluğunu ölç, eşikleri/istemi ayarla.
 - [ ] Uygulamadan link yapıştırma (Cloudflare Worker).
+
+## R9 – Telefon uygulaması
+
+- [x] Telefon görünümü: Bugün, Çöz, Oyunlarım, Önceki oyunlar, Daha fazla (lacivert, Ayarlar'dan Karbon).
+- [ ] Android uygulaması (APK).

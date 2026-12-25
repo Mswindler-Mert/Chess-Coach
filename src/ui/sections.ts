@@ -155,6 +155,7 @@ export const SECTION_STYLES: Record<Section, SectionStyle> = {
 
 export function activeSection(route: Route): Section | null {
   if (route.name === 'home' || route.name === 'import') return null
-  if (route.name === 'game') return 'games'
+  if (route.name === 'game' || route.name === 'history') return 'games'
+  if (route.name === 'more' || route.name === 'settings') return null
   return route.name
 }

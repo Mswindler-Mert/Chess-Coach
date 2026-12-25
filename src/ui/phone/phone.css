@@ -1,0 +1,229 @@
+/* The phone view: big solid shapes with a hard shadow. Colours come from the phone's own theme. */
+
+:root {
+  --ph-bg: #12305a;
+  --ph-bar: #0b2244;
+  --ph-card: #1b4175;
+  --ph-btn: #24508c;
+  --ph-shadow: #0a1f3d;
+  --ph-main: #ffcf3f;
+  --ph-main-text: #2b1d00;
+  --ph-main-shadow: #c08a00;
+  --ph-text: #ffffff;
+  --ph-muted: #c3d7f2;
+  --ph-tab: #a9c4e8;
+  --ph-path: #2f62a6;
+  --ph-line: #7fb2f0;
+  --ph-fill: #2b5f9e;
+}
+
+[data-theme='carbon'] {
+  --ph-bg: #0c0d10;
+  --ph-bar: #17191f;
+  --ph-card: #1d2027;
+  --ph-btn: #2d323d;
+  --ph-shadow: #040506;
+  --ph-main: #f28361;
+  --ph-main-text: #230b03;
+  --ph-main-shadow: #a8462b;
+  --ph-text: #f2f4f7;
+  --ph-muted: #c5cbd6;
+  --ph-tab: #aab1bf;
+  --ph-path: #3b4250;
+  --ph-line: #c5cbd6;
+  --ph-fill: #343a46;
+}
+
+:root {
+  --ph-win: #6fe39b;
+  --ph-loss: #ff9aab;
+  --ph-error: #ff4d6a;
+}
+
+.ph {
+  display: flex;
+  flex-direction: column;
+  /* The body already keeps the bottom safe area free. */
+  min-height: calc(100dvh - env(safe-area-inset-bottom));
+  padding-top: env(safe-area-inset-top);
+  background: var(--ph-bg);
+  color: var(--ph-text);
+}
+
+.ph-font {
+  font-family: 'Baloo 2 Variable', 'Baloo 2', var(--font-sans);
+}
+
+.ph-col {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.ph-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--ph-btn);
+  box-shadow: 0 6px 0 var(--ph-shadow);
+  color: var(--ph-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  user-select: none;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+
+.ph-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ph-shadow);
+}
+
+.ph-btn:disabled {
+  opacity: 0.55;
+}
+
+.ph-btn-main {
+  background: var(--ph-main);
+  box-shadow: 0 6px 0 var(--ph-main-shadow);
+  color: var(--ph-main-text);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.ph-btn-main:active {
+  box-shadow: 0 2px 0 var(--ph-main-shadow);
+}
+
+.ph-btn-good {
+  background: #0f4a2a;
+  box-shadow: 0 6px 0 #093319;
+}
+
+.ph-btn-good:active {
+  box-shadow: 0 2px 0 #093319;
+}
+
+.ph-btn-bad {
+  background: #55182a;
+  box-shadow: 0 6px 0 #3a0e1b;
+}
+
+.ph-btn-bad:active {
+  box-shadow: 0 2px 0 #3a0e1b;
+}
+
+.ph-card {
+  border-radius: 28px;
+  background: var(--ph-card);
+  box-shadow: 0 8px 0 var(--ph-shadow);
+}
+
+.ph-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: var(--ph-btn);
+  color: var(--ph-text);
+}
+
+.ph a:focus-visible,
+.ph button:focus-visible {
+  outline: 3px solid var(--ph-main);
+  outline-offset: 3px;
+}
+
+.ph-tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  margin-top: auto;
+  background: var(--ph-bar);
+  /* Carries the bar's colour down behind the home indicator. */
+  box-shadow: 0 60px 0 60px var(--ph-bar);
+  clip-path: inset(0 0 -60px 0);
+}
+
+/* The path of the day; node sizes shrink on short phones so the path still fits. */
+.ph-path {
+  --node: 76px;
+  --node-now: 112px;
+  position: relative;
+  width: 100%;
+  max-width: 350px;
+  margin-inline: auto;
+  flex-grow: 1;
+}
+
+/* From the first step's centre to the last one's, so no circle leaves the path's box. */
+.ph-path-steps {
+  position: absolute;
+  inset: calc(var(--node-now) / 2) 0 calc(var(--node-now) / 2 + 8px);
+}
+
+.ph-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border-radius: 50%;
+  background: var(--ph-btn);
+  box-shadow: 0 6px 0 var(--ph-shadow);
+  transform: translate(-50%, -50%);
+}
+
+.ph-node > svg {
+  width: 72%;
+  height: 72%;
+}
+
+.ph-node-now {
+  width: var(--node-now);
+  height: var(--node-now);
+  background: var(--ph-main);
+  box-shadow: 0 8px 0 var(--ph-main-shadow);
+}
+
+.ph-node-done {
+  background: #17653b;
+  box-shadow: 0 6px 0 #0d3f24;
+}
+
+@media (max-height: 760px) {
+  .ph-path {
+    --node: 60px;
+    --node-now: 84px;
+  }
+}
+
+.ph-panel-in {
+  animation: ph-panel 220ms ease-out both;
+}
+
+@keyframes ph-panel {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-panel-in {
+    animation: none;
+  }
+
+  .ph-btn {
+    transition: none;
+  }
+}
