@@ -32,7 +32,7 @@ import type { TrainingResolveMode } from '../core/training/trainingPersistence'
 import { analysedItems, resolveTraining } from './training'
 
 const LOG_KEY = 'activityLog'
-const BREAKDOWN_KEY = 'dailyBreakdown'
+export const BREAKDOWN_KEY = 'dailyBreakdown'
 
 export async function getActivityLog(): Promise<ActivityLog> {
   const record = await db.settings.get(LOG_KEY)

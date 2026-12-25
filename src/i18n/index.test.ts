@@ -111,7 +111,7 @@ describe('languages', () => {
         'That’s all for today! 3 puzzles are waiting for their next review.',
       )
       expect(t('backup.imported', { analyses: 1, progress: 1 })).toBe(
-        'Loaded: 1 analysis and 1 puzzle record updated. Reloading…',
+        'Loaded: 1 analysis and 1 puzzle record updated; lesson progress and best scores combined. Reloading…',
       )
       expect(t('dashboard.games', {})).toBe('{count|# game|# games}')
     } finally {

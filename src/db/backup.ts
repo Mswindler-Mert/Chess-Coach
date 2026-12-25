@@ -2,25 +2,76 @@ import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
   mergeActivityLog,
+  mergeDailyBreakdown,
+  mergeDone,
   mergeEndgameProgress,
+  mergeReflexBest,
+  mergeVisionBest,
   newerRecords,
   type Backup,
+  type PracticeProgress,
 } from '../core/backup/backup'
+import { VISION_MODES } from '../core/training/vision'
 import { analysisStore } from './analysisStore'
 import { broadcast } from './crossTab'
-import { getActivityLog } from './daily'
+import { BREAKDOWN_KEY, getActivityLog, getDailyBreakdown } from './daily'
 import { derived } from './derived'
 import { getEndgameProgress } from './endgames'
 import { invalidateGames } from './games'
-import { db } from './schema'
+import { getAllReflexBests, reflexKey } from './hanging'
+import { LESSON_PROGRESS_KEY } from './lessons'
+import { getGuideProgress, OPENING_PROGRESS_KEY, TACTIC_PROGRESS_KEY } from './openings'
+import { db, type SettingRecord } from './schema'
+import { getAllVisionBests, visionBestKey } from './vision'
+
+async function readPractice(): Promise<PracticeProgress> {
+  const [openingProgress, tacticProgress, lessonProgress, visionBest, reflexBest, dailyBreakdown] =
+    await Promise.all([
+      getGuideProgress(OPENING_PROGRESS_KEY),
+      getGuideProgress(TACTIC_PROGRESS_KEY),
+      getGuideProgress(LESSON_PROGRESS_KEY),
+      getAllVisionBests(),
+      getAllReflexBests(),
+      getDailyBreakdown(),
+    ])
+  return {
+    openingProgress,
+    tacticProgress,
+    lessonProgress,
+    visionBest,
+    reflexBest,
+    dailyBreakdown,
+  }
+}
+
+/** The settings rows that hold this device's practice progress combined with the file's. */
+function mergedPractice(here: PracticeProgress, file: PracticeProgress): SettingRecord[] {
+  const vision = mergeVisionBest(here.visionBest, file.visionBest)
+  const reflex = mergeReflexBest(here.reflexBest, file.reflexBest)
+  return [
+    {
+      key: OPENING_PROGRESS_KEY,
+      value: mergeDone(here.openingProgress, file.openingProgress),
+    },
+    { key: TACTIC_PROGRESS_KEY, value: mergeDone(here.tacticProgress, file.tacticProgress) },
+    { key: LESSON_PROGRESS_KEY, value: mergeDone(here.lessonProgress, file.lessonProgress) },
+    { key: BREAKDOWN_KEY, value: mergeDailyBreakdown(here.dailyBreakdown, file.dailyBreakdown) },
+    ...VISION_MODES.filter((mode) => vision[mode]).map((mode) => ({
+      key: visionBestKey(mode),
+      value: vision[mode],
+    })),
+    ...Object.entries(reflex).map(([username, value]) => ({ key: reflexKey(username), value })),
+  ]
+}
 
 /** Everything worth carrying to another device, as one object. */
 export async function exportBackup(now: number): Promise<Backup> {
-  const [analyses, puzzleProgress, endgameProgress, activityLog] = await Promise.all([
+  const [analyses, puzzleProgress, endgameProgress, activityLog, practice] = await Promise.all([
     db.analyses.toArray(),
     db.puzzleProgress.toArray(),
     getEndgameProgress(),
     getActivityLog(),
+    readPractice(),
   ])
   const usernames = [...new Set(analyses.map((a) => a.username))].sort()
   return {
@@ -32,6 +83,7 @@ export async function exportBackup(now: number): Promise<Backup> {
     puzzleProgress,
     endgameProgress,
     activityLog,
+    ...practice,
   }
 }
 
@@ -43,7 +95,7 @@ export interface ImportResult {
 
 /**
  * Merges a checked backup into this device: newer analyses and puzzle progress replace older ones,
- * endgame progress and activity are combined. Nothing on this device is deleted.
+ * all other progress is combined, keeping the better value. Nothing on this device is deleted.
  */
 export async function importBackup(backup: Backup): Promise<ImportResult> {
   const result = await db.transaction(
@@ -78,10 +130,15 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
       )
       await db.puzzleProgress.bulkPut(progress)
 
-      const [endgames, log] = await Promise.all([getEndgameProgress(), getActivityLog()])
+      const [endgames, log, practice] = await Promise.all([
+        getEndgameProgress(),
+        getActivityLog(),
+        readPractice(),
+      ])
       await db.settings.bulkPut([
         { key: 'endgameProgress', value: mergeEndgameProgress(endgames, backup.endgameProgress) },
         { key: 'activityLog', value: mergeActivityLog(log, backup.activityLog) },
+        ...mergedPractice(practice, backup),
       ])
       return {
         analyses: analyses.length,

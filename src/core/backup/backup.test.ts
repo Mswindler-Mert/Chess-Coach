@@ -4,7 +4,11 @@ import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
   mergeActivityLog,
+  mergeDailyBreakdown,
+  mergeDone,
   mergeEndgameProgress,
+  mergeReflexBest,
+  mergeVisionBest,
   newerRecords,
   readBackup,
   type Backup,
@@ -60,6 +64,24 @@ const backup: Backup = {
   puzzleProgress: [progress('g1:5', 50)],
   endgameProgress: { lucena: { attempts: 3, solved: true, bestMoves: 12 } },
   activityLog: { '2026-11-22': 4 },
+  openingProgress: { 'italian:main': true },
+  tacticProgress: { 'fork-escape:one': true },
+  lessonProgress: { 'club-legal-mate:attack:attack-1': true },
+  visionBest: { color: 21 },
+  reflexBest: { u: { bestScore: 90, bestStreak: 7 } },
+  dailyBreakdown: { '2026-11-22': { puzzles: 3, openings: 1, sparring: 0 } },
+}
+
+/** The file as version 1 wrote it. */
+const versionOne = {
+  format: 'chess-coach-backup',
+  version: 1,
+  exportedAt: 1700000000000,
+  usernames: ['u'],
+  analyses: [analysis],
+  puzzleProgress: [progress('g1:5', 50)],
+  endgameProgress: { lucena: { attempts: 3, solved: true, bestMoves: 12 } },
+  activityLog: { '2026-11-22': 4 },
 }
 
 describe('readBackup', () => {
@@ -68,19 +90,60 @@ describe('readBackup', () => {
     expect(result).toEqual({ ok: true, backup })
   })
 
-  it('accepts pre-P6 backup payloads without a diagnoses field', () => {
-    const preP6Json = JSON.stringify({
-      format: 'chess-coach-backup',
-      version: 1,
-      exportedAt: 1700000000000,
-      usernames: ['u'],
-      analyses: [analysis],
-      puzzleProgress: [progress('g1:5', 50)],
-      endgameProgress: { lucena: { attempts: 3, solved: true, bestMoves: 12 } },
-      activityLog: { '2026-11-22': 4 },
+  it('reads version 1 files, which have no lesson progress or records', () => {
+    expect(readBackup(JSON.stringify(versionOne))).toEqual({
+      ok: true,
+      backup: {
+        ...versionOne,
+        version: BACKUP_VERSION,
+        openingProgress: {},
+        tacticProgress: {},
+        lessonProgress: {},
+        visionBest: {},
+        reflexBest: {},
+        dailyBreakdown: {},
+      },
     })
-    const result = readBackup(preP6Json)
-    expect(result.ok).toBe(true)
+  })
+
+  it.each([
+    ['openingProgress', { 'italian:main': 'yes' }],
+    ['tacticProgress', ['fork-escape:one']],
+    ['lessonProgress', { 'club-legal-mate:attack:attack-1': 1 }],
+    ['visionBest', { color: '21' }],
+    ['visionBest', { color: -1 }],
+    ['reflexBest', { u: { bestScore: 90 } }],
+    ['reflexBest', { u: 90 }],
+    ['dailyBreakdown', { '2026-11-22': 4 }],
+    ['dailyBreakdown', { '2026-11-22': { puzzles: 'many' } }],
+    ['dailyBreakdown', undefined],
+  ])('rejects a damaged %s: %j', (field, value) => {
+    expect(readBackup(JSON.stringify({ ...backup, [field]: value }))).toEqual({
+      ok: false,
+      error: 'shape',
+    })
+  })
+
+  it('drops prototype-related keys and unknown vision modes from the new fields', () => {
+    const unsafe = (value: unknown) =>
+      `{"__proto__":${JSON.stringify(value)},"constructor":${JSON.stringify(value)},"ok":${JSON.stringify(value)}}`
+    const values = {
+      openingProgress: true,
+      tacticProgress: true,
+      lessonProgress: true,
+      reflexBest: { bestScore: 1, bestStreak: 1 },
+      dailyBreakdown: { puzzles: 1, openings: 0, sparring: 0 },
+    }
+    const parts = Object.entries(values).map(([key, value]) => `"${key}":${unsafe(value)}`)
+    parts.push('"visionBest":{"__proto__":5,"constructor":5,"later-mode":5,"find":5}')
+    const text = `${JSON.stringify(backup).slice(0, -1)},${parts.join(',')}}`
+    const result = readBackup(text)
+    if (!result.ok) throw new Error(result.error)
+    for (const key of Object.keys(values) as (keyof typeof values)[]) {
+      expect(Object.keys(result.backup[key])).toEqual(['ok'])
+    }
+    expect(result.backup.visionBest).toEqual({ find: 5 })
+    expect(({} as Record<string, unknown>).bestScore).toBeUndefined()
   })
 
   it('rejects files that are not backups', () => {
@@ -176,6 +239,42 @@ describe('mergeEndgameProgress', () => {
     expect(Object.keys(merged)).toEqual(['lucena'])
     expect(Object.getPrototypeOf(merged)).toBeNull()
     expect(({} as Record<string, unknown>).attempts).toBeUndefined()
+  })
+})
+
+describe('merging lesson progress and records', () => {
+  it('counts a line as finished when either device finished it', () => {
+    expect(mergeDone({ a: true, b: false }, { a: false, b: true, c: true })).toEqual({
+      a: true,
+      b: true,
+      c: true,
+    })
+  })
+
+  it('keeps the better record of each kind', () => {
+    expect(mergeVisionBest({ color: 21, find: 3 }, { color: 10, moves: 8 })).toEqual({
+      color: 21,
+      find: 3,
+      moves: 8,
+    })
+    expect(
+      mergeReflexBest(
+        { u: { bestScore: 90, bestStreak: 2 } },
+        { u: { bestScore: 40, bestStreak: 7 }, v: { bestScore: 5, bestStreak: 1 } },
+      ),
+    ).toEqual({ u: { bestScore: 90, bestStreak: 7 }, v: { bestScore: 5, bestStreak: 1 } })
+  })
+
+  it('keeps the larger count per day and category', () => {
+    expect(
+      mergeDailyBreakdown(
+        { '2026-11-22': { puzzles: 3, openings: 0, sparring: 1 } },
+        { '2026-11-22': { puzzles: 1, openings: 1 }, '2026-11-21': { sparring: 2 } },
+      ),
+    ).toEqual({
+      '2026-11-21': { puzzles: 0, openings: 0, sparring: 2 },
+      '2026-11-22': { puzzles: 3, openings: 1, sparring: 1 },
+    })
   })
 })
 

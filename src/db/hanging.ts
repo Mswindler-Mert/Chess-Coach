@@ -1,4 +1,5 @@
 import type { Motif } from '../core/analysis/motifs'
+import type { ReflexBest } from '../core/backup/backup'
 import { applyGameFilter } from '../core/games/filter'
 import type { Game } from '../core/games/model'
 import type { Replay } from '../core/games/replay'
@@ -114,28 +115,33 @@ export async function loadBlunderChecks(
   return drills
 }
 
-export interface ReflexBestRecord {
-  bestScore: number
-  bestStreak: number
+const REFLEX_PREFIX = 'reflexBest:'
+
+export function reflexKey(username: string): string {
+  return `${REFLEX_PREFIX}${username}`
 }
 
-function reflexKey(username: string): string {
-  return `reflexBest:${username}`
-}
-
-export async function getReflexBest(username: string): Promise<ReflexBestRecord> {
-  const row = await db.settings.get(reflexKey(username))
-  if (!row || typeof row.value !== 'object' || row.value === null) {
-    return { bestScore: 0, bestStreak: 0 }
-  }
-  const val = row.value as Partial<ReflexBestRecord>
+function readReflexBest(value: unknown): ReflexBest {
+  const val = (typeof value === 'object' && value !== null ? value : {}) as Partial<ReflexBest>
   return {
     bestScore: typeof val.bestScore === 'number' && val.bestScore > 0 ? val.bestScore : 0,
     bestStreak: typeof val.bestStreak === 'number' && val.bestStreak > 0 ? val.bestStreak : 0,
   }
 }
 
-export async function saveReflexBest(username: string, best: ReflexBestRecord): Promise<void> {
+export async function getReflexBest(username: string): Promise<ReflexBest> {
+  return readReflexBest((await db.settings.get(reflexKey(username)))?.value)
+}
+
+/** The records of every user on this device, by username. */
+export async function getAllReflexBests(): Promise<Record<string, ReflexBest>> {
+  const rows = await db.settings.where('key').startsWith(REFLEX_PREFIX).toArray()
+  return Object.fromEntries(
+    rows.map((row) => [row.key.slice(REFLEX_PREFIX.length), readReflexBest(row.value)]),
+  )
+}
+
+export async function saveReflexBest(username: string, best: ReflexBest): Promise<void> {
   await db.settings.put({ key: reflexKey(username), value: best })
   broadcast({ type: 'progress-changed', username })
 }

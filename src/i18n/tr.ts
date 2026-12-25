@@ -376,15 +376,16 @@ export const tr = {
 
   'backup.title': 'Yedekle ve taşı',
   'backup.intro':
-    'Analizlerini ve ilerlemeni bir dosyaya kaydet, başka bir cihazda (ör. telefonda) geri yükle. Analizi bilgisayarda yapıp telefona taşımak için idealdir. Oyunlar dosyaya girmez; diğer cihazda aynı kullanıcı adını açınca yeniden çekilir.',
+    'Analizlerini, bütün alıştırma ve ders ilerlemeni ve rekorlarını bir dosyaya kaydet, başka bir cihazda (ör. telefonda) geri yükle. Analizi bilgisayarda yapıp telefona taşımak için idealdir. Oyunlar dosyaya girmez; diğer cihazda aynı kullanıcı adını açınca yeniden çekilir.',
   'backup.export': 'Yedek dosyası indir',
   'backup.import': 'Yedek dosyası yükle',
   'backup.exported': '{count} analiz yedek dosyasına yazıldı.',
   'backup.imported':
-    'Yüklendi: {analyses} analiz, {progress} bulmaca ilerlemesi yenilendi. Sayfa yenileniyor…',
+    'Yüklendi: {analyses} analiz, {progress} bulmaca ilerlemesi yenilendi; ders ilerlemen ve rekorların birleştirildi. Sayfa yenileniyor…',
   'backup.error.not-json': 'Bu dosya okunamadı (JSON değil).',
   'backup.error.format': 'Bu bir Satranç Antrenörü yedeği değil.',
-  'backup.error.version': 'Bu yedek başka bir sürümden; desteklenmiyor.',
+  'backup.error.version':
+    'Bu yedek uygulamanın başka bir sürümünden. Önce uygulamayı güncelle, sonra tekrar dene.',
   'backup.error.shape': 'Yedek dosyası bozuk görünüyor.',
 
   'home.site.label': 'Oyunların nerede?',

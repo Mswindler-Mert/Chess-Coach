@@ -1066,6 +1066,13 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - `allowed-fork`, `allowed-pin`, `allowed-skewer`, `discovered-attack`, `overloaded-piece` yorumlarına `move: better` ve PV'den çıkarılan somut hedef taş/kare ayrıntıları (`targetPiece`, `doubleCheck`, `missed-free-piece` için `piece` + `square`) eklendi (PV boşsa eski genel metne düşer).
   - Oyun sonu evresi için 4 yeni yorum: `stalemate-blunder`, `allowed-promotion`, `missed-promotion`, `passed-pawn-push`. Tüm 35 yeni anahtar hem `tr.ts` hem `en.ts`'e eklendi.
 
+### Yedek tamamlandı (2026-12-25)
+- **`BACKUP_VERSION` 2:** `settings`'teki `openingProgress`, `tacticProgress`, `lessonProgress`, `visionBest:*`, `reflexBest:*` ve
+  `dailyBreakdown` da dosyaya girer (`PracticeProgress`, `core/backup/backup.ts`). Sürüm 1 dosyaları yüklenir, bu alanlar boş sayılır.
+- **Birleştirme:** bitirilen hat iki cihazdan birinde bittiyse bitmiştir; rekorlarda (skor ve seri ayrı ayrı) ve gün + kategori
+  sayılarında büyük olan kalır. Cihaz tercihleri ve Syzygy önbelleği hâlâ dışarıda.
+- **`settings`'e yeni bir ilerleme anahtarı eklersen** `PracticeProgress`'e, `readPractice`'e ve `db/backup.test.ts`'teki `progress`'e de ekle.
+
 ### Video dersleri: tuzaklar ve çürütmeleri (2026-12-24, `feat/video-dersleri`)
 - **Ders = `public/lessons/<id>.json`** (`core/lessons/types.ts`, `VideoLesson`): `setup` (kilit konuma kadar),
   `attack` (yem + ceza), `refute` (doğru cevaplar; `fromPly` ile daha erken başlayabilir). `video: null` = elle yazılmış

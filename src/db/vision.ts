@@ -2,7 +2,7 @@ import { VISION_MODES, type VisionMode } from '../core/training/vision'
 import { broadcast } from './crossTab'
 import { db } from './schema'
 
-function visionBestKey(mode: VisionMode): string {
+export function visionBestKey(mode: VisionMode): string {
   return `visionBest:${mode}`
 }
 
