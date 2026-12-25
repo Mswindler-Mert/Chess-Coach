@@ -1,9 +1,10 @@
 import { t } from '../i18n'
-import { setTheme, THEMES, useTheme } from './theme'
+import { setTheme, useTheme, useThemeChoices } from './theme'
 
 /** Theme picker: a small painted preview tile per theme, the active one's name above. */
 export function ThemeSwitch({ showLabel = false }: { showLabel?: boolean }) {
   const active = useTheme()
+  const themes = useThemeChoices()
   return (
     <div
       role="group"
@@ -20,8 +21,11 @@ export function ThemeSwitch({ showLabel = false }: { showLabel?: boolean }) {
           </span>
         </div>
       )}
-      <div className="grid grid-cols-6 gap-1.5">
-        {THEMES.map((theme) => {
+      <div
+        className="grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${themes.length}, minmax(0, 1fr))` }}
+      >
+        {themes.map((theme) => {
           const selected = active === theme.id
           const label = t(`theme.${theme.id}`)
           return (

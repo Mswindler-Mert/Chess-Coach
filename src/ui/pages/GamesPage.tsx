@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChessComError } from '../../core/api/chesscom'
 import type { SyncProgress } from '../../core/api/sync'
 import { accountName, sourceOf } from '../../core/api/source'
 import { normalizeUsername } from '../../core/api/username'
@@ -50,6 +49,7 @@ import { autoAnalyzeAfterSync } from '../background'
 import { BackupPanel } from '../BackupPanel'
 import { DailyCard } from '../DailyCard'
 import { routeHref } from '../router'
+import { syncErrorKey } from '../syncError'
 
 const PAGE_SIZE = 50
 
@@ -57,15 +57,6 @@ type SyncState =
   | { status: 'running'; progress: SyncProgress | null }
   | { status: 'done' }
   | { status: 'error'; message: MessageKey }
-
-function errorMessage(error: unknown, username: string): MessageKey {
-  if (error instanceof ChessComError) {
-    if (error.kind === 'not-found') return `sync.error.notFound.${sourceOf(username)}`
-    if (error.kind === 'rate-limited') return 'sync.error.rateLimited'
-    if (error.kind === 'network') return 'sync.error.network'
-  }
-  return 'sync.error.other'
-}
 
 export function GamesPage({ username: rawUsername }: { username: string }) {
   const username = normalizeUsername(rawUsername)
@@ -143,7 +134,7 @@ function GamesView({ username }: { username: string }) {
       })
       .catch((error: unknown) => {
         if (mountedRef.current) {
-          setSync({ status: 'error', message: errorMessage(error, username) })
+          setSync({ status: 'error', message: syncErrorKey(error, username) })
         }
       })
       // New (or, offline, already stored) games get analysed if automatic analysis is on.

@@ -25,6 +25,9 @@ export const DashboardPage = lazyPage(() =>
 export const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
 export const ImportPage = lazyPage(() => import('./pages/ImportPage').then((m) => m.ImportPage))
 
+/** The phone view; wide screens never load it. */
+export const PhoneApp = lazyPage(() => import('./phone/PhoneApp').then((m) => m.PhoneApp))
+
 export type Preloadable = { preload: () => Promise<unknown> }
 
 const SECTION_PAGES: Record<Section, Preloadable> = {

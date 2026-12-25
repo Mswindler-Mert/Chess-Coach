@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute, routeHref, type Route } from './router'
+import { desktopRoute, parseRoute, routeHref, type Route } from './router'
 
 describe('router', () => {
   const routes: Route[] = [
     { name: 'home' },
     { name: 'overview', username: 'mswindler07' },
     { name: 'games', username: 'mswindler07' },
+    { name: 'history', username: 'mswindler07' },
+    { name: 'history', username: 'mswindler07', id: 'abc' },
+    { name: 'more', username: 'mswindler07' },
+    { name: 'settings', username: 'mswindler07' },
     { name: 'rivals', username: 'mswindler07' },
     { name: 'rivals', username: 'mswindler07', rival: 'ahmet' },
     {
@@ -60,5 +64,25 @@ describe('router', () => {
   it('falls back to home on a malformed percent-escape', () => {
     expect(parseRoute('#/u/%E0%A4%A')).toEqual({ name: 'home' })
     expect(parseRoute('#/u/x/game/%')).toEqual({ name: 'home' })
+  })
+})
+
+describe('desktopRoute', () => {
+  const username = 'mswindler07'
+
+  it('opens phone-only screens as the closest full page', () => {
+    expect(desktopRoute({ name: 'history', username })).toEqual({ name: 'games', username })
+    expect(desktopRoute({ name: 'history', username, id: 'abc' })).toEqual({
+      name: 'game',
+      username,
+      id: 'abc',
+    })
+    expect(desktopRoute({ name: 'more', username })).toEqual({ name: 'overview', username })
+    expect(desktopRoute({ name: 'settings', username })).toEqual({ name: 'overview', username })
+  })
+
+  it('leaves every other route alone', () => {
+    const route: Route = { name: 'puzzles', username, focus: 'endgame' }
+    expect(desktopRoute(route)).toBe(route)
   })
 })

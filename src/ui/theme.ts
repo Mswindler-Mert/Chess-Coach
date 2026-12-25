@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type ThemeId = 'carbon' | 'walnut' | 'night' | 'sunset' | 'aurora' | 'ocean'
+export type ThemeId = 'carbon' | 'walnut' | 'night' | 'sunset' | 'aurora' | 'ocean' | 'navy'
 
 export interface ThemeMeta {
   id: ThemeId
@@ -70,16 +70,33 @@ export const THEMES: readonly ThemeMeta[] = [
   },
 ]
 
-const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t])) as Record<ThemeId, ThemeMeta>
+/** The phone view's own default. Wide screens do not offer it. */
+const NAVY: ThemeMeta = {
+  id: 'navy',
+  scene: false,
+  preview: 'linear-gradient(135deg, #12305a 0 50%, #ffcf3f 50% 68%, #5b8fc9 68%)',
+  metaColor: '#12305a',
+  boardDark: '#5b8fc9',
+  boardLight: '#e6effa',
+}
+
+/** The phone view has its own, separately saved choice between these. */
+export const PHONE_THEMES: readonly ThemeMeta[] = [NAVY, THEMES.find((t) => t.id === 'carbon')!]
+
+const THEME_MAP = Object.fromEntries([...THEMES, NAVY].map((t) => [t.id, t])) as Record<
+  ThemeId,
+  ThemeMeta
+>
 
 /** Themes that were removed, mapped to the closest new one so a saved choice still means something. */
 const RENAMED: Record<string, ThemeId> = { forest: 'aurora', amber: 'sunset', obsidian: 'ocean' }
 
 const STORAGE_KEY = 'chess-coach:theme'
+const PHONE_STORAGE_KEY = 'chess-coach:phone-theme'
 const listeners = new Set<() => void>()
 
 function isThemeId(value: string | null): value is ThemeId {
-  return value !== null && Object.hasOwn(THEME_MAP, value)
+  return THEMES.some((t) => t.id === value)
 }
 
 export function themeFromSaved(raw: string | null): ThemeId {
@@ -87,21 +104,42 @@ export function themeFromSaved(raw: string | null): ThemeId {
   return raw && Object.hasOwn(RENAMED, raw) ? RENAMED[raw]! : 'carbon'
 }
 
-function readSaved(): ThemeId {
+export function phoneThemeFromSaved(raw: string | null): ThemeId {
+  return PHONE_THEMES.find((t) => t.id === raw)?.id ?? 'navy'
+}
+
+function readSaved(key: string): string | null {
   try {
-    return themeFromSaved(globalThis.localStorage?.getItem(STORAGE_KEY) ?? null)
+    return globalThis.localStorage?.getItem(key) ?? null
   } catch {
-    return 'carbon'
+    return null
   }
 }
 
-let current: ThemeId = readSaved()
+let current: ThemeId = themeFromSaved(readSaved(STORAGE_KEY))
+let currentPhone: ThemeId = phoneThemeFromSaved(readSaved(PHONE_STORAGE_KEY))
+let phoneMode = false
 
+/** The theme on screen: the phone view and wide screens each keep their own choice. */
 export function getTheme(): ThemeId {
-  return current
+  return phoneMode ? currentPhone : current
 }
 
-export function applyTheme(id: ThemeId = current): void {
+/** Switches between the phone view's theme and the wide-screen one. */
+export function setPhoneMode(on: boolean): void {
+  if (on === phoneMode) return
+  phoneMode = on
+  applyTheme()
+  listeners.forEach((fn) => fn())
+}
+
+export function useThemeChoices(): readonly ThemeMeta[] {
+  return useSyncExternalStore(subscribeTheme, themeChoices, themeChoices)
+}
+
+const themeChoices = () => (phoneMode ? PHONE_THEMES : THEMES)
+
+export function applyTheme(id: ThemeId = getTheme()): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   root.dataset.theme = id
@@ -112,10 +150,11 @@ export function applyTheme(id: ThemeId = current): void {
 }
 
 export function setTheme(next: ThemeId): void {
-  if (next === current) return
-  current = next
+  if (next === getTheme()) return
+  if (phoneMode) currentPhone = next
+  else current = next
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, next)
+    globalThis.localStorage?.setItem(phoneMode ? PHONE_STORAGE_KEY : STORAGE_KEY, next)
   } catch {
     // Storage unavailable; still applies for this session.
   }
