@@ -2,7 +2,7 @@
   "maxVideosPerRun": 3,
   "maxAgeDays": 14,
   "maxVideoSeconds": 1200,
-  "readers": ["gemini-4-neon", "gemini-4-carbon"],
+  "readers": ["gemini-helium", "gemini-4-hydrogen"],
   "openings": [
     {
       "name": "Italian Game",

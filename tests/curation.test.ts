@@ -157,6 +157,29 @@ describe('Gemini client', () => {
     await expect(readVideo(request, { ...busy, fetch: full })).rejects.toThrow('HTTP 429')
   })
 
+  it('says which quota ran out or what was wrong with the request, without the key', async () => {
+    const refuse = (status: number, error: unknown) =>
+      readVideo(request, {
+        fetch: (async () => Response.json({ error }, { status })) as unknown as typeof fetch,
+        apiKey: 'secret-key',
+        sleep,
+      }).catch((e: Error) => e.message)
+    const quotaId = 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'
+    expect(
+      await refuse(429, {
+        status: 'RESOURCE_EXHAUSTED',
+        message: 'You exceeded your current quota',
+        details: [{ violations: [{ quotaId, quotaValue: '0' }] }, { retryDelay: '30s' }],
+      }),
+    ).toBe(`Gemini answered HTTP 429 for m: RESOURCE_EXHAUSTED, ${quotaId} (limit 0)`)
+    expect(
+      await refuse(400, {
+        status: 'INVALID_ARGUMENT',
+        message: 'bad field\nin project 123456789 with secret-key',
+      }),
+    ).toBe('Gemini answered HTTP 400 for m: INVALID_ARGUMENT, bad field in project … with ***')
+  })
+
   it('refuses blocked, cut off and unreadable answers', () => {
     expect(() => geminiAnswer({ promptFeedback: { blockReason: 'SAFETY' } })).toThrow('SAFETY')
     expect(() => geminiAnswer({ candidates: [{ finishReason: 'MAX_TOKENS' }] })).toThrow('early')

@@ -136,6 +136,39 @@ export interface GeminiDeps {
   sleep: (ms: number) => Promise<void>
 }
 
+interface GeminiError {
+  error?: {
+    status?: string
+    message?: string
+    details?: { reason?: string; violations?: { quotaId?: string; quotaValue?: string }[] }[]
+  }
+}
+
+/**
+ * Why Google refused, for the public log: its error codes, which quota ran out and, when the request
+ * itself was wrong, the message without the key or long numbers (project ids).
+ */
+async function refusal(response: Response, apiKey: string): Promise<string> {
+  let error: GeminiError['error']
+  try {
+    error = ((await response.json()) as GeminiError | null)?.error
+  } catch {
+    return ''
+  }
+  const details = Array.isArray(error?.details) ? error.details : []
+  const quotas = details
+    .flatMap((d) => (Array.isArray(d.violations) ? d.violations : []))
+    .filter((v) => v.quotaId)
+    .map((v) => `${v.quotaId} (limit ${v.quotaValue ?? '?'})`)
+  const message = response.status === 400 || response.status === 404 ? error?.message : ''
+  const parts = [error?.status, ...details.map((d) => d.reason), ...new Set(quotas), message]
+  const text = parts.filter(Boolean).join(', ').replaceAll(apiKey, '***')
+  return text
+    .replace(/\d{6,}/g, '…')
+    .replace(/\s+/g, ' ')
+    .slice(0, 400)
+}
+
 /** One reading of a video. The key travels in a header, so it never shows up in a URL or an error. */
 export async function readVideo(request: ReadRequest, deps: GeminiDeps): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
@@ -147,7 +180,10 @@ export async function readVideo(request: ReadRequest, deps: GeminiDeps): Promise
     if (response.ok) return geminiAnswer(await response.json())
     const wait = RETRY_WAITS_MS[attempt]
     if (wait === undefined || (response.status !== 429 && response.status < 500)) {
-      throw new Error(`Gemini answered HTTP ${response.status} for ${request.model}`)
+      const why = await refusal(response, deps.apiKey)
+      throw new Error(
+        `Gemini answered HTTP ${response.status} for ${request.model}${why && `: ${why}`}`,
+      )
     }
     await deps.sleep(wait)
   }
