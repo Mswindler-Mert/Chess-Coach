@@ -2,7 +2,7 @@
 
 M0–M8 bitti (bkz. CLAUDE.md). Bu dosya sıradaki büyük işlerin planıdır. Her adım kendi dalında yapılır,
 bitince `main`'e birleştirilir, push edilir ve yayının başarılı olduğu doğrulanır; sonra buradaki kutu
-işaretlenir. Limit dolarsa ilk işaretsiz adımdan devam edilir. Ayrıntılı kararlar CLAUDE.md "Karar Notları"na.
+işaretlenir. Limit dolarsa ilk işaretsiz adımdan devam edilir. Ayrıntılı kararlar `docs/KARARLAR.md`'ye.
 
 Öncelik ölçütü: 300 reytingten hızlı yükselmek (en büyük sorun **taş asmak**) ve uygulamayı her gün
 kullanılır hale getirmek.
@@ -65,7 +65,7 @@ Arkadaşlardan Lichess kullananlar için.
 ## R7 – Küçük ama kalıcı iyileştirmeler
 
 - [x] i18n çoğul desteği (`Intl.PluralRules`; "1 game" / "2 games").
-- [x] Uçtan uca duman testi (Playwright): bağımlılık ağır olduğu için atlandı (bkz. CLAUDE.md Karar Notları).
+- [x] Uçtan uca duman testi (Playwright): bağımlılık ağır olduğu için atlandı (bkz. `docs/KARARLAR.md`).
 
 ## R8 – Video dersleri (tuzak + çürütme)
 

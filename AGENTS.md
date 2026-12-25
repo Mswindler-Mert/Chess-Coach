@@ -1,11 +1,11 @@
 # Satranç Antrenörü — Ajan Kuralları (Antigravity)
 
 Bu proje önce Claude Code ile geliştirildi. Asıl proje hafızası **CLAUDE.md**'dir (amaç, mimari, analiz
-mantığı, karar notları). Bu dosya sadece kısa bir giriş ve her oturumda geçerli kurallardır.
+mantığı, geçerli kurallar); karar geçmişi `docs/KARARLAR.md`'dedir. Bu dosya sadece kısa bir giriş ve her oturumda geçerli kurallardır.
 
 ## Her oturumun başında
 
-1. @CLAUDE.md dosyasını oku (özellikle "Çalışma Kuralları" ve "Karar Notları").
+1. @CLAUDE.md dosyasını oku (özellikle "Çalışma Kuralları" ve "Geçerli teknik kurallar").
 2. @ROADMAP.md dosyasını oku; ilk işaretsiz adım sıradaki iştir.
 3. `git status` ve `git log --oneline -5` ile hangi dalda olunduğunu ve son commit'leri kontrol et.
 
@@ -19,5 +19,5 @@ mantığı, karar notları). Bu dosya sadece kısa bir giriş ve her oturumda ge
 - Stockfish çağrıları asla ana thread'de çalışmaz.
 - Her büyük adım kendi dalında yapılır; bitince `main`'e fast-forward ile birleştirilir. `main`'e push yayını tetikler.
 - Commit e-postası GitHub noreply adresidir; kişisel e-posta commit'lere girmemeli.
-- Aşama bitince ROADMAP.md'deki kutuyu işaretle, önemli kararları CLAUDE.md "Karar Notları"na ekle
-  (yeni kararlar da CLAUDE.md'ye yazılır, tek kaynak orası kalsın).
+- Aşama bitince ROADMAP.md'deki kutuyu işaretle, önemli kararları `docs/KARARLAR.md`'nin sonuna ekle
+  (CLAUDE.md'ye yalnız sonraki her işi etkileyen kural, tek satır).
