@@ -240,6 +240,15 @@ export function stepHistoryNext(
   return { ids, index: ids.length - 1 }
 }
 
+/** Keeps `latest` if history moved (navigation or reset) since `expected` was rendered. */
+export function commitHistoryIfUnchanged(
+  latest: PuzzleHistoryState,
+  expected: PuzzleHistoryState,
+  resolved: PuzzleHistoryState,
+): PuzzleHistoryState {
+  return latest === expected ? resolved : latest
+}
+
 export interface PuzzleFilter {
   phase: Phase | 'all'
   color: Color | 'all'

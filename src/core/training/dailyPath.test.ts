@@ -22,6 +22,11 @@ describe('countDoneToday', () => {
     )
     expect(counts).toEqual({ puzzles: 1, hanging: 1, mates: 2 })
   })
+
+  it('skips blunder-check exercises', () => {
+    const counts = countDoneToday([{ puzzleId: 'check:game-1:12', lastAttemptAt: at(25) }], today)
+    expect(counts).toEqual({ puzzles: 0, hanging: 0, mates: 0 })
+  })
 })
 
 describe('lessonForToday', () => {
