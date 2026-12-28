@@ -629,7 +629,7 @@ function PackBoard({
         </div>
       </div>
 
-      <aside className="flex min-w-0 flex-1 flex-col gap-2.5 text-sm">
+      <aside className="flex min-w-0 flex-1 flex-col gap-2.5 text-sm lg:min-w-64">
         <div
           role="status"
           className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 font-medium ${statusTone}`}
