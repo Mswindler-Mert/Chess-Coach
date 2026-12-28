@@ -1,4 +1,4 @@
-package io.github.mert.chesscoach;
+package app.chesscoach.android;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

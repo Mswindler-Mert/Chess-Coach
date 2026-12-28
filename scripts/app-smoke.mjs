@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 
-const APP = 'io.github.mert.chesscoach'
+const APP = 'app.chesscoach.android'
 const adb = (...args) =>
   execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

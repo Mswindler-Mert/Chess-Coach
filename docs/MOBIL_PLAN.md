@@ -32,7 +32,7 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
 
 ## Aşama 2 – Android uygulaması (Capacitor) (≈ 2–3 akşam)
 
-> **Durum (28 Aralık 2026):** Proje `android/` altında, paket adı `io.github.mert.chesscoach`. APK GitHub
+> **Durum (28 Aralık 2026):** Proje `android/` altında, paket adı `app.chesscoach.android`. APK GitHub
 > Actions'ta derlenip sanal telefonda deneniyor (`scripts/app-smoke.mjs`); yerelde Android Studio gerekmedi.
 > Kalan: kalıcı imza anahtarı ve gerçek telefonda deneme. Aşağısı ilk plandır.
 
@@ -49,7 +49,7 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
    - PWA eklentisi bu modda kapalı. Uygulama dosyaları zaten cihazda olduğu için SW gereksiz, üstelik güncellemeyi karıştırır.
    - Stockfish adresi `${BASE_URL}stockfish/...` olduğundan `./` ile çalışmalı. Doğrulanacak.
 2. `npx cap init "Chess Coach" <paket-adı>` ve `npx cap add android`. `capacitor.config.ts` içinde `webDir: 'dist'`.
-   Paket adı (ör. `io.github.mswindlermert.chesscoach`) kalıcıdır ve sonradan değiştirilemez. Seçmeden önce kararlaştırılmalı.
+   Paket adı (ör. `app.chesscoach.android`) kalıcıdır ve sonradan değiştirilemez. Seçmeden önce kararlaştırılmalı.
 3. **Kontrol edilecek riskler:**
    - **WASM + Worker:** WebView'de Stockfish lite (tek iş parçacıklı) çalışmalı. İlk iş emülatörde bir oyun analiz etmek.
    - **Ağ:** Chess.com ve Lichess API'leri uygulama içinden (`https://localhost` kökeni) CORS hatası vermeden çağrılabiliyor mu?
