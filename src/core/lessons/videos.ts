@@ -136,6 +136,18 @@ export function videoIdFromLink(input: string): string | null {
   return isVideoId(id) ? id : null
 }
 
+/** Title the workflow looks for; see `.github/workflows/video-lessons.yml`. */
+export const LESSON_REQUEST_TITLE = 'Video dersi:'
+
+/** Prefilled GitHub issue that asks for a lesson from this video. The user still has to send it. */
+export function lessonRequestUrl(videoId: string): string {
+  const query = new URLSearchParams({
+    title: `${LESSON_REQUEST_TITLE} ${videoId}`,
+    body: `https://youtu.be/${videoId}`,
+  })
+  return `https://github.com/Mswindler-Mert/Chess-Coach/issues/new?${query.toString()}`
+}
+
 export const BRANCH_PREFIX = 'video-ders/'
 
 /** Branch name that carries its video ids, so later runs know what is already waiting in a PR. */

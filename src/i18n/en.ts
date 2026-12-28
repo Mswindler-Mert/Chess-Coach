@@ -1148,6 +1148,12 @@ export const en: Record<MessageKey, string> = {
   'lessons.review.saved': 'You will see this again in {days|# day|# days}.',
   'lessons.review.more': 'Finish every line of this role without hints to schedule its review.',
   'lessons.card.new': 'Just added',
+  'lessons.request.title': 'Ask for a lesson from a YouTube link',
+  'lessons.request.intro':
+    'GitHub opens with the request filled in; you only have to send it. The lesson is prepared, checked by Stockfish, and appears here once you approve it. Only the project owner’s requests run.',
+  'lessons.request.label': 'YouTube link',
+  'lessons.request.send': 'Open on GitHub',
+  'lessons.request.invalid': 'That is not a link to a YouTube video.',
   'lessons.card.due': 'Review due',
   'lessons.card.cta': 'Practise',
   'lessons.games.title': 'In your games',

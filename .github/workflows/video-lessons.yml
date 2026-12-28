@@ -17,16 +17,24 @@ on:
         description: 'YouTube link (empty: look at the channels in config/video-lessons.json)'
         required: false
         type: string
+  # The app's "lesson from a link" button opens a prefilled issue; its text is the link.
+  issues:
+    types: [opened]
 
 permissions: {}
 
 concurrency:
-  group: video-lessons
+  # A stranger's issue starts nothing, and must not push a waiting run out of the queue either.
+  group: video-lessons${{ github.event_name == 'issues' && github.event.issue.author_association != 'OWNER' && '-ignored' || '' }}
   cancel-in-progress: false
 
 jobs:
   find:
-    if: github.ref == 'refs/heads/main'
+    # Issues are open to everyone, so only the owner's own, with the button's title, count.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name != 'issues' ||
+      (github.event.issue.author_association == 'OWNER' &&
+      startsWith(github.event.issue.title, 'Video dersi:')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -44,7 +52,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - id: find
         env:
-          VIDEO_LINK: ${{ inputs.video_link }}
+          # An empty issue must fail as a bad link, not fall back to looking at the channels.
+          VIDEO_LINK: ${{ github.event_name == 'issues' && (github.event.issue.body || 'empty') || inputs.video_link }}
         run: |
           KNOWN_BRANCHES="$(git ls-remote --heads origin 'refs/heads/video-ders/*')"
           export KNOWN_BRANCHES
@@ -140,6 +149,7 @@ jobs:
           BRANCH: ${{ needs.check.outputs.branch }}
           COUNT: ${{ needs.check.outputs.count }}
           FILES: ${{ runner.temp }}/lessons
+          ISSUE: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
           [[ "$BRANCH" =~ ^video-ders/[A-Za-z0-9_-]+/[0-9]+$ ]] || { echo 'Bad branch name'; exit 1; }
@@ -150,6 +160,7 @@ jobs:
             [[ -f "$file" && ! -L "$file" ]] || { echo "Not a plain file"; exit 1; }
             cp -- "$file" "public/lessons/$name"
           done
+          if [[ "$ISSUE" =~ ^[0-9]+$ ]]; then printf '\nCloses #%s\n' "$ISSUE" >> "$FILES/report.md"; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"

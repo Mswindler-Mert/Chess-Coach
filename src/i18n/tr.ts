@@ -1138,6 +1138,12 @@ export const tr = {
   'lessons.review.saved': '{days} gün sonra tekrar sorulacak.',
   'lessons.review.more': 'Tekrar planına girmesi için bu roldeki bütün hatları ipucusuz tamamla.',
   'lessons.card.new': 'Yeni eklendi',
+  'lessons.request.title': 'YouTube linkinden ders iste',
+  'lessons.request.intro':
+    'GitHub hazır doldurulmuş bir istekle açılır, göndermen yeterli. Ders hazırlanır, Stockfish kontrol eder, sen onaylayınca burada çıkar. Yalnızca proje sahibinin istekleri çalışır.',
+  'lessons.request.label': 'YouTube linki',
+  'lessons.request.send': 'GitHub’da aç',
+  'lessons.request.invalid': 'Bu bir YouTube video linki değil.',
   'lessons.card.due': 'Tekrar zamanı',
   'lessons.card.cta': 'Pratik et',
   'lessons.games.title': 'Senin maçlarında',
