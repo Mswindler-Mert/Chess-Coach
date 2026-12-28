@@ -24,6 +24,7 @@ bunlardan **kişisel alıştırmalar** (bulmaca, açılış, oyun sonu) üreten 
 | Modül                       | Ne yapar?                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------- |
 | **Hatalarımdan bulmacalar** | Hata yaptığın pozisyonda en iyi hamleyi bulursun; aralıklı tekrarla pekiştirir.   |
+| **Bulmaca paketi**          | Lichess açık bulmaca veritabanından (CC0) seviyeye göre çevrimdışı bulmacalar.    |
 | **Açılış**                  | Oynadığın açılışlar, kazanma oranları ve açılış prensibi hataları.                |
 | **Video dersleri**          | Açılış tuzakları: tuzağı kur ya da çürüt; kendi maçlarında kaç kez düştüğünü gör. |
 | **Oyun sonu**               | Kaçırdığın kazanılmış oyun sonları ve temel müfredat (vezirle mat, Lucena…).      |

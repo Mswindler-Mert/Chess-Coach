@@ -6,6 +6,7 @@ type Target = Extract<
   Route['name'],
   | 'dashboard'
   | 'rivals'
+  | 'pack'
   | 'hanging'
   | 'mates'
   | 'vision'
@@ -19,6 +20,7 @@ type Target = Extract<
 const TILES: readonly { name: Target; label: MessageKey }[] = [
   { name: 'dashboard', label: 'nav.dashboard' },
   { name: 'rivals', label: 'nav.rivals' },
+  { name: 'pack', label: 'nav.pack' },
   { name: 'hanging', label: 'phone.step.hanging' },
   { name: 'mates', label: 'nav.mates' },
   { name: 'vision', label: 'nav.vision' },
