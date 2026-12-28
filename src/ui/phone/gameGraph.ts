@@ -17,6 +17,14 @@ export function graphPoints(wins: readonly number[]): GraphPoint[] {
   }))
 }
 
+/** Horizontal position of `ply` in the graph's box, clamped to the available points. */
+export function cursorX(points: readonly GraphPoint[], ply: number): number | null {
+  if (points.length === 0) return null
+  const safe = Number.isFinite(ply) ? Math.trunc(ply) : 0
+  const index = Math.min(points.length - 1, Math.max(0, safe))
+  return points[index]?.x ?? null
+}
+
 export interface TouchZone {
   start: number
   end: number
