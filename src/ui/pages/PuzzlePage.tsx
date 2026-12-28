@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import type { Phase } from '../../core/analysis/types'
 import { opponentOf, type Color } from '../../core/games/model'
 import { intervalDays, summarizeLeitner, type PuzzleProgress } from '../../core/training/leitner'
@@ -760,7 +760,7 @@ function PuzzleBoard({
 
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'puzzle-board',
                 position,

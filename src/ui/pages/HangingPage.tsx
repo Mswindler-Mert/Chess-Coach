@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { describeMove } from '../../core/analysis/explainMove'
 import { cheapestCapturer, type ThreatCapture } from '../../core/analysis/hanging'
 import type { Motif } from '../../core/analysis/motifs'
@@ -548,7 +548,7 @@ function BlunderHunterMode({ username }: { username: string }) {
 
             <div className="club-board-frame w-full">
               <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-                <Chessboard
+                <Board
                   options={{
                     id: 'reflex-board',
                     position: current.fen,
@@ -808,7 +808,7 @@ function Drill({
       <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'hanging-board',
                 position: boardFen,
@@ -1230,7 +1230,7 @@ function BlunderCheckCard({
       <div className="flex w-full max-w-[560px] flex-col gap-2.5 self-center lg:self-start">
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'blunder-check-board',
                 position: boardFen,
