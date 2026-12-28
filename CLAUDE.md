@@ -1146,3 +1146,13 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   `packStats` olmadan da yüklenir). Tekrar (`review`) çözümü reytingi değiştirmez.
 - **Günlük yol:** `dailyPath.ts` `pack:` kayıtlarını saymaz; telefondaki günlük bulmaca hedefi
   kullanıcının kendi maçlarından gelir.
+
+### Takılan taş (react-chessboard, 2026-12-28)
+
+- Bütün tahtalar `src/ui/Board.tsx` üzerinden çizilir; sayfalarda `Chessboard` doğrudan kullanılmaz.
+- **Neden:** react-chessboard (5.12.1; 5.12.4'te de aynı) React araya bir çizim sokamadan başlayıp
+  biten sürüklemeyi yok sayar (dokunurken birkaç piksel kayan parmak). Taş yarı saydam kalır,
+  sonraki dokunuşlar yutulur; position değişmeden düzelmez.
+- **Çözüm:** `dragGuard.ts` parmak kalktıktan 60 ms sonra hâlâ bitmemiş sürükleme görürse tahta yeni
+  `key` ile yeniden kurulur (konum ve seçim sayfada durduğu için kaybolmaz). Sürükleme 8 pikselden
+  sonra başlar, küçük kaymalar dokunuş sayılır.

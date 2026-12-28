@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from './Board'
 import { sideToMove, terminalEval } from '../core/analysis/analyzeGame'
 import type { LineStep } from '../core/analysis/explainMove'
 import { legalTargetsFrom, tryPlayExploreMove } from '../core/analysis/explore'
@@ -140,7 +140,7 @@ export function FreePlay({
         />
         <div className="club-board-frame min-w-0 flex-1">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'free-play-board',
                 position: fen,
