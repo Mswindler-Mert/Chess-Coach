@@ -31,6 +31,16 @@ async function connect(url) {
     socket.addEventListener('open', resolve)
     socket.addEventListener('error', () => reject(new Error('debug socket failed')))
   })
+  // The page only sees "Failed to fetch"; the browser's own events say why.
+  socket.addEventListener('message', (event) => {
+    const { method, params } = JSON.parse(event.data)
+    if (method === 'Network.loadingFailed') {
+      console.log(
+        `     network: ${params.errorText} ${JSON.stringify(params.corsErrorStatus ?? {})}`,
+      )
+    }
+  })
+  socket.send(JSON.stringify({ id: 0, method: 'Network.enable' }))
   let id = 0
   return (expression) =>
     new Promise((resolve, reject) => {
@@ -48,7 +58,8 @@ async function connect(url) {
         JSON.stringify({
           id: mine,
           method: 'Runtime.evaluate',
-          params: { expression, awaitPromise: true, returnByValue: true },
+          // Counts as a tap: Android's back button skips history entries made without one.
+          params: { expression, awaitPromise: true, returnByValue: true, userGesture: true },
         }),
       )
     })
@@ -78,6 +89,15 @@ function must(value, message) {
 let page = await open()
 await sleep(4000)
 screenshot('phone-start.png')
+// A fresh virtual phone may still be connecting to its network.
+for (let i = 0; i < 15; i++) {
+  try {
+    adb('shell', 'ping', '-c', '1', '-W', '2', 'lichess.org')
+    break
+  } catch {
+    await sleep(2000)
+  }
+}
 
 await check('screen', async () =>
   must(await page(`document.getElementById('root').innerText.slice(0, 80)`), 'empty page'),
