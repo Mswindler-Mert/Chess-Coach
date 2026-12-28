@@ -11,6 +11,7 @@ import {
 } from '../core/training/dailyPath'
 import type { Puzzle } from '../core/training/puzzles'
 import { throwIfAborted } from '../core/util/chunked'
+import { buildReviewMoves, type ReviewMove } from '../core/games/review'
 import { analysisStore } from './analysisStore'
 import { loadDailyPlan } from './daily'
 import { derived } from './derived'
@@ -74,7 +75,8 @@ export interface GameView {
     wins: number[]
     /** Every mistake and blunder that can be solved as a puzzle, in game order. */
     mistakes: Puzzle[]
-    finalFen: string | null
+    startFen: string
+    moves: ReviewMove[]
   } | null
 }
 
@@ -92,12 +94,14 @@ export async function loadGameView(
   if (!analysis) return { game, review: null }
   await resolveTraining(analysedItems([game], analyses), options)
   const white = whiteWinPercents(analysis)
+  const replay = derived.replayOf(game)
   return {
     game,
     review: {
       wins: game.userColor === 'white' ? white : white.map((win) => 100 - win),
       mistakes: derived.puzzlesOf(game, analysis),
-      finalFen: derived.replayOf(game)?.moves.at(-1)?.fen ?? null,
+      startFen: replay?.startFen ?? '',
+      moves: buildReviewMoves(replay, analysis, game.userColor),
     },
   }
 }

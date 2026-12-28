@@ -1156,3 +1156,13 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Çözüm:** `dragGuard.ts` parmak kalktıktan 60 ms sonra hâlâ bitmemiş sürükleme görürse tahta yeni
   `key` ile yeniden kurulur (konum ve seçim sayfada durduğu için kaybolmaz). Sürükleme 8 pikselden
   sonra başlar, küçük kaymalar dokunuş sayılır.
+
+### Telefonda maç ekranı ve zıplayan tahta (2026-12-29)
+
+- Maça girince önce analiz görünür (`GameScreen`): grafik, tahta, hatanın nedeni, `◀ Sonraki hata ▶`.
+  İlk hatadan açılır; çözme ve ayrıntılı analiz altta ikincil düğmelerdir. Birleştirme ve hamle seçme
+  mantığı `core/games/review.ts` içindedir.
+- Oyun sonu sayfasında tahtanın yeri ve boyu hamleler arasında değişmez: `EvalBar` yeri baştan ayrılır,
+  "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
+- "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
+  hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.

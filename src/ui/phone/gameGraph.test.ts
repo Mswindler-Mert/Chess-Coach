@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_HEIGHT, GRAPH_WIDTH, graphPoints, touchZones } from './gameGraph'
+import { cursorX, GRAPH_HEIGHT, GRAPH_WIDTH, graphPoints, touchZones } from './gameGraph'
 
 describe('graphPoints', () => {
   it('spans the box from left to right, with better chances higher up', () => {
@@ -14,6 +14,21 @@ describe('graphPoints', () => {
   it('handles a game without moves and values out of range', () => {
     expect(graphPoints([50])).toHaveLength(1)
     expect(graphPoints([140, -10])).toEqual(graphPoints([100, 0]))
+  })
+})
+
+describe('cursorX', () => {
+  it('returns the x coordinate of the viewed ply and clamps out-of-range indices', () => {
+    const points = graphPoints([50, 75, 25])
+    expect(cursorX(points, 0)).toBe(points[0]!.x)
+    expect(cursorX(points, 1)).toBe(points[1]!.x)
+    expect(cursorX(points, 2)).toBe(points[2]!.x)
+    expect(cursorX(points, -4)).toBe(points[0]!.x)
+    expect(cursorX(points, 99)).toBe(points[2]!.x)
+  })
+
+  it('returns null when there are no points', () => {
+    expect(cursorX([], 0)).toBeNull()
   })
 })
 
