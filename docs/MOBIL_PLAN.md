@@ -32,6 +32,10 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
 
 ## Aşama 2 – Android uygulaması (Capacitor) (≈ 2–3 akşam)
 
+> **Durum (28 Aralık 2026):** Proje `android/` altında, paket adı `io.github.mert.chesscoach`. APK GitHub
+> Actions'ta derlenip sanal telefonda deneniyor (`scripts/app-smoke.mjs`); yerelde Android Studio gerekmedi.
+> Kalan: kalıcı imza anahtarı ve gerçek telefonda deneme. Aşağısı ilk plandır.
+
 ### Gerekenler (Windows)
 
 - Android Studio (SDK + emülatör), JDK 21 (Android Studio ile gelir).

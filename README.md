@@ -19,6 +19,15 @@ bunlardan **kişisel alıştırmalar** (bulmaca, açılış, oyun sonu) üreten 
 - **Android (Chrome):** siteyi aç → menü (⋮) → **Uygulamayı yükle** / **Ana ekrana ekle**.
 - **iPhone (Safari):** siteyi aç → Paylaş → **Ana Ekrana Ekle**.
 
+### Android uygulaması
+
+Aynı uygulama Capacitor ile APK olarak da derlenir. `npm run build:app` web dosyalarını `android/` projesine
+koyar; APK'yı GitHub Actions derler ve sanal telefonda dener (`.github/workflows/android.yml`, çıktı:
+`chess-coach-apk`). Bilgisayarda Android SDK gerekmez.
+
+Kalıcı imza için dört secret gerekir: `CHESS_KEYSTORE_BASE64`, `CHESS_KEYSTORE_PASSWORD`,
+`CHESS_KEY_ALIAS`, `CHESS_KEY_PASSWORD`. Bunlar yoksa APK geçici anahtarla imzalanır ve üstüne yeni sürüm kurulamaz.
+
 ## Özellikler
 
 | Modül                       | Ne yapar?                                                                         |

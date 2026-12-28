@@ -39,6 +39,7 @@ import { usePhoneLayout } from './phone/phoneLayout'
 import { desktopRoute, useRoute } from './router'
 import { activeSection, SECTION_STYLES } from './sections'
 import { SectionTabs } from './SectionTabs'
+import { SourceLink } from './SourceLink'
 
 function useNavCounts(username: string | null): NavBadgeCounts {
   const [counts, setCounts] = useState<NavBadgeCounts>({
@@ -183,7 +184,7 @@ export default function App() {
             <HomePage />
           )}
           <footer className="text-xs text-slate-500">
-            {t('footer.license', { name: t('app.title') })}
+            <SourceLink />
           </footer>
         </main>
       </div>
@@ -305,7 +306,7 @@ export default function App() {
           {page}
 
           <footer className="mt-auto pt-4 text-xs text-slate-500">
-            {t('footer.license', { name: t('app.title') })}
+            <SourceLink />
           </footer>
         </main>
       </div>

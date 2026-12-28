@@ -17,6 +17,7 @@ import { analysisRunner } from '../../engine/runner'
 import { getLanguage, LANGUAGES, setLanguage, t } from '../../i18n'
 import { autoAnalyzeAfterSync } from '../background'
 import { BackupPanel } from '../BackupPanel'
+import { SourceLink } from '../SourceLink'
 import { timeClassLabel } from '../format'
 import { routeHref } from '../router'
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound } from '../sound'
@@ -155,7 +156,7 @@ export function SettingsScreen({ username }: { username: string }) {
           {t('nav.changeUser')}
         </a>
         <p className="text-center text-sm font-semibold text-(--ph-muted)">
-          {t('footer.license', { name: t('app.title') })}
+          <SourceLink />
         </p>
       </main>
     </>

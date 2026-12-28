@@ -118,9 +118,19 @@ await check('engine', async () =>
   ),
 )
 // A blocked cross-origin request rejects; any HTTP status means the WebView may read the answer.
-await check('chess.com', () =>
-  page(`fetch('https://api.chess.com/pub/player/hikaru').then((r) => r.status)`),
-)
+// Chess.com refuses some data-center addresses, GitHub's included. When this computer is refused
+// outside the app too, the result says nothing about the app, so it is reported and not failed.
+const agent = await page(`navigator.userAgent`)
+const direct = await fetch('https://api.chess.com/pub/player/hikaru', {
+  headers: { 'User-Agent': agent },
+}).then((r) => r.status)
+if (direct === 200) {
+  await check('chess.com', () =>
+    page(`fetch('https://api.chess.com/pub/player/hikaru').then((r) => r.status)`),
+  )
+} else {
+  console.log(`SKIP chess.com: this computer gets ${direct} without the app too`)
+}
 await check('lichess', () =>
   page(
     `fetch('https://lichess.org/api/games/user/thibault?max=1', { headers: { Accept: 'application/x-ndjson' } }).then((r) => r.status)`,
@@ -154,6 +164,15 @@ await check('share sheet', async () => {
   must(/(Chooser|Resolver)Activity/.test(top), 'share sheet did not open')
   adb('shell', 'input', 'keyevent', '4')
   return 'opened'
+})
+await check('outside links open in the browser', async () => {
+  await page(`document.querySelector('a[href*="github.com"]').click()`)
+  await sleep(4000)
+  const top =
+    adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] ?? ''
+  const url = await page(`location.origin`)
+  must(url === 'https://localhost' && top && !top.includes(APP), `${url} ${top}`)
+  return top.trim()
 })
 await check('data survives a restart', async () => {
   await page(`new Promise((resolve, reject) => {
