@@ -1,4 +1,5 @@
 import type { GameAnalysis } from '../analysis/types'
+import { MAX_RATING, MIN_RATING, type PackStats } from '../pack/session'
 import type { ActivityLog, DailyBreakdownLog, DailyCounts } from '../training/daily'
 import type { PuzzleProgress } from '../training/leitner'
 import { VISION_MODES, type VisionMode } from '../training/vision'
@@ -40,6 +41,8 @@ export interface PracticeProgress {
   /** By username. */
   reflexBest: Record<string, ReflexBest>
   dailyBreakdown: DailyBreakdownLog
+  /** Puzzle pack rating and counters, by username. */
+  packStats: Record<string, PackStats>
 }
 
 /**
@@ -107,6 +110,21 @@ export function isEndgameProgress(v: unknown): v is EndgameProgress {
   )
 }
 
+export function isPackStats(v: unknown): v is PackStats {
+  return (
+    isObject(v) &&
+    isCount(v.rating) &&
+    v.rating >= MIN_RATING &&
+    v.rating <= MAX_RATING &&
+    isCount(v.solved) &&
+    isCount(v.attempts) &&
+    v.solved <= v.attempts &&
+    isCount(v.streak) &&
+    isCount(v.best) &&
+    v.best >= v.streak
+  )
+}
+
 /** Copies the safe entries that pass `check` into a prototype-free object. */
 function cleanRecord<T>(record: Record<string, unknown>, check: (v: unknown) => v is T) {
   const out: Record<string, T> = Object.create(null) as Record<string, T>
@@ -138,13 +156,19 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
   const visionBest = read(data.visionBest, isScore)
   const reflexBest = read(data.reflexBest, isReflexBest)
   const days = read(data.dailyBreakdown, isDailyCounts)
+  // Added after version 2 shipped: missing `packStats` in older v1/v2 files reads as empty.
+  const packStats =
+    data.packStats === undefined
+      ? (Object.create(null) as Record<string, PackStats>)
+      : read(data.packStats, isPackStats)
   if (
     !openingProgress ||
     !tacticProgress ||
     !lessonProgress ||
     !visionBest ||
     !reflexBest ||
-    !days
+    !days ||
+    !packStats
   ) {
     return null
   }
@@ -155,6 +179,7 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
     visionBest: mergeVisionBest({}, visionBest),
     reflexBest,
     dailyBreakdown: mergeDailyBreakdown({}, days),
+    packStats,
   }
 }
 
@@ -165,6 +190,7 @@ const NO_PRACTICE: Record<keyof PracticeProgress, object> = {
   visionBest: {},
   reflexBest: {},
   dailyBreakdown: {},
+  packStats: {},
 }
 
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
@@ -311,4 +337,12 @@ export function mergeDailyBreakdown(
     }
   }
   return merged
+}
+
+/** Puzzle pack stats per user: the device with more attempts wins. */
+export function mergePackStats(
+  a: Record<string, PackStats>,
+  b: Record<string, PackStats>,
+): Record<string, PackStats> {
+  return mergeRecords(a, b, (x, y) => (y.attempts > x.attempts ? y : x))
 }

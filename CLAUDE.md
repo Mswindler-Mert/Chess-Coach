@@ -1121,3 +1121,28 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Bugünün yolu:** `core/training/dailyPath.ts`. Günün oyun sonu dersi ve bakılan son oyun `settings`'te (`phoneDayLesson`,
   `phoneReviewedGame`); sadece bu cihaz ve o gün için, bu yüzden yedeğe **bilerek** girmez.
 - **Yeni bağımlılık `@fontsource-variable/baloo-2`:** onaylanan çizimin yazı tipi. Sadece telefon parçasında yüklenir, dışarıya istek atmaz.
+
+### Bulmaca paketi (Lichess CC0, 2026-12-28)
+
+- **Kaynak ve dosyalar:** Lichess açık bulmaca veritabanı (`CC0-1.0`). Üretici betik
+  `npm run puzzles -- <dosya.csv>` (`scripts/puzzle-pack.ts`) ~1 GB CSV'yi satır satır okur;
+  `RD ≤ 85`, `Popularity ≥ 90`, `NbPlays ≥ 1000`, `600 ≤ Rating < 2500`, çift ve ≤ 10 hamle,
+  `PACK_THEMES` içinden en az bir tema süzgeçlerinden geçirir. Bant başına (600–2400) 600 bulmaca
+  FNV-1a kimlik hash'iyle belirlenimci seçilir (önce mevcut her temadan ≥ 25, sonra kalanı hash
+  sırasıyla), her seçilen `chess.js` ile doğrulanır (`mateInN` gerçekten mat) ve
+  `public/puzzles/<band>.json` + `index.json` olarak yazılır.
+- **Çekirdek (`src/core/pack/`):** `types.ts` sözleşme tipleri, `pack.ts` (`readBand`/`readIndex`
+  katı şema denetimi, `toPuzzle`, `verifyPackRow`, bant sıralama ve rastgele seçim), `session.ts`
+  (`applyResult` Elo K=40 ilk 20 denemede sonra K=20, 400–2800 arası; `judgeStep` tam UCI + terfi
+  karşılaştırması ve Lichess "mat eden hamle her zaman doğru" kuralı), `build.ts` saf üretim/seçim
+  mantığı. `packFiles.test.ts` `public/puzzles` varsa şema, sıra, benzersiz kimlik ve örneklem
+  doğrulamasını çalıştırır (yoksa atlar).
+- **Veri ve yedek (`src/db/pack.ts`, `core/backup/backup.ts`, `db/backup.ts`):** bantlar
+  `BASE_URL` ile ilk kullanımda çekilip bellekte tutulur (hatalı istek önbelleğe alınmaz); service
+  worker `workbox.runtimeCaching` ile `/puzzles/*.json` dosyalarını `StaleWhileRevalidate` olarak
+  saklar (ön belleğe toplu alınmaz). Aralıklı tekrar `puzzleProgress` tablosunda `pack:<lichessId>`
+  kimliğiyle (`recordAttempt`), reyting/sayaçlar `settings.packStats` içinde kullanıcı adına göre
+  tutulur ve `PracticeProgress` ile yedeklenir (denemesi çok olan kalır; eski v1/v2 yedekler
+  `packStats` olmadan da yüklenir). Tekrar (`review`) çözümü reytingi değiştirmez.
+- **Günlük yol:** `dailyPath.ts` `pack:` kayıtlarını saymaz; telefondaki günlük bulmaca hedefi
+  kullanıcının kendi maçlarından gelir.

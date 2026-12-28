@@ -5,6 +5,7 @@ import {
   mergeDailyBreakdown,
   mergeDone,
   mergeEndgameProgress,
+  mergePackStats,
   mergeReflexBest,
   mergeVisionBest,
   newerRecords,
@@ -21,19 +22,28 @@ import { invalidateGames } from './games'
 import { getAllReflexBests, reflexKey } from './hanging'
 import { LESSON_PROGRESS_KEY } from './lessons'
 import { getGuideProgress, OPENING_PROGRESS_KEY, TACTIC_PROGRESS_KEY } from './openings'
+import { getAllPackStats, PACK_STATS_KEY } from './pack'
 import { db, type SettingRecord } from './schema'
 import { getAllVisionBests, visionBestKey } from './vision'
 
 async function readPractice(): Promise<PracticeProgress> {
-  const [openingProgress, tacticProgress, lessonProgress, visionBest, reflexBest, dailyBreakdown] =
-    await Promise.all([
-      getGuideProgress(OPENING_PROGRESS_KEY),
-      getGuideProgress(TACTIC_PROGRESS_KEY),
-      getGuideProgress(LESSON_PROGRESS_KEY),
-      getAllVisionBests(),
-      getAllReflexBests(),
-      getDailyBreakdown(),
-    ])
+  const [
+    openingProgress,
+    tacticProgress,
+    lessonProgress,
+    visionBest,
+    reflexBest,
+    dailyBreakdown,
+    packStats,
+  ] = await Promise.all([
+    getGuideProgress(OPENING_PROGRESS_KEY),
+    getGuideProgress(TACTIC_PROGRESS_KEY),
+    getGuideProgress(LESSON_PROGRESS_KEY),
+    getAllVisionBests(),
+    getAllReflexBests(),
+    getDailyBreakdown(),
+    getAllPackStats(),
+  ])
   return {
     openingProgress,
     tacticProgress,
@@ -41,6 +51,7 @@ async function readPractice(): Promise<PracticeProgress> {
     visionBest,
     reflexBest,
     dailyBreakdown,
+    packStats,
   }
 }
 
@@ -56,6 +67,7 @@ function mergedPractice(here: PracticeProgress, file: PracticeProgress): Setting
     { key: TACTIC_PROGRESS_KEY, value: mergeDone(here.tacticProgress, file.tacticProgress) },
     { key: LESSON_PROGRESS_KEY, value: mergeDone(here.lessonProgress, file.lessonProgress) },
     { key: BREAKDOWN_KEY, value: mergeDailyBreakdown(here.dailyBreakdown, file.dailyBreakdown) },
+    { key: PACK_STATS_KEY, value: mergePackStats(here.packStats, file.packStats) },
     ...VISION_MODES.filter((mode) => vision[mode]).map((mode) => ({
       key: visionBestKey(mode),
       value: vision[mode],
