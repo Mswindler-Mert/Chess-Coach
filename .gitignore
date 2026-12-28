@@ -28,3 +28,6 @@ public/stockfish
 
 # Working files of scripts/curate.ts
 /curation
+
+# Android app: web files are copied in by `npm run build:app`
+dist-app

@@ -3,6 +3,7 @@ import { readBackup } from '../core/backup/backup'
 import { dayKey } from '../core/training/daily'
 import { exportBackup, importBackup } from '../db/backup'
 import { t } from '../i18n'
+import { saveFile } from './nativeApp'
 import { clearPageCaches } from './pageCache'
 
 type Status =
@@ -22,15 +23,8 @@ export function BackupPanel({ onImported }: { onImported: () => void }) {
     try {
       const backup = await exportBackup(Date.now())
       const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `chess-coach-backup-${dayKey(new Date())}.json`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      setStatus({ kind: 'exported', analyses: backup.analyses.length })
+      const saved = await saveFile(blob, `chess-coach-backup-${dayKey(new Date())}.json`)
+      setStatus(saved ? { kind: 'exported', analyses: backup.analyses.length } : { kind: 'idle' })
     } catch (error) {
       setStatus({ kind: 'error', message: error instanceof Error ? error.message : String(error) })
     }

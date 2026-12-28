@@ -4,13 +4,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
-export default defineConfig({
-  // GitHub Pages serves the site under /<repo-name>/
-  base: '/Chess-Coach/',
+export default defineConfig(({ mode }) => ({
+  // GitHub Pages serves the site under /<repo-name>/; the Android app reads local files.
+  base: mode === 'capacitor' ? './' : '/Chess-Coach/',
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      // The Android app already has every file on the phone.
+      disable: mode === 'capacitor',
       // New versions install in the background and take over on the next load.
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -52,6 +54,7 @@ export default defineConfig({
     }),
   ],
   build: {
+    outDir: mode === 'capacitor' ? 'dist-app' : 'dist',
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -85,4 +88,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
   },
-})
+}))

@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.mert.chesscoach",
+  "appName": "Chess-Coach",
+  "webDir": "dist-app",
+  "backgroundColor": "#0c0d10",
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

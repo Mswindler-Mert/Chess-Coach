@@ -1,3 +1,4 @@
+import { saveFile } from './nativeApp'
 import { rivalShareFilename, type RivalShareData } from '../core/rivals/shareCard'
 import { formatNumber, t } from '../i18n'
 
@@ -184,10 +185,9 @@ export function downloadRivalSharePng(data: RivalShareData): void {
   ctx.font = '500 14px ui-monospace, monospace'
   ctx.fillText(t('rivals.share.footer'), 56, height - 48)
 
-  const link = document.createElement('a')
-  link.download = rivalShareFilename(data.rivalName)
-  link.href = canvas.toDataURL('image/png')
-  link.click()
+  canvas.toBlob((blob) => {
+    if (blob) void saveFile(blob, rivalShareFilename(data.rivalName))
+  }, 'image/png')
 }
 
 function drawWrappedText(

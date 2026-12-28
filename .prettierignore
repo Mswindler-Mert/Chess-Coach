@@ -5,3 +5,5 @@ LICENSE
 CLAUDE.md
 tests/fixtures
 public/stockfish
+dist-app
+android
