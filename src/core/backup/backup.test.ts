@@ -7,6 +7,7 @@ import {
   mergeDailyBreakdown,
   mergeDone,
   mergeEndgameProgress,
+  mergePackStats,
   mergeReflexBest,
   mergeVisionBest,
   newerRecords,
@@ -70,6 +71,7 @@ const backup: Backup = {
   visionBest: { color: 21 },
   reflexBest: { u: { bestScore: 90, bestStreak: 7 } },
   dailyBreakdown: { '2026-11-22': { puzzles: 3, openings: 1, sparring: 0 } },
+  packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
 }
 
 /** The file as version 1 wrote it. */
@@ -102,7 +104,16 @@ describe('readBackup', () => {
         visionBest: {},
         reflexBest: {},
         dailyBreakdown: {},
+        packStats: {},
       },
+    })
+  })
+
+  it('reads version 2 files that have no packStats yet', () => {
+    const { packStats: _omitted, ...v2WithoutPack } = backup
+    expect(readBackup(JSON.stringify(v2WithoutPack))).toEqual({
+      ok: true,
+      backup: { ...backup, packStats: {} },
     })
   })
 
@@ -117,6 +128,10 @@ describe('readBackup', () => {
     ['dailyBreakdown', { '2026-11-22': 4 }],
     ['dailyBreakdown', { '2026-11-22': { puzzles: 'many' } }],
     ['dailyBreakdown', undefined],
+    ['packStats', null],
+    ['packStats', { u: { rating: 200, solved: 0, attempts: 0, streak: 0, best: 0 } }],
+    ['packStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],
+    ['packStats', { u: { rating: 1000, solved: 2, attempts: 2, streak: 3, best: 1 } }],
   ])('rejects a damaged %s: %j', (field, value) => {
     expect(readBackup(JSON.stringify({ ...backup, [field]: value }))).toEqual({
       ok: false,
@@ -133,6 +148,7 @@ describe('readBackup', () => {
       lessonProgress: true,
       reflexBest: { bestScore: 1, bestStreak: 1 },
       dailyBreakdown: { puzzles: 1, openings: 0, sparring: 0 },
+      packStats: { rating: 1000, solved: 1, attempts: 1, streak: 1, best: 1 },
     }
     const parts = Object.entries(values).map(([key, value]) => `"${key}":${unsafe(value)}`)
     parts.push('"visionBest":{"__proto__":5,"constructor":5,"later-mode":5,"find":5}')
@@ -275,6 +291,17 @@ describe('merging lesson progress and records', () => {
       '2026-11-21': { puzzles: 0, openings: 0, sparring: 2 },
       '2026-11-22': { puzzles: 3, openings: 1, sparring: 1 },
     })
+  })
+
+  it('keeps the pack stats with more attempts per user', () => {
+    const a = { rating: 1080, solved: 4, attempts: 6, streak: 1, best: 3 }
+    const b = { rating: 1150, solved: 9, attempts: 12, streak: 2, best: 4 }
+    const c = { rating: 960, solved: 1, attempts: 2, streak: 0, best: 1 }
+    expect(mergePackStats({ u: a, v: c }, { u: b })).toEqual({ u: b, v: c })
+    expect(mergePackStats({ u: b }, { u: a })).toEqual({ u: b })
+    // Tie keeps the receiving device's record.
+    const tie = { rating: 1200, solved: 5, attempts: 6, streak: 2, best: 2 }
+    expect(mergePackStats({ u: a }, { u: tie })).toEqual({ u: a })
   })
 })
 

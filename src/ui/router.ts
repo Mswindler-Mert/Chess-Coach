@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Color } from '../core/games/model'
 import type { LessonRole } from '../core/lessons/types'
+import { PACK_THEMES } from '../core/pack/types'
 
 // Hash routes work on GitHub Pages without any server-side fallback.
 export type Route =
@@ -29,6 +30,7 @@ export type Route =
     }
   /** `focus` preselects a puzzle filter, e.g. a phase ("endgame") from the dashboard. */
   | { name: 'puzzles'; username: string; focus?: string }
+  | { name: 'pack'; username: string; theme?: string }
   | { name: 'dashboard'; username: string }
   /** Optional `guide` and `line` jump directly into an interactive opening variation. */
   | { name: 'openings'; username: string; guide?: string; line?: string }
@@ -102,6 +104,13 @@ export function parseRoute(hash: string): Route {
       return parts[3]
         ? { name: 'puzzles', username: parts[1], focus: parts[3] }
         : { name: 'puzzles', username: parts[1] }
+    }
+    if (parts[2] === 'pack') {
+      const theme =
+        parts[3] && (PACK_THEMES as readonly string[]).includes(parts[3]) ? parts[3] : undefined
+      return theme
+        ? { name: 'pack', username: parts[1], theme }
+        : { name: 'pack', username: parts[1] }
     }
     if (parts[2] === 'games') return { name: 'games', username: parts[1] }
     if (parts[2] === 'history') {
@@ -213,6 +222,10 @@ export function routeHref(route: Route): string {
     case 'puzzles':
       return `#/u/${encodeURIComponent(route.username)}/puzzles${
         route.focus ? `/${encodeURIComponent(route.focus)}` : ''
+      }`
+    case 'pack':
+      return `#/u/${encodeURIComponent(route.username)}/pack${
+        route.theme ? `/${encodeURIComponent(route.theme)}` : ''
       }`
     case 'history':
       return `#/u/${encodeURIComponent(route.username)}/history${

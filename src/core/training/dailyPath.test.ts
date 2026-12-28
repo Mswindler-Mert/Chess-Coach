@@ -17,6 +17,7 @@ describe('countDoneToday', () => {
         { puzzleId: 'mate:back-rank-1', lastAttemptAt: at(25) },
         { puzzleId: 'mate:back-rank-2', lastAttemptAt: at(25) },
         { puzzleId: 'video:club-legal:attack', lastAttemptAt: at(25) },
+        { puzzleId: 'pack:9MMoZ', lastAttemptAt: at(25) },
       ],
       today,
     )

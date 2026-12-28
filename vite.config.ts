@@ -45,6 +45,18 @@ export default defineConfig(({ mode }) => ({
           '**/*-latin-*.woff2',
           'lessons/*.json',
         ],
+        // Lichess puzzle bands are cached on first use instead of up front.
+        runtimeCaching: [
+          {
+            urlPattern: /\/puzzles\/[^/]+\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'puzzle-packs',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 32 },
+            },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
