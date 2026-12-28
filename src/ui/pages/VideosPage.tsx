@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { normalizeUsername } from '../../core/api/username'
 import { compileVideoLesson, lessonProgressId, roleColor } from '../../core/lessons/compile'
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../core/lessons/progress'
 import type { LessonGame, RangedMatches } from '../../core/lessons/match'
 import type { LessonIndexEntry, LessonRole, VideoLesson } from '../../core/lessons/types'
+import { lessonRequestUrl, videoIdFromLink } from '../../core/lessons/videos'
 import { opponentOf } from '../../core/games/model'
 import { intervalDays, recordAttempt, type PuzzleProgress } from '../../core/training/leitner'
 import { loadLessonMatches } from '../../db/lessonMatches'
@@ -131,7 +132,58 @@ function LessonList({ username, onRetry }: { username: string; onRetry: () => vo
           ))}
         </ul>
       )}
+      <LessonRequest />
     </div>
+  )
+}
+
+/** Paste a YouTube link: opens a prefilled GitHub issue, which starts the lesson workflow. */
+function LessonRequest() {
+  const [link, setLink] = useState('')
+  const [invalid, setInvalid] = useState(false)
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    const id = videoIdFromLink(link)
+    setInvalid(id === null)
+    if (id) window.open(lessonRequestUrl(id), '_blank', 'noopener,noreferrer')
+  }
+
+  return (
+    <details className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <summary className="cursor-pointer font-semibold select-none">
+        {t('lessons.request.title')}
+      </summary>
+      <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
+        <p className="text-slate-400">{t('lessons.request.intro')}</p>
+        <div className="flex flex-wrap gap-2">
+          <input
+            value={link}
+            onChange={(e) => {
+              setLink(e.target.value)
+              setInvalid(false)
+            }}
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://youtu.be/…"
+            aria-label={t('lessons.request.label')}
+            aria-invalid={invalid}
+            className="min-h-10 min-w-0 flex-1 basis-56 rounded-lg border border-slate-600 bg-slate-950 px-3"
+          />
+          <button
+            type="submit"
+            className="min-h-10 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
+          >
+            {t('lessons.request.send')}
+          </button>
+        </div>
+        {invalid && (
+          <p className="text-rose-400" role="alert">
+            {t('lessons.request.invalid')}
+          </p>
+        )}
+      </form>
+    </details>
   )
 }
 

@@ -1105,7 +1105,9 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     haklı olarak eledi (yem yalnızca %1 kaybettiriyor). **Henüz canlı okumadan ders çıkmadı;** sahte yanıtlar elle yazıldı
     (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
-- **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).
+- **Link yapıştırma (2026-12-28):** Video dersleri sayfasındaki kutu, hazır doldurulmuş bir GitHub issue'su açar (`lessonRequestUrl`);
+  iş akışı `issues: opened` ile başlar. Repo herkese açık olduğu için **yalnızca sahibin** `Video dersi:` başlıklı issue'su çalışır ve
+  yabancı issue ayrı `concurrency` grubundadır. Ders çıkarsa PR issue'yu kapatır. Worker ve saklanan GitHub anahtarı gerekmedi.
 
 ### Telefon görünümü (R9, 2026-12-25)
 

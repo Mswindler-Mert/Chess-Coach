@@ -1,3 +1,4 @@
+import { LESSON_REQUEST_TITLE, lessonRequestUrl, videoIdFromLink } from '../src/core/lessons/videos'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -207,6 +208,16 @@ describe('video-lessons workflow', async () => {
     expect(having(/: write/)).toEqual(['propose'])
     expect(having(/npm |node /)).not.toContain('propose')
     expect(yaml).toMatch(/^permissions: \{\}$/m)
+  })
+
+  it('runs for an issue only when the owner opened it from the app', () => {
+    const condition = /if: >-\n([\s\S]*?)\n {4}runs-on/.exec(jobs.get('find')!)![1]!
+    expect(condition).toContain("github.event_name != 'issues' ||")
+    expect(condition).toContain("github.event.issue.author_association == 'OWNER' &&")
+    expect(condition).toContain(`startsWith(github.event.issue.title, '${LESSON_REQUEST_TITLE}')`)
+    const url = new URL(lessonRequestUrl('abcdefghijk'))
+    expect(url.searchParams.get('title')).toMatch(LESSON_REQUEST_TITLE)
+    expect(videoIdFromLink(url.searchParams.get('body')!)).toBe('abcdefghijk')
   })
 
   it('never pastes outside text into a shell command', () => {
