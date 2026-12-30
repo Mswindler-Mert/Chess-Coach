@@ -976,7 +976,9 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     haklı olarak eledi (yem yalnızca %1 kaybettiriyor). **Henüz canlı okumadan ders çıkmadı;** sahte yanıtlar elle yazıldı
     (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
-- **Sonra:** link yapıştırma için Cloudflare Worker (son faz, yapılmadı).
+- **Link yapıştırma (2026-12-28):** Video dersleri sayfasındaki kutu, hazır doldurulmuş bir GitHub issue'su açar (`lessonRequestUrl`);
+  iş akışı `issues: opened` ile başlar. Repo herkese açık olduğu için **yalnızca sahibin** `Video dersi:` başlıklı issue'su çalışır ve
+  yabancı issue ayrı `concurrency` grubundadır. Ders çıkarsa PR issue'yu kapatır. Worker ve saklanan GitHub anahtarı gerekmedi.
 
 ### Telefon görünümü (R9, 2026-12-25)
 
@@ -990,3 +992,48 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Bugünün yolu:** `core/training/dailyPath.ts`. Günün oyun sonu dersi ve bakılan son oyun `settings`'te (`phoneDayLesson`,
   `phoneReviewedGame`); sadece bu cihaz ve o gün için, bu yüzden yedeğe **bilerek** girmez.
 - **Yeni bağımlılık `@fontsource-variable/baloo-2`:** onaylanan çizimin yazı tipi. Sadece telefon parçasında yüklenir, dışarıya istek atmaz.
+
+### Bulmaca paketi (Lichess CC0, 2026-12-28)
+
+- **Kaynak ve dosyalar:** Lichess açık bulmaca veritabanı (`CC0-1.0`). Üretici betik
+  `npm run puzzles -- <dosya.csv>` (`scripts/puzzle-pack.ts`) ~1 GB CSV'yi satır satır okur;
+  `RD ≤ 85`, `Popularity ≥ 90`, `NbPlays ≥ 1000`, `600 ≤ Rating < 2500`, çift ve ≤ 10 hamle,
+  `PACK_THEMES` içinden en az bir tema süzgeçlerinden geçirir. Bant başına (600–2400) 600 bulmaca
+  FNV-1a kimlik hash'iyle belirlenimci seçilir (önce mevcut her temadan ≥ 25, sonra kalanı hash
+  sırasıyla), her seçilen `chess.js` ile doğrulanır (`mateInN` gerçekten mat) ve
+  `public/puzzles/<band>.json` + `index.json` olarak yazılır.
+- **Çekirdek (`src/core/pack/`):** `types.ts` sözleşme tipleri, `pack.ts` (`readBand`/`readIndex`
+  katı şema denetimi, `toPuzzle`, `verifyPackRow`, bant sıralama ve rastgele seçim), `session.ts`
+  (`applyResult` Elo K=40 ilk 20 denemede sonra K=20, 400–2800 arası; `judgeStep` tam UCI + terfi
+  karşılaştırması ve Lichess "mat eden hamle her zaman doğru" kuralı), `build.ts` saf üretim/seçim
+  mantığı. `packFiles.test.ts` `public/puzzles` varsa şema, sıra, benzersiz kimlik ve örneklem
+  doğrulamasını çalıştırır (yoksa atlar).
+- **Veri ve yedek (`src/db/pack.ts`, `core/backup/backup.ts`, `db/backup.ts`):** bantlar
+  `BASE_URL` ile ilk kullanımda çekilip bellekte tutulur (hatalı istek önbelleğe alınmaz); service
+  worker `workbox.runtimeCaching` ile `/puzzles/*.json` dosyalarını `StaleWhileRevalidate` olarak
+  saklar (ön belleğe toplu alınmaz). Aralıklı tekrar `puzzleProgress` tablosunda `pack:<lichessId>`
+  kimliğiyle (`recordAttempt`), reyting/sayaçlar `settings.packStats` içinde kullanıcı adına göre
+  tutulur ve `PracticeProgress` ile yedeklenir (denemesi çok olan kalır; eski v1/v2 yedekler
+  `packStats` olmadan da yüklenir). Tekrar (`review`) çözümü reytingi değiştirmez.
+- **Günlük yol:** `dailyPath.ts` `pack:` kayıtlarını saymaz; telefondaki günlük bulmaca hedefi
+  kullanıcının kendi maçlarından gelir.
+
+### Takılan taş (react-chessboard, 2026-12-28)
+
+- Bütün tahtalar `src/ui/Board.tsx` üzerinden çizilir; sayfalarda `Chessboard` doğrudan kullanılmaz.
+- **Neden:** react-chessboard (5.12.1; 5.12.4'te de aynı) React araya bir çizim sokamadan başlayıp
+  biten sürüklemeyi yok sayar (dokunurken birkaç piksel kayan parmak). Taş yarı saydam kalır,
+  sonraki dokunuşlar yutulur; position değişmeden düzelmez.
+- **Çözüm:** `dragGuard.ts` parmak kalktıktan 60 ms sonra hâlâ bitmemiş sürükleme görürse tahta yeni
+  `key` ile yeniden kurulur (konum ve seçim sayfada durduğu için kaybolmaz). Sürükleme 8 pikselden
+  sonra başlar, küçük kaymalar dokunuş sayılır.
+
+### Telefonda maç ekranı ve zıplayan tahta (2026-12-29)
+
+- Maça girince önce analiz görünür (`GameScreen`): grafik, tahta, hatanın nedeni, `◀ Sonraki hata ▶`.
+  İlk hatadan açılır; çözme ve ayrıntılı analiz altta ikincil düğmelerdir. Birleştirme ve hamle seçme
+  mantığı `core/games/review.ts` içindedir.
+- Oyun sonu sayfasında tahtanın yeri ve boyu hamleler arasında değişmez: `EvalBar` yeri baştan ayrılır,
+  "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
+- "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
+  hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.

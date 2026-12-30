@@ -1,0 +1,83 @@
+{
+  "source": "https://database.lichess.org/#puzzles",
+  "license": "CC0-1.0",
+  "generatedAt": "2026-12-28T15:57:16.059Z",
+  "bands": [
+    {
+      "band": 600,
+      "count": 600
+    },
+    {
+      "band": 700,
+      "count": 600
+    },
+    {
+      "band": 800,
+      "count": 600
+    },
+    {
+      "band": 900,
+      "count": 600
+    },
+    {
+      "band": 1000,
+      "count": 600
+    },
+    {
+      "band": 1100,
+      "count": 600
+    },
+    {
+      "band": 1200,
+      "count": 600
+    },
+    {
+      "band": 1300,
+      "count": 600
+    },
+    {
+      "band": 1400,
+      "count": 600
+    },
+    {
+      "band": 1500,
+      "count": 600
+    },
+    {
+      "band": 1600,
+      "count": 600
+    },
+    {
+      "band": 1700,
+      "count": 600
+    },
+    {
+      "band": 1800,
+      "count": 600
+    },
+    {
+      "band": 1900,
+      "count": 600
+    },
+    {
+      "band": 2000,
+      "count": 600
+    },
+    {
+      "band": 2100,
+      "count": 600
+    },
+    {
+      "band": 2200,
+      "count": 600
+    },
+    {
+      "band": 2300,
+      "count": 600
+    },
+    {
+      "band": 2400,
+      "count": 600
+    }
+  ]
+}

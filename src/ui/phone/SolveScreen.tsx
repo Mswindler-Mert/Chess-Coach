@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import type { Square } from 'chess.js'
 import { PLAN_PUZZLES } from '../../core/training/daily'
 import { countDoneToday } from '../../core/training/dailyPath'
@@ -281,7 +281,7 @@ function SolveBoard({
     <main className="flex flex-1 flex-col justify-between gap-5">
       <div className="mx-auto w-[calc(100%-26px)] max-w-[max(280px,calc(100dvh-330px))] rounded-3xl bg-(--ph-bar) p-2.5 shadow-[0_8px_0_var(--ph-shadow)]">
         <div className="aspect-square w-full touch-none overflow-hidden rounded-[14px] select-none">
-          <Chessboard
+          <Board
             options={{
               id: 'phone-puzzle-board',
               position,

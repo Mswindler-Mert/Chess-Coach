@@ -20,11 +20,14 @@ export interface PathStep {
   done: boolean
 }
 
-/** Which exercise a spaced-repetition record belongs to; `null` for others (video lessons). */
+/**
+ * Which exercise a spaced-repetition record belongs to; `null` for others (video lessons,
+ * blunder checks, the puzzle pack).
+ */
 function kindOf(id: string): CountedKind | null {
   if (id.startsWith('hang:')) return 'hanging'
   if (id.startsWith('mate:')) return 'mates'
-  return id.startsWith('video:') ? null : 'puzzles'
+  return ['video:', 'check:', 'pack:'].some((prefix) => id.startsWith(prefix)) ? null : 'puzzles'
 }
 
 /** Different exercises tried today, per kind. */

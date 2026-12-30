@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { describeMove } from '../../core/analysis/explainMove'
 import { normalizeUsername } from '../../core/api/username'
 import { intervalDays, recordAttempt, type PuzzleProgress } from '../../core/training/leitner'
@@ -432,7 +432,7 @@ function MateBoard({
       <div className="flex w-full max-w-[560px] min-w-0 lg:max-w-[min(560px,max(320px,calc(100dvh-300px)))] flex-col gap-2.5 self-center lg:self-start">
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'mates-board',
                 position: currentFen,

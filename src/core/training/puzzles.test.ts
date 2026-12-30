@@ -8,6 +8,7 @@ import {
   ALL_PUZZLES,
   attemptPosition,
   checkAnswer,
+  commitHistoryIfUnchanged,
   comparePuzzleEval,
   EMPTY_HISTORY,
   filterPuzzles,
@@ -244,5 +245,16 @@ describe('puzzle session history navigation', () => {
     // Advance to p3
     const h3 = stepHistoryNext(fwd, queue)
     expect(h3).toEqual({ ids: ['p1', 'p2', 'p3'], index: 2 })
+  })
+
+  it('commits resolved history only when history did not change meanwhile', () => {
+    const resolved = { ids: ['p1'], index: 0 }
+    expect(commitHistoryIfUnchanged(EMPTY_HISTORY, EMPTY_HISTORY, resolved)).toBe(resolved)
+
+    const navigated = stepHistoryNext(resolved, queue)
+    expect(commitHistoryIfUnchanged(navigated, EMPTY_HISTORY, resolved)).toBe(navigated)
+
+    const reset = { ids: [], index: -1 }
+    expect(commitHistoryIfUnchanged(reset, EMPTY_HISTORY, resolved)).toBe(reset)
   })
 })

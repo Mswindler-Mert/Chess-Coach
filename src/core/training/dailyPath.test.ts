@@ -17,10 +17,16 @@ describe('countDoneToday', () => {
         { puzzleId: 'mate:back-rank-1', lastAttemptAt: at(25) },
         { puzzleId: 'mate:back-rank-2', lastAttemptAt: at(25) },
         { puzzleId: 'video:club-legal:attack', lastAttemptAt: at(25) },
+        { puzzleId: 'pack:9MMoZ', lastAttemptAt: at(25) },
       ],
       today,
     )
     expect(counts).toEqual({ puzzles: 1, hanging: 1, mates: 2 })
+  })
+
+  it('skips blunder-check exercises', () => {
+    const counts = countDoneToday([{ puzzleId: 'check:game-1:12', lastAttemptAt: at(25) }], today)
+    expect(counts).toEqual({ puzzles: 0, hanging: 0, mates: 0 })
   })
 })
 

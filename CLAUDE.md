@@ -169,6 +169,7 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 | Yedek dosyasının biçimi | `BACKUP_VERSION` + `readBackup`'a göç |
 | `settings`'e yeni ilerleme anahtarı | `PracticeProgress`, `readPractice` ve `db/backup.test.ts` |
 | Video dersi (elle) | `npm run lessons` |
+| Bulmaca paketi (`public/puzzles`) | `npm run puzzles -- <dosya.csv>`; elle düzenleme |
 | Kürasyon istemi | `PROMPT_VERSION` |
 
 - Ortak filtre `getGameFilter` / `applyGameFilter`; ekranlar kendi tempo/tarih filtresini yazmaz.
@@ -180,6 +181,7 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 **Arayüz**
 - Yeni antrenman = `NAV_GROUPS` satırı + rota + `lazyPages` + `SECTION_STYLES`.
 - Bulmaca mantığı `ui/puzzleSession.ts`'te; masaüstü ve telefon (`ui/phone`) aynı kodu kullanır.
+- Bütün tahtalar `src/ui/Board.tsx` üzerinden çizilir; sayfalarda `Chessboard` doğrudan kullanılmaz (takılan taş koruması orada).
 - Hareketler `prefers-reduced-motion`'da kapalı.
 - Service worker önbellek sorununda çıkış yolu: `selfDestroying: true` ile yayın.
 
@@ -187,3 +189,4 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 - Tarayıcı eklentisinde (`extension/`) motor, değerlendirme ya da hamle önerisi bulunmaz; süren maçtan veri alınmaz (Fair Play).
 - İçe aktarma kullanıcı onaylamadan kayıt yazmaz. Dış bağlantı yalnız `https://www.chess.com/` ve `https://lichess.org/`.
 - Video dersi iş akışında hiçbir işte API anahtarı ve yazma yetkisi birlikte bulunmaz; dersler PR onayıyla yayınlanır.
+  Repo herkese açık olduğu için yalnız sahibin `Video dersi:` issue'su iş akışını çalıştırır.

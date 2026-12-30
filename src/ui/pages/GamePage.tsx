@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { gameAccuracy, whiteWinPercents } from '../../core/analysis/accuracy'
 import { sideToMove, terminalEval } from '../../core/analysis/analyzeGame'
 import { explainMistake } from '../../core/analysis/coachExplain'
@@ -785,7 +785,7 @@ function ReplayView({
           )}
           <div className="club-board-frame min-w-0 flex-1">
             <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-              <Chessboard
+              <Board
                 options={{
                   id: 'game-viewer',
                   position: boardFen,

@@ -18,6 +18,7 @@ import {
   MatesPage,
   OpeningsPage,
   OverviewPage,
+  PackPage,
   PhoneApp,
   preloadAllPagesIdle,
   PuzzlePage,
@@ -208,6 +209,13 @@ export default function App() {
           key={`${route.username}:${route.focus ?? ''}`}
           username={route.username}
           focus={route.focus}
+        />
+      )}
+      {route.name === 'pack' && (
+        <PackPage
+          key={`${route.username}/${route.theme ?? ''}`}
+          username={route.username}
+          initialTheme={route.theme}
         />
       )}
       {route.name === 'endgames' && (

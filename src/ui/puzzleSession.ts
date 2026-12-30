@@ -10,6 +10,7 @@ import {
   type PuzzleQueue,
 } from '../core/training/leitner'
 import {
+  commitHistoryIfUnchanged,
   EMPTY_HISTORY,
   filterPuzzles,
   resolveCurrentPuzzle,
@@ -161,7 +162,7 @@ export function usePuzzleSession(
   function onAnswered(puzzle: Puzzle, finalAnswer: Answer, correct: boolean, credited = correct) {
     const firstAttempt = !sessionAnswers.has(puzzle.id)
     setSessionAnswers((prev) => new Map(prev).set(puzzle.id, finalAnswer))
-    setHistory(activeHistory)
+    setHistory((latest) => commitHistoryIfUnchanged(latest, history, activeHistory))
     if (!firstAttempt) return
 
     playSound(correct ? 'correct' : 'wrong')
@@ -200,7 +201,8 @@ export function usePuzzleSession(
     onNext: () => {
       if (plan) setHistory(stepHistoryNext(activeHistory, prioritizedQueue))
     },
-    resetHistory: () => setHistory(EMPTY_HISTORY),
+    // Fresh object so a late onAnswered from the previous filter sees a reference change.
+    resetHistory: () => setHistory({ ids: [], index: -1 }),
   }
 }
 

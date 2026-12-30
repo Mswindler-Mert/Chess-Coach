@@ -32,6 +32,8 @@ describe('router', () => {
     { name: 'import', pgn: '1. e4 e5 1-0', analyze: false },
     { name: 'puzzles', username: 'mswindler07' },
     { name: 'puzzles', username: 'mswindler07', focus: 'endgame' },
+    { name: 'pack', username: 'mswindler07' },
+    { name: 'pack', username: 'mswindler07', theme: 'fork' },
     { name: 'dashboard', username: 'mswindler07' },
     { name: 'openings', username: 'mswindler07' },
     { name: 'openings', username: 'mswindler07', guide: 'e4-responses' },
@@ -59,6 +61,10 @@ describe('router', () => {
   it('ignores an invalid ply', () => {
     expect(parseRoute('#/u/x/game/abc/zero')).toEqual({ name: 'game', username: 'x', id: 'abc' })
     expect(parseRoute('#/u/x/game/abc/0')).toEqual({ name: 'game', username: 'x', id: 'abc' })
+  })
+
+  it('ignores an invalid pack theme', () => {
+    expect(parseRoute('#/u/x/pack/notATheme')).toEqual({ name: 'pack', username: 'x' })
   })
 
   it('falls back to home on a malformed percent-escape', () => {
