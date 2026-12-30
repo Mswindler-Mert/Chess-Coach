@@ -169,7 +169,7 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 | Yedek dosyasının biçimi | `BACKUP_VERSION` + `readBackup`'a göç |
 | `settings`'e yeni ilerleme anahtarı | `PracticeProgress`, `readPractice` ve `db/backup.test.ts` |
 | Video dersi (elle) | `npm run lessons` |
-| Bulmaca paketi (`public/puzzles`) | `npm run puzzles -- <dosya.csv>`; elle düzenleme |
+| Bulmaca paketi (`public/puzzles`) | `npm run puzzles -- <dosya.csv>`; JSON dosyaları elle değiştirilmez |
 | Kürasyon istemi | `PROMPT_VERSION` |
 
 - Ortak filtre `getGameFilter` / `applyGameFilter`; ekranlar kendi tempo/tarih filtresini yazmaz.
