@@ -1,6 +1,14 @@
 import { Chess, type Square } from 'chess.js'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { Board } from '../Board'
 import { sideToMove } from '../../core/analysis/analyzeGame'
 import { formatScore } from '../../core/analysis/display'
 import { describeMove, type MoveDetails } from '../../core/analysis/explainMove'
@@ -243,6 +251,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const [hintMove, setHintMove] = useState<MoveDetails | null>(null)
   const [hintExplanation, setHintExplanation] = useState<EndgameHintExplanation | null>(null)
   const [hintLoading, setHintLoading] = useState(false)
+  const [statusSeen, setStatusSeen] = useState(false)
   const promoted = useRef(false)
   const attempt = useRef(0)
 
@@ -266,6 +275,9 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   )
 
   const restart = useCallback(() => {
+    // The page gets shorter now. Without this the browser returns to the old offset as soon as the
+    // move list makes it long again, which pushes the board off screen after the first move.
+    window.scrollTo(0, 0)
     attempt.current++
     chess.current = new Chess(lesson.fen)
     promoted.current = false
@@ -279,6 +291,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setHintMove(null)
     setHintExplanation(null)
     setHintLoading(false)
+    setStatusSeen(false)
     setPhase({ status: 'playing', thinking: false })
   }, [lesson.fen])
 
@@ -299,6 +312,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
       if (res.bestMove) {
         const described = describeMove(currentFen, res.bestMove)
         setHintMove(described)
+        if (described) setStatusSeen(true)
         setHintExplanation(
           described
             ? explainEndgameHint({
@@ -479,17 +493,77 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const blackStarts = lesson.fen.split(' ')[1] === 'b'
   const startMoveNumber = Number(lesson.fen.split(' ')[5] ?? '1') || 1
 
+  const isThinking = phase.status === 'playing' && phase.thinking
+  let statusContent: ReactNode = null
+  if (phase.status === 'error') {
+    const errorText = t('puzzles.error', { message: phase.message })
+    statusContent = (
+      <p className="text-rose-400" role="alert">
+        {errorText}
+      </p>
+    )
+  } else if (phase.status === 'done') {
+    const doneKey = `endgame.result.${phase.result.outcome}.${phase.result.reason}` as Parameters<
+      typeof t
+    >[0]
+    statusContent = (
+      <p
+        role="status"
+        className={`rounded-xl border p-4 text-base font-semibold ${
+          phase.result.outcome === 'success'
+            ? 'border-emerald-700 bg-emerald-950/40 text-emerald-300'
+            : 'border-rose-800 bg-rose-950/30 text-rose-300'
+        }`}
+      >
+        {t(doneKey)}
+      </p>
+    )
+  } else if (hintMove) {
+    statusContent = (
+      <div className="flex flex-col gap-1 rounded-xl border border-sky-700/70 bg-sky-950/30 px-3.5 py-2.5 text-sky-200">
+        <div className="flex items-center gap-2 text-[15px] font-semibold">
+          <span>💡 {t('endgame.hintShown', { move: formatMoveBadge(hintMove) })}</span>
+          <span className="font-mono text-xs font-normal text-slate-400">({hintMove.san})</span>
+        </div>
+        {hintExplanation && (
+          <p className="text-sm font-normal leading-relaxed text-sky-100/90">
+            {formatEndgameHint(hintExplanation)}
+          </p>
+        )}
+      </div>
+    )
+  } else if (moveFeedback) {
+    statusContent = (
+      <div
+        role="status"
+        className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 ${
+          moveFeedback.tone === 'good'
+            ? 'border-emerald-700/70 bg-emerald-950/35 text-emerald-200'
+            : 'border-amber-700/70 bg-amber-950/35 text-amber-200'
+        }`}
+      >
+        <p className="text-[15px] font-medium">{moveFeedback.text}</p>
+        {moveFeedback.note && (
+          <p className="text-sm font-normal leading-relaxed opacity-90">{moveFeedback.note}</p>
+        )}
+      </div>
+    )
+  }
+  const showStatusSlot = statusSeen || statusContent !== null
+
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <div className="flex w-full max-w-[592px] flex-col gap-2.5 self-center lg:self-start">
-        {isReviewingPast && <LiveReviewBanner onReturnToLive={() => setViewPly(null)} />}
         <div className="flex items-stretch gap-2">
-          {liveEval && (
+          {/* Reserve EvalBar width before the first eval so the board never shrinks. */}
+          {liveEval ? (
             <EvalBar score={liveEval.score} sideToMove={liveEval.turn} orientation={lesson.color} />
+          ) : (
+            <div aria-hidden="true" className="w-6 shrink-0 sm:w-7" />
           )}
           <div className="club-board-frame min-w-0 flex-1">
             <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-              <Chessboard
+              <Board
                 options={{
                   id: 'endgame-board',
                   position: displayedFen,
@@ -509,6 +583,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
             </div>
           </div>
         </div>
+        {isReviewingPast && <LiveReviewBanner onReturnToLive={() => setViewPly(null)} />}
       </div>
 
       <aside className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
@@ -519,9 +594,20 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
               {t('endgame.moves', { used: userMoves, limit: lesson.moveLimit })}
             </span>
           </div>
-          <p className="text-[15px] text-slate-200">
-            {t(`endgame.goal.${lesson.goal}`, { moves: lesson.moveLimit })} ·{' '}
-            {t('puzzles.toMove', { color: t(`color.${lesson.color}`) })}
+          <p className="flex flex-col text-[15px] text-slate-200 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1.5">
+            <span>{t(`endgame.goal.${lesson.goal}`, { moves: lesson.moveLimit })}</span>
+            <span aria-hidden="true" className="hidden text-slate-500 sm:inline">
+              ·
+            </span>
+            {/* Fixed min-width on wide screens keeps wrapping stable while thinking. */}
+            <span
+              role="status"
+              className={isThinking ? 'text-slate-400 sm:min-w-[12rem]' : 'sm:min-w-[12rem]'}
+            >
+              {isThinking
+                ? t('endgame.thinking')
+                : t('puzzles.toMove', { color: t(`color.${lesson.color}`) })}
+            </span>
           </p>
           {!isOwn(lesson) && (
             <p className="text-sm leading-relaxed text-slate-400">
@@ -537,62 +623,8 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
           )}
         </div>
 
-        {moveFeedback && phase.status === 'playing' && (
-          <div
-            role="status"
-            className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 ${
-              moveFeedback.tone === 'good'
-                ? 'border-emerald-700/70 bg-emerald-950/35 text-emerald-200'
-                : 'border-amber-700/70 bg-amber-950/35 text-amber-200'
-            }`}
-          >
-            <p className="text-[15px] font-medium">{moveFeedback.text}</p>
-            {moveFeedback.note && (
-              <p className="text-sm font-normal leading-relaxed opacity-90">{moveFeedback.note}</p>
-            )}
-          </div>
-        )}
-
-        {hintMove && phase.status === 'playing' && (
-          <div className="flex flex-col gap-1 rounded-xl border border-sky-700/70 bg-sky-950/30 px-3.5 py-2.5 text-sky-200">
-            <div className="flex items-center gap-2 text-[15px] font-semibold">
-              <span>💡 {t('endgame.hintShown', { move: formatMoveBadge(hintMove) })}</span>
-              <span className="font-mono text-xs font-normal text-slate-400">({hintMove.san})</span>
-            </div>
-            {hintExplanation && (
-              <p className="text-sm font-normal leading-relaxed text-sky-100/90">
-                {formatEndgameHint(hintExplanation)}
-              </p>
-            )}
-          </div>
-        )}
-
-        {phase.status === 'playing' && phase.thinking && (
-          <p className="text-slate-400" role="status">
-            {t('endgame.thinking')}
-          </p>
-        )}
-        {phase.status === 'error' && (
-          <p className="text-rose-400" role="alert">
-            {t('puzzles.error', { message: phase.message })}
-          </p>
-        )}
-        {phase.status === 'done' && (
-          <p
-            role="status"
-            className={`rounded-xl border p-4 text-base font-semibold ${
-              phase.result.outcome === 'success'
-                ? 'border-emerald-700 bg-emerald-950/40 text-emerald-300'
-                : 'border-rose-800 bg-rose-950/30 text-rose-300'
-            }`}
-          >
-            {t(
-              `endgame.result.${phase.result.outcome}.${phase.result.reason}` as Parameters<
-                typeof t
-              >[0],
-            )}
-          </p>
-        )}
+        {/* Keep a fixed floor height once filled so controls below do not jump between moves. */}
+        {showStatusSlot && <div className="min-h-[5.75rem]">{statusContent}</div>}
 
         <div className="flex flex-wrap gap-2">
           {phase.status === 'playing' && (

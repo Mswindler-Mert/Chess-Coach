@@ -48,6 +48,18 @@
   padding-top: env(safe-area-inset-top);
   background: var(--ph-bg);
   color: var(--ph-text);
+  /* Stop scroll anchoring from shifting the board when content below it changes. */
+  overflow-anchor: none;
+}
+
+/* Scrolled content passes under this strip instead of mixing with the clock and battery icons. */
+.ph::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: env(safe-area-inset-top);
+  background: var(--ph-bg);
 }
 
 .ph-font {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { normalizeUsername } from '../../core/api/username'
 import type { Color } from '../../core/games/model'
 import {
@@ -539,7 +539,7 @@ function VisionWorkspace({ username }: { username: string }) {
               <div className="flex w-full max-w-[520px] flex-col gap-2.5 self-center lg:self-start">
                 <div className="club-board-frame w-full">
                   <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-                    <Chessboard
+                    <Board
                       options={{
                         id: 'vision-find-board',
                         position: {},
@@ -593,7 +593,7 @@ function VisionWorkspace({ username }: { username: string }) {
               <div className="flex w-full max-w-[520px] flex-col gap-2.5 self-center lg:self-start">
                 <div className="club-board-frame w-full">
                   <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-                    <Chessboard
+                    <Board
                       options={{
                         id: 'vision-moves-board',
                         position: movesPosition,

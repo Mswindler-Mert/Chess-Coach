@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from './Board'
 import { describeMove } from '../core/analysis/explainMove'
 import { cheapestCapturer, hangingPieces } from '../core/analysis/hanging'
 import type { Color } from '../core/games/model'
@@ -627,7 +627,7 @@ function LineBoard({
 
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'opening-trainer-board',
                 position: fen,

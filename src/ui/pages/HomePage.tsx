@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { SITE_NAMES, SOURCES, sourceOf, type Source } from '../../core/api/source'
 import { normalizeAccount } from '../../core/api/username'
 import { getLastUsername, setLastUsername } from '../../db/games'
@@ -166,7 +166,7 @@ export function HomePage() {
         <figure className="flex flex-col gap-3 lg:col-span-5">
           <div className="club-board-frame mx-auto w-full max-w-[360px]">
             <div className="aspect-square w-full overflow-hidden rounded-[6px] select-none">
-              <Chessboard
+              <Board
                 options={{
                   id: 'home-showcase-board',
                   position: ITALIAN_FEN,

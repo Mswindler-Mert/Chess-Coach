@@ -1146,3 +1146,23 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   `packStats` olmadan da yüklenir). Tekrar (`review`) çözümü reytingi değiştirmez.
 - **Günlük yol:** `dailyPath.ts` `pack:` kayıtlarını saymaz; telefondaki günlük bulmaca hedefi
   kullanıcının kendi maçlarından gelir.
+
+### Takılan taş (react-chessboard, 2026-12-28)
+
+- Bütün tahtalar `src/ui/Board.tsx` üzerinden çizilir; sayfalarda `Chessboard` doğrudan kullanılmaz.
+- **Neden:** react-chessboard (5.12.1; 5.12.4'te de aynı) React araya bir çizim sokamadan başlayıp
+  biten sürüklemeyi yok sayar (dokunurken birkaç piksel kayan parmak). Taş yarı saydam kalır,
+  sonraki dokunuşlar yutulur; position değişmeden düzelmez.
+- **Çözüm:** `dragGuard.ts` parmak kalktıktan 60 ms sonra hâlâ bitmemiş sürükleme görürse tahta yeni
+  `key` ile yeniden kurulur (konum ve seçim sayfada durduğu için kaybolmaz). Sürükleme 8 pikselden
+  sonra başlar, küçük kaymalar dokunuş sayılır.
+
+### Telefonda maç ekranı ve zıplayan tahta (2026-12-29)
+
+- Maça girince önce analiz görünür (`GameScreen`): grafik, tahta, hatanın nedeni, `◀ Sonraki hata ▶`.
+  İlk hatadan açılır; çözme ve ayrıntılı analiz altta ikincil düğmelerdir. Birleştirme ve hamle seçme
+  mantığı `core/games/review.ts` içindedir.
+- Oyun sonu sayfasında tahtanın yeri ve boyu hamleler arasında değişmez: `EvalBar` yeri baştan ayrılır,
+  "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
+- "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
+  hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.

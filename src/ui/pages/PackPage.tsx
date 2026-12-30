@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../Board'
 import { normalizeUsername } from '../../core/api/username'
 import { judgeStep, NEW_STATS, type PackStats } from '../../core/pack/session'
 import { PACK_THEMES, type PackPuzzle, type PackTheme } from '../../core/pack/types'
@@ -577,7 +577,7 @@ function PackBoard({
       <div className="w-full max-w-[min(460px,calc(100dvh-295px))] min-w-0 self-center lg:max-w-[min(560px,max(320px,calc(100dvh-220px)))] lg:self-start">
         <div className="club-board-frame relative w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
-            <Chessboard
+            <Board
               options={{
                 id: 'pack-board',
                 position: fen,
