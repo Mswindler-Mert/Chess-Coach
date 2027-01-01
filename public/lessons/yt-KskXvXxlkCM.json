@@ -18,7 +18,7 @@
     "en": "Black tempts White into recapturing the d4 pawn immediately with the queen, then pushes c5 and c4 to trap and win the bishop on b3."
   },
   "takeaway": {
-    "tr": "Açılışta bir piyonu vezirle hemen geri almadan önce filinizin piyonlarla sıkışıp sıkışmayacağını kontrol edin.",
+    "tr": "Açılışta bir piyonu vezirle hemen geri almadan önce filinin piyonlarla sıkışıp sıkışmayacağını kontrol et.",
     "en": "Before rushing to recapture a central pawn with your queen in the opening, check if your bishop can get trapped by enemy pawns."
   },
   "trapSide": "black",
@@ -238,6 +238,6 @@
     "depth": 16,
     "promptVersion": 2,
     "checkedAt": "2027-01-01",
-    "contentHash": "c4f80d016fa3eed0"
+    "contentHash": "ff4c9765b1605dec"
   }
 }
