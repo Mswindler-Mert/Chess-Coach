@@ -62,6 +62,8 @@ export interface MoveBoard {
   good: readonly string[]
   /** Pieces that cannot move. */
   asleep?: readonly Square[]
+  /** Mate in two: what the lynx answers, and the right moves after that. */
+  then?: { reply: string; good: readonly string[] }
 }
 
 /** One move, and every other one shows what the lynx does about it. */
@@ -96,7 +98,23 @@ export interface TapTask extends TaskBase {
   boards: readonly TapBoard[]
 }
 
-export type KidTask = ReachTask | CaptureTask | MoveTask | TapTask
+export interface RescueBoard {
+  board: Placement
+  /**
+   * Where the lynx's king can go, its pieces that can help and the squares they go to. Any of them
+   * is right; none means that it is over.
+   */
+  answers: readonly Square[]
+}
+
+/** The lynx is to move: show how it gets away, or press the button when it cannot. */
+export interface RescueTask extends TaskBase {
+  kind: 'rescue'
+  ending: 'mate' | 'stalemate'
+  boards: readonly RescueBoard[]
+}
+
+export type KidTask = ReachTask | CaptureTask | MoveTask | TapTask | RescueTask
 
 export interface WatchStep {
   say: KidLine

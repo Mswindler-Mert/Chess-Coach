@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
-import { attacks, checkArrows, waysFrom } from '../../core/kids/attack'
+import { attacks, checkArrows, kingOf, waysFrom } from '../../core/kids/attack'
 import {
   colorAt,
   movesFrom,
@@ -12,11 +12,14 @@ import {
 import {
   hintSquares,
   judgeMove,
+  judgeOver,
   judgeTap,
   lookFirst,
   nextMove,
+  rescueBy,
   riskyWays,
   sightOf,
+  staleWays,
   startPlay,
   toMove,
   type LookFirst,
@@ -66,7 +69,7 @@ interface View {
   looking: Square | null
   good: Square | null
   bad: Square | null
-  /** How the lynx answers a wrong move, and whether it has done so. */
+  /** How the lynx answers a move, and whether it has done so. */
   reply: KidMove | null
   replied: boolean
   openedAt: number
@@ -124,24 +127,27 @@ export function TaskPhase({
 }) {
   const [view, setView] = useState(() => open(stop, initial, 0, 0))
   const question = view && currentQuestion(stop, view.session)
-  const show = view?.phase === 'right' && question?.kind === 'tap' ? question.show : undefined
+  // As text, so that it stays the same from one drawing to the next.
+  const show = view && question ? movesToShow(question, view) : ''
 
   // After a right tap the pieces show why.
   useEffect(() => {
     if (!show) return
-    const timers = show.map((uci, i) =>
-      window.setTimeout(
-        () =>
-          setView(
-            (v) => v && { ...v, play: { ...v.play, board: play(v.play.board, toMove(uci)) } },
-          ),
-        SHOW_MS * (i + 1),
-      ),
-    )
+    const timers = show
+      .split(' ')
+      .map((uci, i) =>
+        window.setTimeout(
+          () =>
+            setView(
+              (v) => v && { ...v, play: { ...v.play, board: play(v.play.board, toMove(uci)) } },
+            ),
+          SHOW_MS * (i + 1),
+        ),
+      )
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [show])
 
-  // After a wrong move the lynx shows what is wrong with it.
+  // After a wrong move the lynx shows what is wrong with it; in a mate in two it plays in between.
   const reply = view?.reply
   useEffect(() => {
     if (!reply) return
@@ -151,7 +157,9 @@ export function TaskPhase({
           (v) =>
             v && {
               ...v,
-              replied: true,
+              ...(v.phase === 'ask'
+                ? { reply: null, good: null, say: 'kids.ask.finish' as const }
+                : { replied: true }),
               play: { ...v.play, board: play(v.play.board, reply) },
             },
         ),
@@ -168,7 +176,7 @@ export function TaskPhase({
   const quiz = session.mode !== 'learn'
   const wrongHelp = helpLevel(session)
   const help = wrongHelp === 0 && session.hinted ? 1 : wrongHelp
-  const asking = phase === 'ask'
+  const asking = phase === 'ask' && !view.reply
   const asleep = question.kind === 'move' ? question.asleep : undefined
   const answer = help === 2 && asking ? nextMove(question, view.play) : null
 
@@ -185,6 +193,7 @@ export function TaskPhase({
         say: question.kind === 'tap' ? 'kids.ask.other' : 'kids.ask.step',
         selected: verdict.state.runner,
         looking: null,
+        ...(verdict.reply ? { say: 'kids.praise.check', good: square, reply: verdict.reply } : {}),
       })
       return true
     }
@@ -196,7 +205,7 @@ export function TaskPhase({
       play: verdict.state ?? view.play,
       phase: right ? 'right' : 'wrong',
       next,
-      say: right ? task.praise : verdict.say,
+      say: verdict.say ?? task.praise,
       title: verdict.kind === 'wrong' ? (verdict.title ?? null) : null,
       selected: null,
       looking: null,
@@ -233,25 +242,30 @@ export function TaskPhase({
     return take(judgeMove(question, view.play, m), m.to)
   }
 
-  const look = (square: Square) => {
+  const look = (square: Square, say: KidLine = 'kids.ask.looks') => {
     const same = square === looking
     setView({
       ...view,
       selected: null,
       looking: same ? null : square,
-      say: same ? null : 'kids.ask.looks',
+      say: same ? null : say,
     })
   }
 
   const tap = (square: Square) => {
     if (stopAndLook(square)) return
-    if (question.kind === 'tap') {
+    if (question.kind === 'rescue') {
+      if (board[square] === 'bK') {
+        const again = square === selected
+        const say = again ? null : 'kids.rescue.king'
+        setView({ ...view, selected: again ? null : square, looking: null, say })
+      } else if (colorAt(board, square) === 'w' && !question.answers.includes(square)) {
+        look(square, 'kids.ask.sight')
+      } else take(judgeTap(question, view.play, square), square)
+    } else if (question.kind === 'tap') {
       const verdict = judgeTap(question, view.play, square)
       if (verdict.kind !== 'ignore') take(verdict, square)
-      else if (question.sight && board[square]) {
-        const same = square === looking
-        setView({ ...view, looking: same ? null : square, say: same ? null : 'kids.ask.sight' })
-      }
+      else if (question.sight && board[square]) look(square, 'kids.ask.sight')
     } else if (asleep?.includes(square)) {
       setView({ ...view, selected: null, looking: null, say: 'kids.neutral.asleep' })
     } else if (colorAt(board, square) === 'w') {
@@ -298,8 +312,8 @@ export function TaskPhase({
               ? [view.reply.from, view.reply.to]
               : view.bad
                 ? [view.bad]
-                : asking && help === 1 && question.kind === 'move' && selected
-                  ? riskyWays(board, selected)
+                : asking && help === 1 && selected
+                  ? redWays(question, board, selected)
                   : []
           }
           arrow={answer}
@@ -309,6 +323,7 @@ export function TaskPhase({
           onDrop={move}
           onLift={(square) =>
             question.kind !== 'tap' &&
+            question.kind !== 'rescue' &&
             !gate &&
             setView({ ...view, selected: square, looking: null, say: null })
           }
@@ -316,17 +331,27 @@ export function TaskPhase({
       }
       foot={
         asking ? (
-          !quiz &&
-          !gate &&
-          help === 0 && (
-            <HintButton
-              key={view.serial}
-              onClick={() => {
-                const hinted = markHinted(session)
-                onSession(hinted)
-                setView({ ...view, session: hinted, say: null })
-              }}
-            />
+          !gate && (
+            <>
+              {!quiz && help === 0 && (
+                <HintButton
+                  key={view.serial}
+                  small={question.kind === 'rescue'}
+                  onClick={() => {
+                    const hinted = markHinted(session)
+                    onSession(hinted)
+                    setView({ ...view, session: hinted, say: null })
+                  }}
+                />
+              )}
+              {question.kind === 'rescue' && (
+                <OverButton
+                  key={`over-${view.serial}`}
+                  ending={question.ending}
+                  onClick={() => take(judgeOver(question, view.play), kingOf(board, 'b')!)}
+                />
+              )}
+            </>
           )
         ) : view.reply && !view.replied ? null : (
           <KidButton main onClick={goOn}>
@@ -357,18 +382,32 @@ export function TaskPhase({
 }
 
 /**
- * It stands where "Next" stood a moment ago, so it comes a little later: a quick second tap must not
- * use up the hint.
+ * These buttons stand where "Next" stood a moment ago, so they work a little later: a quick second
+ * tap must not use up the hint or answer the question.
  */
-function HintButton({ onClick }: { onClick: () => void }) {
+function useReady(): boolean {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const timer = window.setTimeout(() => setReady(true), HINT_DELAY_MS)
     return () => window.clearTimeout(timer)
   }, [])
-  if (!ready) return null
+  return ready
+}
+
+/** "Mate!" or "Stalemate!": there is no way out. */
+function OverButton({ ending, onClick }: { ending: 'mate' | 'stalemate'; onClick: () => void }) {
+  const ready = useReady()
   return (
-    <KidButton onClick={onClick}>
+    <KidButton main waits={!ready} onClick={onClick}>
+      {t(`kids.rescue.button.${ending}`)}
+    </KidButton>
+  )
+}
+
+function HintButton({ small, onClick }: { small: boolean; onClick: () => void }) {
+  if (!useReady()) return null
+  return (
+    <KidButton small={small} onClick={onClick}>
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -386,12 +425,36 @@ function HintButton({ onClick }: { onClick: () => void }) {
   )
 }
 
+/** Moves played after a right answer, like "e2e4 e7e5". */
+function movesToShow(question: Question, { phase, good }: View): string {
+  if (phase !== 'right') return ''
+  if (question.kind === 'tap') return (question.show ?? []).join(' ')
+  const way = question.kind === 'rescue' && good ? rescueBy(question.board, good) : null
+  return way ? way.from + way.to : ''
+}
+
+/** With a hint: where the chosen piece is lost, or where the game would end in a draw. */
+function redWays(question: Question, board: Placement, selected: Square): Square[] {
+  if (question.kind !== 'move' && question.kind !== 'rescue') return []
+  const risky = riskyWays(board, selected)
+  return question.kind === 'move' && question.aim === 'mate'
+    ? [...risky, ...staleWays(board, selected)]
+    : risky
+}
+
 /** Where the lit ways come from the second mistake (or a hint) on. */
 function dotsFor(
   question: Question,
   { play: state, selected, looking }: View,
   help: number,
 ): Square[] {
+  if (question.kind === 'rescue') {
+    return looking
+      ? sightOf(state.board, looking)
+      : help > 0 && selected
+        ? waysFrom(state.board, selected)
+        : []
+  }
   if (question.kind === 'tap') {
     const own =
       looking && colorAt(state.board, looking) === 'w' ? sightOf(state.board, looking) : []
@@ -425,6 +488,10 @@ function ringsFor(
   if (question.kind === 'tap') {
     return help === 2 ? [...state.left] : help === 1 ? hintSquares(question, state) : []
   }
+  if (question.kind === 'rescue') {
+    if (help === 2 && question.answers.length > 0) return [...question.answers]
+    return help > 0 && !selected ? hintSquares(question, state) : []
+  }
   const targets = state.left.filter((square) => state.board[square])
   return help > 0 && !selected ? [...targets, ...hintSquares(question, state)] : targets
 }
@@ -442,12 +509,59 @@ const AIM_LINES = {
   mate: 'kids.ask.mate',
 } as const satisfies Record<MoveAim, KidLine>
 
-function moveHint(question: Extract<Question, { kind: 'move' }>, selected: Square | null): KidLine {
-  const { aim, board } = question
-  if (selected) return typeAt(board, selected) === 'k' ? 'kids.hint.king' : 'kids.hint.risky'
+function moveHint(
+  { aim }: Extract<Question, { kind: 'move' }>,
+  board: Placement,
+  selected: Square | null,
+): KidLine {
+  if (selected) {
+    if (typeAt(board, selected) === 'k') return 'kids.hint.king'
+    return aim === 'mate' && staleWays(board, selected).length > 0
+      ? 'kids.hint.stale'
+      : 'kids.hint.risky'
+  }
   return aim === 'check' || aim === 'checkTake' || aim === 'mate'
     ? 'kids.hint.check'
     : 'kids.hint.piece'
+}
+
+function hintLine(
+  question: Question,
+  board: Placement,
+  selected: Square | null,
+  help: number,
+): KidLine {
+  switch (question.kind) {
+    case 'tap':
+      if (help === 2) return 'kids.hint.tap'
+      return question.sight ? 'kids.hint.viewer' : 'kids.hint.ways'
+    case 'rescue':
+      if (help === 2) return question.answers.length > 0 ? 'kids.hint.tap' : 'kids.hint.press'
+      return selected ? 'kids.hint.king' : 'kids.hint.kingAround'
+    case 'move':
+      return help === 2 ? 'kids.hint.show' : moveHint(question, board, selected)
+    default:
+      if (help === 2) return 'kids.hint.show'
+      return selected ? 'kids.hint.ways' : 'kids.hint.piece'
+  }
+}
+
+/** What to think of before the first try. */
+function askLine(question: Question, values: boolean): KidLine {
+  switch (question.kind) {
+    case 'tap':
+      return 'kids.ask.tap'
+    case 'rescue':
+      return question.ending === 'mate' ? 'kids.ask.rescueMate' : 'kids.ask.rescueStalemate'
+    case 'move':
+      return question.ask ?? (values ? 'kids.ask.trade' : AIM_LINES[question.aim])
+    case 'capture':
+      return 'kids.ask.start'
+    case 'reach':
+      return question.goals.some((goal) => question.board[goal])
+        ? 'kids.ask.start'
+        : 'kids.ask.reach'
+  }
 }
 
 /** What the fox says about the question on screen. */
@@ -479,30 +593,8 @@ function Words({
       </>
     )
   }
-  const hint: KidLine | null =
-    help === 2
-      ? question.kind === 'tap'
-        ? 'kids.hint.tap'
-        : 'kids.hint.show'
-      : help === 1
-        ? question.kind === 'tap' && question.sight
-          ? 'kids.hint.viewer'
-          : question.kind === 'move'
-            ? moveHint(question, selected)
-            : question.kind === 'tap' || selected
-              ? 'kids.hint.ways'
-              : 'kids.hint.piece'
-        : null
-  const main: KidLine =
-    say ??
-    hint ??
-    (question.kind === 'tap'
-      ? 'kids.ask.tap'
-      : question.kind === 'move'
-        ? (question.ask ?? (values ? 'kids.ask.trade' : AIM_LINES[question.aim]))
-        : question.kind === 'capture' || question.goals.some((goal) => question.board[goal])
-          ? 'kids.ask.start'
-          : 'kids.ask.reach')
+  const main =
+    say ?? (help > 0 ? hintLine(question, state.board, selected, help) : askLine(question, values))
   return (
     <>
       <p>{t(main)}</p>

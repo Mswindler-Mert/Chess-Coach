@@ -29,6 +29,8 @@ import type {
   MoveAim,
   MoveBoard,
   ReachBoard,
+  RescueBoard,
+  RescueTask,
   TapBoard,
 } from './types'
 
@@ -38,6 +40,7 @@ export type Question =
   | ({ kind: 'capture' } & CaptureBoard)
   | ({ kind: 'move'; aim: MoveAim; ask?: KidLine } & MoveBoard)
   | ({ kind: 'tap'; wrong: KidLine; sight: boolean } & TapBoard)
+  | ({ kind: 'rescue'; ending: RescueTask['ending'] } & RescueBoard)
 
 const mirrorUci = (uci: string) =>
   mirrorSquare(uci.slice(0, 2) as Square) + mirrorSquare(uci.slice(2, 4) as Square)
@@ -83,7 +86,16 @@ export function questionOf(task: KidTask, serial: number): Question {
         board: mirrorBoard(base.board),
         good: base.good.map(mirrorUci),
         ...(base.asleep ? { asleep: base.asleep.map(mirrorSquare) } : {}),
+        ...(base.then
+          ? { then: { reply: mirrorUci(base.then.reply), good: base.then.good.map(mirrorUci) } }
+          : {}),
       }
+    }
+    case 'rescue': {
+      const base = task.boards[at]!
+      const own = { kind: task.kind, ending: task.ending }
+      if (!mirrored) return { ...own, ...base }
+      return { ...own, board: mirrorBoard(base.board), answers: base.answers.map(mirrorSquare) }
     }
     case 'tap': {
       const base = task.boards[at]!
@@ -123,9 +135,10 @@ export function startPlay(question: Question): PlayState {
 }
 
 export type Verdict =
-  | { kind: 'right'; state: PlayState }
-  /** A step on the way; the question goes on. */
-  | { kind: 'step'; state: PlayState }
+  /** `say` replaces the praise of the task. */
+  | { kind: 'right'; state: PlayState; say?: KidLine }
+  /** A step on the way; the question goes on, after the lynx's `reply` if there is one. */
+  | { kind: 'step'; state: PlayState; reply?: KidMove }
   /**
    * `state` is set when the move was played before it turned out wrong, `reply` when the lynx then
    * shows why. `title` replaces "That was not it." when half of the move was right.
@@ -195,9 +208,8 @@ export function illegalLine(board: Placement, { from, to }: KidMove): KidLine {
 /** Judges a move the child tried. */
 export function judgeMove(question: Question, state: PlayState, move: KidMove): Verdict {
   const { board } = state
-  if (question.kind === 'tap' || move.from === move.to || colorAt(board, move.from) !== 'w') {
-    return { kind: 'ignore' }
-  }
+  if (question.kind === 'tap' || question.kind === 'rescue') return { kind: 'ignore' }
+  if (move.from === move.to || colorAt(board, move.from) !== 'w') return { kind: 'ignore' }
   // Dropping a piece on a friend is a slip of the finger more often than an answer.
   if (colorAt(board, move.to) === 'w') return { kind: 'ignore' }
   if (question.kind === 'move') return judgeAim(question, state, move)
@@ -205,7 +217,10 @@ export function judgeMove(question: Question, state: PlayState, move: KidMove): 
 
   if (question.kind === 'capture') {
     const target = colorAt(board, move.to) === 'b'
-    if (!legal) return { kind: target ? 'wrong' : 'neutral', say: illegalLine(board, move) }
+    if (!legal) {
+      const say = illegalLine(board, move)
+      return target ? { kind: 'wrong', say } : { kind: 'neutral', say }
+    }
     const next = { ...state, board: play(board, move), used: 1 }
     if (question.good.includes(uciOf(move))) return { kind: 'right', state: next }
     return target
@@ -228,10 +243,11 @@ export function judgeMove(question: Question, state: PlayState, move: KidMove): 
 
 /** Why the own king is in danger after a move. */
 function dangerLine(board: Placement, move: KidMove, next: Placement): KidLine {
+  const color = colorAt(board, move.from)!
   if (typeAt(board, move.from) !== 'k') {
-    return inCheck(board, 'w') ? 'kids.wrong.stillCheck' : 'kids.wrong.exposed'
+    return inCheck(board, color) ? 'kids.wrong.stillCheck' : 'kids.wrong.exposed'
   }
-  const by = typeAt(next, checkersOf(next, 'w')[0]!)!
+  const by = typeAt(next, checkersOf(next, color)[0]!)!
   return (board[move.to] ? GUARDS_LINES : LOOKS_LINES)[by]
 }
 
@@ -242,6 +258,10 @@ const HALF_LINES: Partial<Record<MoveAim, KidLine>> = {
   escape: 'kids.half.escaped',
   best: 'kids.half.escaped',
 }
+
+/** The right moves now: after the lynx's answer in a mate in two they are others. */
+const goodNow = (question: CaptureBoard | MoveBoard, state: PlayState): readonly string[] =>
+  'then' in question && question.then && state.used > 0 ? question.then.good : question.good
 
 /** From the river on the ways are known: only what a move leads to counts. */
 function judgeAim(
@@ -256,13 +276,23 @@ function judgeAim(
     return { kind: 'neutral', say: illegalLine(board, move) }
   }
   const next: PlayState = { ...state, board: play(board, move), used: state.used + 1 }
-  if (question.good.includes(uciOf(move))) return { kind: 'right', state: next }
+  const first = question.then !== undefined && state.used === 0
+  if (goodNow(question, state).includes(uciOf(move))) {
+    return first
+      ? { kind: 'step', state: next, reply: toMove(question.then!.reply) }
+      : { kind: 'right', state: next }
+  }
   if (inCheck(next.board, 'w')) {
     return { kind: 'wrong', say: dangerLine(board, move, next.board), state: next }
   }
   const took = colorAt(board, move.to) === 'b'
   if (aim === 'take' && !took) return { kind: 'neutral', say: 'kids.neutral.noCapture' }
   if (aim === 'kingTake' && !took) return { kind: 'neutral', say: 'kids.neutral.noTake' }
+  if (first) {
+    const reply = bestCapture(next.board, 'b')?.move
+    if (!reply) return { kind: 'wrong', say: 'kids.wrong.twoMoves', state: next }
+    return { kind: 'wrong', say: LOSE_LINES[typeAt(next.board, reply.to)!], state: next, reply }
+  }
   if (aim === 'check' || aim === 'checkTake' || aim === 'mate') {
     if (aim === 'mate' && isStalemate(next.board, 'b')) {
       return { kind: 'wrong', say: 'kids.wrong.stalemate', state: next }
@@ -308,8 +338,55 @@ function escapes(next: PlayState): Verdict {
   return { kind: 'wrong', title: 'kids.half.check', say, state: next, reply }
 }
 
-/** Judges a tap on the board for "point at it" questions. */
+/** What the lynx does when the child pointed at `square`: the king runs there, a piece helps. */
+export function rescueBy(board: Placement, square: Square): KidMove | null {
+  const ways = safeMoves(board, 'b')
+  const king = kingOf(board, 'b')
+  return (
+    ways.find((way) => way.from === king && way.to === square) ??
+    ways.find((way) => way.from !== king && (way.to === square || way.from === square)) ??
+    null
+  )
+}
+
+function judgeRescue(
+  question: Extract<Question, { kind: 'rescue' }>,
+  state: PlayState,
+  square: Square,
+): Verdict {
+  const { board } = state
+  const king = kingOf(board, 'b')!
+  // The king is not an answer: where could it go?
+  if (square === king) return { kind: 'neutral', say: 'kids.rescue.king' }
+  if (question.answers.includes(square)) return { kind: 'right', state }
+  if (colorAt(board, square) === 'b') {
+    const say = question.ending === 'mate' ? 'kids.rescue.cannotHelp' : 'kids.rescue.cannotMove'
+    return { kind: 'wrong', say }
+  }
+  if (!attacks(board, king).includes(square)) return { kind: 'ignore' }
+  const step = { from: king, to: square }
+  const next = { ...state, board: play(board, step) }
+  return { kind: 'wrong', say: dangerLine(board, step, next.board), state: next }
+}
+
+/** The child pressed "Mate!" (or "Stalemate!"): there is no way out. */
+export function judgeOver(question: Question, state: PlayState): Verdict {
+  if (question.kind !== 'rescue') return { kind: 'ignore' }
+  const mate = question.ending === 'mate'
+  if (question.answers.length === 0) {
+    return { kind: 'right', state, say: mate ? 'kids.rescue.mate' : 'kids.rescue.stalemate' }
+  }
+  return {
+    kind: 'wrong',
+    say: mate ? 'kids.rescue.notMate' : 'kids.rescue.notStalemate',
+    state,
+    reply: rescueBy(state.board, question.answers[0]!)!,
+  }
+}
+
+/** Judges a tap on the board for questions that are answered by pointing. */
 export function judgeTap(question: Question, state: PlayState, square: Square): Verdict {
+  if (question.kind === 'rescue') return judgeRescue(question, state, square)
   if (question.kind !== 'tap' || !question.options.includes(square)) return { kind: 'ignore' }
   if (!question.answers.includes(square)) return { kind: 'wrong', say: question.wrong }
   if (!state.left.includes(square)) return { kind: 'ignore' }
@@ -319,7 +396,9 @@ export function judgeTap(question: Question, state: PlayState, square: Square): 
 
 /** The next right move, shown after the third mistake; null for questions answered with a tap. */
 export function nextMove(question: Question, state: PlayState): KidMove | null {
-  if (question.kind === 'capture' || question.kind === 'move') return toMove(question.good[0]!)
+  if (question.kind === 'capture' || question.kind === 'move') {
+    return toMove(goodNow(question, state)[0]!)
+  }
   if (question.kind !== 'reach' || !state.runner) return null
   const path = shortestPath(state.board, state.runner, state.left, question.limit - state.used)
   return path ? { from: state.runner, to: path[0]! } : null
@@ -332,8 +411,9 @@ const huntsKing = (aim: MoveAim) => aim === 'check' || aim === 'checkTake' || ai
 export function hintSquares(question: Question, state: PlayState): Square[] {
   if (question.kind === 'reach') return state.runner ? [state.runner] : []
   if (question.kind === 'tap') return [...(question.viewers ?? [])]
-  const own = question.good.map((m) => toMove(m).from)
-  const king = question.kind === 'move' && huntsKing(question.aim) && kingOf(question.board, 'b')
+  if (question.kind === 'rescue') return [kingOf(question.board, 'b')!]
+  const own = goodNow(question, state).map((m) => toMove(m).from)
+  const king = question.kind === 'move' && huntsKing(question.aim) && kingOf(state.board, 'b')
   return [...new Set(king ? [king, ...own] : own)]
 }
 
@@ -358,6 +438,12 @@ export function riskyWays(board: Placement, from: Square): Square[] {
     .map((move) => move.to)
 }
 
+/** Squares where the piece on `from` leaves the lynx without a move but not in check. */
+export const staleWays = (board: Placement, from: Square): Square[] =>
+  wayMoves(board, 'w')
+    .filter((move) => move.from === from && isStalemate(play(board, move), 'b'))
+    .map((move) => move.to)
+
 /** What to look at before answering, and how the fox asks for it. */
 export interface LookFirst {
   say: KidLine
@@ -376,6 +462,13 @@ export function lookFirst(question: Question): LookFirst | null {
     return list.length > 0 ? { say, squares: list } : null
   }
   if (question.kind === 'tap') return found('kids.gate.look', question.viewers ?? [])
+  if (question.kind === 'rescue') {
+    const checkers = checkersOf(question.board, 'b')
+    return (
+      found('kids.gate.checker', checkers) ??
+      found('kids.gate.where', [kingOf(question.board, 'b')!])
+    )
+  }
   if (question.kind !== 'move') return null
   const { board, aim } = question
   if (aim === 'save') {

@@ -215,16 +215,24 @@ export function KidButton({
   children,
   main = false,
   small = false,
+  waits = false,
   onClick,
 }: {
   children: ReactNode
   main?: boolean
   small?: boolean
+  /** On screen already, but not to be pressed yet. */
+  waits?: boolean
   onClick: () => void
 }) {
   const names = ['kid-btn', main && 'kid-btn-main', small && 'kid-btn-small']
   return (
-    <button type="button" className={names.filter(Boolean).join(' ')} onClick={onClick}>
+    <button
+      type="button"
+      className={names.filter(Boolean).join(' ')}
+      disabled={waits}
+      onClick={onClick}
+    >
       {children}
     </button>
   )

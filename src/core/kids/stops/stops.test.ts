@@ -7,6 +7,7 @@ import {
   movesFrom,
   play,
   shortestPath,
+  SQUARES,
   toFen,
   typeAt,
   type KidMove,
@@ -17,9 +18,13 @@ import { worthOf } from '../exchange'
 import { KID_PATH } from '../path'
 import {
   judgeMove,
+  judgeOver,
+  judgeTap,
   lookFirst,
   questionCount,
   questionOf,
+  rescueBy,
+  staleWays,
   startPlay,
   toMove,
   type Question,
@@ -101,7 +106,8 @@ describe('positions', () => {
   })
 
   // Which moves are legal and what is check or mate comes from chess.js here, not from our own code.
-  const aboutKings = move.filter((entry) => !pays.includes(entry))
+  const inTwo = move.filter(([, , q]) => q.kind === 'move' && q.then)
+  const aboutKings = move.filter((entry) => !pays.includes(entry) && !inTwo.includes(entry))
   it.each(aboutKings)('%s: exactly the moves that do what was asked are right', (_, __, q) => {
     if (q.kind !== 'move') throw new Error('not a move')
     const { board, aim } = q
@@ -136,6 +142,57 @@ describe('positions', () => {
     )
   })
 
+  const mates = (board: Placement) =>
+    legalMoves(board).filter((m) =>
+      new Chess(toFen(play(board, m), 'b'), { skipValidation: true }).isCheckmate(),
+    )
+  it.each(inTwo)('%s: only one move forces mate in two', (_, __, q) => {
+    if (q.kind !== 'move') throw new Error('not a move')
+    expect(mates(q.board)).toEqual([])
+    const forcing = legalMoves(q.board).filter((m) => {
+      const next = play(q.board, m)
+      const replies = legalMoves(next, 'b')
+      return replies.length > 0 && replies.every((reply) => mates(play(next, reply)).length > 0)
+    })
+    expect(forcing.map((m) => m.from + m.to)).toEqual(q.good)
+    const next = play(q.board, toMove(q.good[0]!))
+    const reply = toMove(q.then!.reply)
+    expect(movesFrom(next, reply.from)).toContain(reply.to)
+    expect(mates(play(next, reply)).map((m) => m.from + m.to)).toEqual(q.then!.good)
+  })
+
+  const rescues = all.filter(([, task]) => task.kind === 'rescue')
+  it.each(rescues)('%s: the answers are exactly the ways out', (_, __, q) => {
+    if (q.kind !== 'rescue') throw new Error('not a rescue')
+    const chess = new Chess(toFen(q.board, 'b'), { skipValidation: true })
+    const ways = legalMoves(q.board, 'b').flatMap((m) =>
+      typeAt(q.board, m.from) === 'k' ? [m.to] : [m.from, m.to],
+    )
+    expect([...new Set(ways)].sort()).toEqual([...q.answers].sort())
+    expect(chess.inCheck()).toBe(q.ending === 'mate')
+    for (const answer of q.answers) {
+      expect(judgeTap(q, startPlay(q), answer).kind).toBe('right')
+      const shown = rescueBy(q.board, answer)!
+      expect(movesFrom(q.board, shown.from)).toContain(shown.to)
+      expect([shown.from, shown.to]).toContain(answer)
+    }
+    const over = judgeOver(q, startPlay(q))
+    expect(over.kind).toBe(q.answers.length === 0 ? 'right' : 'wrong')
+    expect(SQUARES.filter((s) => judgeTap(q, startPlay(q), s).kind === 'right')).toHaveLength(
+      q.answers.length,
+    )
+  })
+
+  it('ends the two positions of a rescue differently, so one button does not solve both', () => {
+    for (const stop of KID_STOPS) {
+      for (const task of stop.tasks) {
+        if (task.kind !== 'rescue') continue
+        const over = task.boards.map((board) => board.answers.length === 0)
+        expect([task.id, ...over].slice(1).sort()).toEqual([false, true])
+      }
+    }
+  })
+
   it('tells why every wrong move is wrong', () => {
     for (const [name, , q] of move) {
       if (q.kind !== 'move') continue
@@ -152,6 +209,7 @@ describe('positions', () => {
             'kids.wrong.noTake',
             'kids.wrong.takeNoCheck',
             'kids.wrong.stalemate',
+            'kids.wrong.twoMoves',
           ].includes(verdict.say)
         )
         expect([name, m, shown]).toEqual([name, m, Boolean(verdict.reply)])
@@ -164,7 +222,8 @@ describe('positions', () => {
       for (const task of stop.tasks.filter((t) => t.kind !== 'reach')) {
         const answers = Array.from({ length: questionCount(task) }, (_, i) => {
           const q = questionOf(task, i)
-          return q.kind === 'tap' ? q.answers.join() : q.kind === 'reach' ? '' : q.good.join()
+          if (q.kind === 'reach') return ''
+          return q.kind === 'tap' || q.kind === 'rescue' ? q.answers.join() : q.good.join()
         })
         answers.forEach((answer, i) => expect(answer).not.toBe(answers[i + 1]))
       }
@@ -337,6 +396,66 @@ describe('curriculum answers, forest', () => {
         return q.kind === 'move' ? typeAt(q.board, toMove(q.good[0]!).from) : null
       })
       expect([id, movers[0] === movers[1]]).toEqual([id, false])
+    }
+  })
+})
+
+describe('curriculum answers, mountain', () => {
+  it.each([
+    ['13.1', []],
+    ['13.2', ['h7']],
+    ['13.3', ['b5', 'e8']],
+    ['13.4', []],
+    ['13.5', ['b8', 'c6', 'd8']],
+    ['13.6', ['g7']],
+    ['13.7', []],
+    ['14.8', ['d8', 'e7', 'f8']],
+    ['15.1', []],
+    ['15.2', ['h5', 'h6', 'h7']],
+    ['15.3', []],
+  ])('%s: the lynx gets away by %j', (id, answers) => {
+    const q = first(id)
+    if (q.kind !== 'rescue') throw new Error('not a rescue')
+    expect([...q.answers].sort()).toEqual(answers)
+  })
+
+  it.each([
+    ['13.8', 'a8a7'],
+    ['14.1', 'b1b8'],
+    ['14.4', 'e1e8'],
+    ['14.5', 'b1b8'],
+    ['14.6', 'h5h7'],
+    ['14.7', 'g5e7'],
+    ['15.4', 'f4f8'],
+    ['15.5', 'e4h7'],
+    ['15.6', 'd6d8'],
+    ['15.7', 'h2a2'],
+  ])('%s is solved by %s', (id, move) => {
+    expect(first(id)).toMatchObject({ kind: 'move', good: [move] })
+  })
+
+  it.each([
+    ['14.2', 'b1b7', 'e7e8', 'a6a8'],
+    ['14.3', 'h1b1', 'b4a4', 'c8a8'],
+  ])('%s is solved by %s, %s, %s', (id, one, reply, two) => {
+    expect(first(id)).toMatchObject({ good: [one], then: { reply, good: [two] } })
+  })
+
+  it('15.4: seven moves end in stalemate', () => {
+    const { board } = first('15.4')
+    expect([...staleWays(board, 'f4'), ...staleWays(board, 'a6')]).toHaveLength(7)
+  })
+
+  it('15.6: taking the knight is stalemate, in both positions', () => {
+    const task = taskOf(
+      KID_STOPS.find((s) => s.id === 'stalemate')!,
+      '15.6',
+    )
+    for (const serial of [0, 1]) {
+      const { board } = questionOf(task, serial)
+      const knight = (Object.keys(board) as Square[]).find((s) => board[s] === 'bN')!
+      const rook = (Object.keys(board) as Square[]).find((s) => board[s] === 'wR')!
+      expect(staleWays(board, rook)).toContain(knight)
     }
   })
 })

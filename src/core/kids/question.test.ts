@@ -1,14 +1,17 @@
 import type { Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { place } from './board'
+import { place, play } from './board'
 import {
   hintSquares,
   judgeMove,
+  judgeOver,
   judgeTap,
   lookFirst,
   nextMove,
+  questionOf,
   riskyWays,
   sightOf,
+  staleWays,
   startPlay,
   type Question,
 } from './question'
@@ -196,4 +199,83 @@ it('turns the squares red where the piece would be lost', () => {
   expect(riskyWays(board, 'a1')).toEqual([])
   expect(sightOf(board, 'd6').includes('c6')).toBe(true)
   expect(sightOf(board, 'd6').includes('f6')).toBe(false)
+})
+
+describe('mate and ways out', () => {
+  const ladder = questionOf(
+    {
+      kind: 'move',
+      aim: 'mate',
+      id: 'x',
+      say: 'kids.ask.start',
+      praise: 'kids.ask.start',
+      boards: [
+        {
+          board: place('Ra6 Rb1', 'Ke7'),
+          good: ['b1b7'],
+          then: { reply: 'e7e8', good: ['a6a8'] },
+        },
+      ],
+    },
+    0,
+  )
+
+  it('lets the lynx answer inside a mate in two', () => {
+    const one = judgeMove(ladder, startPlay(ladder), { from: 'b1', to: 'b7' })
+    expect(one).toMatchObject({ kind: 'step', reply: { from: 'e7', to: 'e8' } })
+    if (one.kind !== 'step') return
+    const middle = { ...one.state, board: play(one.state.board, one.reply!) }
+    expect(nextMove(ladder, middle)).toEqual({ from: 'a6', to: 'a8' })
+    expect(judgeMove(ladder, middle, { from: 'a6', to: 'a8' }).kind).toBe('right')
+    expect(judgeMove(ladder, middle, { from: 'b7', to: 'b8' })).toMatchObject({
+      kind: 'wrong',
+      title: 'kids.half.check',
+      say: 'kids.wrong.kingRuns',
+    })
+    expect(judgeMove(ladder, startPlay(ladder), { from: 'a6', to: 'a7' })).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.wrong.twoMoves',
+    })
+  })
+
+  const rescue = (white: string, black: string, ...answers: Square[]): Question => ({
+    kind: 'rescue',
+    ending: 'mate',
+    board: place(white, black),
+    answers,
+  })
+
+  it('explains what does not help the lynx', () => {
+    const q = rescue('Re8', 'Kg8 Pf7 Pg7 Ph7 Ba5')
+    const at = (square: Square) => judgeTap(q, startPlay(q), square)
+    expect(at('g8')).toEqual({ kind: 'neutral', say: 'kids.rescue.king' })
+    expect(at('f8')).toMatchObject({ kind: 'wrong', say: 'kids.looks.r' })
+    expect(at('a5')).toEqual({ kind: 'wrong', say: 'kids.rescue.cannotHelp' })
+    expect(at('c3')).toEqual({ kind: 'ignore' })
+    expect(judgeOver(q, startPlay(q))).toMatchObject({ kind: 'right', say: 'kids.rescue.mate' })
+    expect(lookFirst(q)).toEqual({ say: 'kids.gate.checker', squares: ['e8'] })
+  })
+
+  it('shows the way out to a child that called it mate', () => {
+    const q = rescue('Re8', 'Kg8 Pf7 Pg7 Ph6', 'h7')
+    expect(judgeOver(q, startPlay(q))).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.rescue.notMate',
+      reply: { from: 'g8', to: 'h7' },
+    })
+  })
+
+  it('tells stalemate from mate', () => {
+    const q: Question = {
+      kind: 'move',
+      aim: 'mate',
+      board: place('Qf4 Ka6', 'Ka8'),
+      good: ['f4f8'],
+    }
+    expect(judgeMove(q, startPlay(q), { from: 'f4', to: 'c7' })).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.wrong.stalemate',
+    })
+    expect(staleWays(q.board, 'f4')).toContain('c7')
+  })
 })

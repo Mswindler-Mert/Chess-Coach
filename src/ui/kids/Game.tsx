@@ -1,6 +1,7 @@
 import { checkHunt, FLAGS_TO_WIN, type CheckHunt, type Flag } from '../../core/kids/checkHunt'
 import { typeAt } from '../../core/kids/board'
 import { collect, type Collect } from '../../core/kids/collect'
+import { hasBoth, isCircling, lastChase, type LastChase } from '../../core/kids/lastChase'
 import { pawnWar, type PawnWar } from '../../core/kids/pawnWar'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
@@ -63,6 +64,33 @@ function huntNote({ board, pending, extra, gained, flags, turn }: CheckHunt): Ki
   if (gained === 'b') return flags.b.at(-1) === 'gift' ? 'kids.hunt.taken' : 'kids.hunt.theirs'
   return extra ? 'kids.hunt.extra' : null
 }
+
+const CHASE: GameLook<LastChase> = {
+  game: lastChase,
+  title: 'kids.stop.last-chase',
+  rules: 'kids.chase.rules',
+  draw: 'kids.chase.moves',
+  lantern: 'kids.chase.lantern',
+  end: ({ end }) => end && CHASE_ENDS[end],
+  status: ({ left }) => (
+    <div className="kid-score">
+      <small>{t('kids.game.left', { count: left })}</small>
+    </div>
+  ),
+  note: (state) => {
+    if (state.turn === 'b') return null
+    if (state.lost) return 'kids.chase.lost'
+    if (!isCircling(state)) return null
+    return hasBoth(state) ? 'kids.chase.other' : 'kids.chase.king'
+  },
+}
+
+const CHASE_ENDS = {
+  mate: 'kids.chase.mate',
+  stalemate: 'kids.chase.stalemate',
+  moves: 'kids.chase.moves',
+  pieces: 'kids.chase.pieces',
+} as const satisfies Record<NonNullable<LastChase['end']>, KidLine>
 
 /** The flags of one side, each with the piece that earned it. */
 function Flags({
@@ -127,6 +155,8 @@ export function Game(props: GameProps) {
       return <GameScreen {...props} look={COLLECT} />
     case 'check-hunt':
       return <GameScreen {...props} look={HUNT} />
+    case 'last-chase':
+      return <GameScreen {...props} look={CHASE} />
     default:
       return null
   }

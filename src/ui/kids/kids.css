@@ -86,6 +86,10 @@
   box-shadow: 0 calc(3 * var(--u)) 0 #c08a00;
 }
 
+.kid-btn:disabled {
+  opacity: 0.45;
+}
+
 .kid-wide .kid-btn {
   min-height: calc(72 * var(--u));
   border-radius: calc(24 * var(--u));

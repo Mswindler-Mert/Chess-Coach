@@ -27,6 +27,8 @@ export interface GameLook<S extends GameState> {
   title: KidLine
   rules: KidLine
   draw: KidLine
+  /** What the red squares of the second round mean, when it is more than losing a piece. */
+  lantern?: KidLine
   /** Every piece shows what it is worth. */
   values?: boolean
   /** Next to the close button: points, flags, moves left. */
@@ -144,7 +146,11 @@ export function GameScreen<S extends GameState>({
               : looking
                 ? 'kids.ask.looks'
                 : (look.note?.(state) ??
-                  (last ? 'kids.game.yours' : lantern ? 'kids.game.lantern' : look.rules))
+                  (last
+                    ? 'kids.game.yours'
+                    : lantern
+                      ? (look.lantern ?? 'kids.game.lantern')
+                      : look.rules))
 
   return (
     <PlayFrame
