@@ -9,10 +9,7 @@
     "publishedAt": null
   },
   "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },
-  "opening": {
-    "tr": "İtalyan Oyunu (Philidor Savunması) - Legal Tuzağı",
-    "en": "Italian Game (Philidor Defense) - Legal Trap"
-  },
+  "opening": { "tr": "İtalyan Oyunu - Legal Tuzağı", "en": "Italian Game - Legal Trap" },
   "idea": {
     "tr": "Beyaz, atla e5 piyonunu alarak vezirini d1'de görünürde boşa koyar. Siyah filiyle veziri alırsa, beyaz fil ve atlarla iki hamlede mat eder.",
     "en": "White seemingly leaves the queen en prise on d1 by capturing the e5 pawn with the knight. If Black grabs the queen with the bishop, White delivers checkmate in two moves with the bishop and knights."
@@ -106,8 +103,8 @@
     {
       "san": "Nxe5",
       "note": {
-        "tr": "Beyaz e5 piyonunu alır ve d1'deki vezirini yem olarak boşa koyar.",
-        "en": "White captures the e5 pawn, leaving the queen on d1 seemingly hanging as bait."
+        "tr": "Beyaz e5 piyonunu alır ve d1'deki vezirini yem olarak boşa koyar. Siyah veziri almayıp atıyla e5'i alırsa Beyaz h5'teki fili alır ve bir piyon önde kalır.",
+        "en": "White captures the e5 pawn, leaving the queen on d1 seemingly hanging as bait. If Black takes on e5 with the knight instead, White takes the bishop on h5 and stays a pawn ahead."
       },
       "timestampSec": 110
     }
@@ -176,6 +173,6 @@
     "depth": 16,
     "promptVersion": 3,
     "checkedAt": "2027-01-01",
-    "contentHash": "eacb48524be60b97"
+    "contentHash": "9a04a3bb3b6a54ca"
   }
 }

@@ -5,10 +5,7 @@
       "id": "yt-iEu3xT--f_k",
       "addedAt": "2027-01-01",
       "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },
-      "opening": {
-        "tr": "İtalyan Oyunu (Philidor Savunması) - Legal Tuzağı",
-        "en": "Italian Game (Philidor Defense) - Legal Trap"
-      },
+      "opening": { "tr": "İtalyan Oyunu - Legal Tuzağı", "en": "Italian Game - Legal Trap" },
       "trapSide": "white",
       "soundness": "sound",
       "channel": "Chess Talk",
