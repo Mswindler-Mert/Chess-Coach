@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "id": "yt-KskXvXxlkCM",
+  "addedAt": "2027-01-01",
+  "video": {
+    "id": "KskXvXxlkCM",
+    "title": "Chess Traps #1: Noah's Ark Trap - Ruy Lopez",
+    "channel": "ChessNetwork",
+    "publishedAt": null
+  },
+  "title": { "tr": "Nuh'un Gemisi Tuzağı", "en": "Noah's Ark Trap" },
+  "opening": {
+    "tr": "Ruy Lopez (İspanyol Açılışı) - Modern Steinitz Varyantı",
+    "en": "Ruy Lopez - Modern Steinitz Variation"
+  },
+  "idea": {
+    "tr": "Siyah, Beyaz'ı d4 piyonunu vezirle hemen geri almaya kışkırtır; ardından c5 ve c4 piyon sürüşleriyle b3'teki fili sıkıştırıp kazanır.",
+    "en": "Black tempts White into recapturing the d4 pawn immediately with the queen, then pushes c5 and c4 to trap and win the bishop on b3."
+  },
+  "takeaway": {
+    "tr": "Açılışta bir piyonu vezirle hemen geri almadan önce filinizin piyonlarla sıkışıp sıkışmayacağını kontrol edin.",
+    "en": "Before rushing to recapture a central pawn with your queen in the opening, check if your bishop can get trapped by enemy pawns."
+  },
+  "trapSide": "black",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Merkezde yer kapar ve vezir ile f1 filinin yolunu açar.",
+        "en": "Claims space in the center and opens lines for the queen and the bishop on f1."
+      },
+      "timestampSec": 15
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Merkeze aynı şekilde karşılık verir ve Beyaz'ın e4 piyonunu durdurur.",
+        "en": "Answers in the center and stops White's e4 pawn from advancing."
+      },
+      "timestampSec": 15
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "Atı geliştirir ve e5 piyonuna saldırır.",
+        "en": "Develops the knight and attacks the e5 pawn."
+      },
+      "timestampSec": 16
+    },
+    {
+      "san": "Nc6",
+      "note": {
+        "tr": "Atı geliştirir ve e5 piyonunu korur.",
+        "en": "Develops the knight and defends the e5 pawn."
+      },
+      "timestampSec": 17
+    },
+    {
+      "san": "Bb5",
+      "note": {
+        "tr": "Ruy Lopez hamlesi; c6'daki ata baskı yapar.",
+        "en": "The Ruy Lopez move, putting pressure on the knight on c6."
+      },
+      "timestampSec": 18
+    },
+    {
+      "san": "a6",
+      "note": {
+        "tr": "Beyaz'ın filini geri iter ve ona ne yapacağını sorar.",
+        "en": "Attacks White's bishop and asks what it intends to do."
+      },
+      "timestampSec": 19
+    },
+    {
+      "san": "Ba4",
+      "note": {
+        "tr": "Fili geri çekerek c6 atı ve şah çaprazı üzerindeki baskıyı sürdürür.",
+        "en": "Retreats the bishop while keeping pressure along the diagonal toward c6."
+      },
+      "timestampSec": 20
+    },
+    {
+      "san": "d6",
+      "note": {
+        "tr": "e5 piyonunu destekler, c8 filinin yolunu açar ve Modern Steinitz varyantına girer.",
+        "en": "Supports the e5 pawn, opens the c8 bishop's diagonal, and enters the Modern Steinitz variation."
+      },
+      "timestampSec": 22
+    },
+    {
+      "san": "d4",
+      "note": {
+        "tr": "Merkezde e5 piyonuna saldırır ve oyunu açmaya çalışır.",
+        "en": "Strikes the center by attacking the e5 pawn."
+      },
+      "timestampSec": 28
+    },
+    {
+      "san": "b5",
+      "note": {
+        "tr": "a4'teki file saldırır ve c6 atı üzerindeki açmazı çözer.",
+        "en": "Attacks the bishop on a4 and breaks the pin on the c6 knight."
+      },
+      "timestampSec": 37
+    },
+    {
+      "san": "Bb3",
+      "note": {
+        "tr": "Fili güvenli bir şekilde f7 piyonuna bakan çapraza çeker.",
+        "en": "Retreats the bishop to a strong diagonal aimed at f7."
+      },
+      "timestampSec": 39
+    },
+    {
+      "san": "Nxd4",
+      "note": {
+        "tr": "Siyah, merkezdeki d4 piyonunu alarak değişimlere başlar.",
+        "en": "Black captures the d4 pawn to begin a series of central exchanges."
+      },
+      "timestampSec": 45
+    },
+    {
+      "san": "Nxd4",
+      "note": {
+        "tr": "Beyaz, Siyah'ın atını kendi atıyla geri alır.",
+        "en": "White recaptures Black's knight."
+      },
+      "timestampSec": 47
+    },
+    {
+      "san": "exd4",
+      "note": {
+        "tr": "Siyah piyonla geri alır ve Nuh'un Gemisi tuzağını kurar.",
+        "en": "Black recaptures with the e-pawn, setting up the Noah's Ark trap."
+      },
+      "timestampSec": 48
+    }
+  ],
+  "attack": [
+    {
+      "id": "attack-1",
+      "title": {
+        "tr": "Beyaz piyonu vezirle geri alır ve fili kaybeder",
+        "en": "White recaptures with the queen and loses the bishop"
+      },
+      "moves": [
+        {
+          "san": "Qxd4",
+          "note": {
+            "tr": "Tuzak hamlesi: Beyaz sabırsızlanıp piyonu hemen vezirle geri alır.",
+            "en": "The bait: White gets impatient and immediately recaptures the pawn with the queen."
+          },
+          "timestampSec": 65
+        },
+        {
+          "san": "c5",
+          "note": {
+            "tr": "d4'teki vezire saldırır ve b3 filini sıkıştırmak için c4 hamlesini hazırlar.",
+            "en": "Attacks the queen on d4 and prepares c4 to trap the bishop on b3."
+          },
+          "timestampSec": 75
+        },
+        {
+          "san": "Qd5",
+          "note": {
+            "tr": "Hem f7'den mat hem de a8'deki kaleyi tehdit eden çifte saldırı dener.",
+            "en": "Creates a double threat against f7 for checkmate and the rook on a8."
+          },
+          "timestampSec": 84
+        },
+        {
+          "san": "Be6",
+          "note": {
+            "tr": "f7 çaprazını kapatır, c8'i boşaltarak vezirin a8 kalesini korumasını sağlar ve d5 vezirine saldırır.",
+            "en": "Blocks the diagonal to f7, clears c8 so the queen defends the a8 rook, and attacks White's queen."
+          },
+          "timestampSec": 93
+        },
+        {
+          "san": "Qc6+",
+          "note": {
+            "tr": "Vezirle e8 şahına şah çeker.",
+            "en": "Moves out of attack by giving check to the king on e8."
+          },
+          "timestampSec": 100
+        },
+        {
+          "san": "Bd7",
+          "note": {
+            "tr": "Şahı kapatır ve c6'daki vezire tekrar saldırır.",
+            "en": "Blocks the check safely and attacks the queen on c6 again."
+          },
+          "timestampSec": 101
+        },
+        {
+          "san": "Qd5",
+          "note": {
+            "tr": "Vezir geri döner ve f7 piyonuna tekrar baskı yapar.",
+            "en": "Retreats to d5 to threaten the f7 pawn once more."
+          },
+          "timestampSec": 104
+        },
+        {
+          "san": "c4",
+          "note": {
+            "tr": "b3 filinin f7'ye bakan çaprazını kapatır ve fili kaçacak karesi kalmadan sıkıştırır.",
+            "en": "Blocks the b3 bishop's diagonal to f7 and traps the bishop with no safe squares left."
+          },
+          "timestampSec": 105,
+          "acceptAlso": ["Be6"]
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "refute-1",
+      "title": {
+        "tr": "Tuzağı atlamak için d5 karesine fil gelişimi",
+        "en": "Sidestepping the trap with Bd5"
+      },
+      "moves": [
+        {
+          "san": "Bd5",
+          "note": {
+            "tr": "d4 piyonunu almak yerine a8'deki kaleye saldırarak tuzaktan kaçar.",
+            "en": "Avoids the trap by attacking Black's rook on a8 instead of rushing to take on d4."
+          },
+          "timestampSec": 58,
+          "acceptAlso": ["c3", "a4"]
+        }
+      ]
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 2,
+    "checkedAt": "2027-01-01",
+    "contentHash": "c4f80d016fa3eed0"
+  }
+}
