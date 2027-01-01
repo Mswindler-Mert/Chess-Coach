@@ -1046,3 +1046,10 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   model düşünürken ilk parçanın 300 saniyeden önce geleceği belli değil.
 - **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
 - Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.
+
+### Video okumada eksik alanlar (2027-01-02)
+
+- **Neden:** yanıt şemasında yalnız `found` zorunluydu. Model başlık, açılış, fikir ve kural metinlerini atlayabiliyordu; ders
+  hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
+- **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
+  gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.

@@ -22,7 +22,7 @@ import {
 } from '../scripts/lib/gemini'
 import { mockFetch } from '../scripts/lib/mockFetch'
 import { slowFetch } from '../scripts/lib/slowFetch'
-import { readLessonIndex } from '../src/core/lessons/schema'
+import { readDraft, readLessonIndex } from '../src/core/lessons/schema'
 import { checkLessonFile } from '../src/core/lessons/verify'
 import { readCurationConfig } from '../src/core/lessons/videos'
 
@@ -144,6 +144,38 @@ describe('Gemini client', () => {
       videoMetadata: { startOffset: '0s', endOffset: '1200s' },
     })
     expect(body.generationConfig.responseJsonSchema).toBe(ANSWER_SCHEMA)
+  })
+
+  it('leaves the model no field to skip, except the time of a move', () => {
+    const optional: string[] = []
+    const visit = (schema: unknown, path: string) => {
+      const { properties, required, items } = schema as {
+        properties?: Record<string, unknown>
+        required?: string[]
+        items?: unknown
+      }
+      if (items) visit(items, `${path}[]`)
+      for (const [name, child] of Object.entries(properties ?? {})) {
+        if (!required?.includes(name)) optional.push(`${path}.${name}`)
+        visit(child, `${path}.${name}`)
+      }
+    }
+    visit(ANSWER_SCHEMA, '')
+    expect(optional).toEqual([
+      '.setup[].timestampSec',
+      '.attack[].moves[].timestampSec',
+      '.refute[].moves[].timestampSec',
+    ])
+  })
+
+  it('takes an answer full of empty fields as "no trap"', () => {
+    const none = { tr: '', en: '' }
+    const empty = { title: none, opening: none, idea: none, takeaway: none }
+    const lists = { trapSide: 'white', setup: [], attack: [], refute: [] }
+    expect(readDraft({ found: false, ...empty, ...lists })).toEqual({
+      ok: false,
+      errors: ['the video does not show one clear trap'],
+    })
   })
 
   it('keeps the key out of addresses and error messages', async () => {
