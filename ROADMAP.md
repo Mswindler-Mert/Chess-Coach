@@ -80,3 +80,12 @@ Arkadaşlardan Lichess kullananlar için.
 
 - [x] Telefon görünümü: Bugün, Çöz, Oyunlarım, Önceki oyunlar, Daha fazla (lacivert, Ayarlar'dan Karbon).
 - [ ] Android uygulaması (APK).
+
+## R10 – Çocuk modu
+
+- [x] Ayrı profil, durak motoru, harita, ilk bölge (Çayır) ve Piyon savaşı.
+- [ ] Nehir bölgesi ve Taş toplama.
+- [ ] Orman bölgesi ve Şah avı.
+- [ ] Dağ bölgesi ve Son kovalamaca.
+- [ ] Kale bölgesi: orduyu dizme ve ilk maç.
+- [ ] Seslendirme (lisansı uygun bir ses seçilince).

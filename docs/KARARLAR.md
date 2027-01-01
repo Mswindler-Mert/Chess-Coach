@@ -1037,3 +1037,22 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
+
+### Çocuk modu (2027-01-02)
+
+- **Ayrı profil, aynı uygulama:** `#/kids` altında, kullanıcı adı istemez. İlerleme Dexie v6 `kidProgress` tablosundadır,
+  yetişkin kayıtlarına dokunmaz; yedek biçimi v3 (eski yedekler okunur). Birleştirmede iki cihazda kazanılanların hepsi
+  kalır. Son profil hatırlanır: boş adresle açılınca çocuk modu gelir, çıkış başlık ekranından onayla yapılır.
+- **Çekirdek (`src/core/kids`):** durak = `gör / kurcala / görevler`; görevler, doğru cevaplar ve süzgeçler veri, akış
+  (`session.ts`, `question.ts`) saf fonksiyon. Her konumun çözümü, hamle sayısı ve tek cevaplılığı testlidir.
+- **Tahmin düşünmekten kolay olmasın, ceza da olmasın:** Çayır'da taşa dokununca kareler parlamaz; ipucuyla ya da
+  2. hatadan sonra parlar. Gidilemeyen kareye hamle yanlış sayılır, alış yapmayan geçerli hamle sayılmaz (taş geri döner).
+  Seçim görevlerinde yanlıştan sonra taşların yeri değişir ve art arda iki doğru istenir; yol görevleri aynı tahtayla
+  yeniden başlar. 3. hatada cevap gösterilir, çocuk oynar, soru sonda aynalanmış olarak döner.
+- **"Biliyorum, atla":** 3 soru, hepsi ilk denemede; günde bir hak. Atlanan durak da günlük 3 yeni durağa sayılır.
+  Üçüncü yıldız sonraki bir günde 2 soruyla; günde bir hak. Hak yalnız yanlış yapınca yanar, sayfa yenilemekle değil.
+- **Piyon savaşı:** Vaşak hamlelerin yarısını rastgele, yarısını bir cevap ileriye bakarak oynar. Berabere kazanmak sayılmaz;
+  ikinci turda fener yanar ve sonuç ne olursa olsun yol açılır.
+- **Ekran:** ölçüler `--u` biriminden hesaplanır (`layout.ts`); tahtanın çevresinde `transform: scale` yoktur, yoksa sürüklenen
+  taş parmaktan kayar. `squareRenderer` verilince `squareStyles` uygulanmaz; renkler `KidBoard` içinde çizilir.
+- **Ses yok:** `ui/kids/voice.ts` cümle anahtarıyla ses dosyası bağlanacak yerdir; boş olduğu sürece dinle düğmesi görünmez.
