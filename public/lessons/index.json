@@ -33,6 +33,22 @@
       "baitSans": ["Qxd4"]
     },
     {
+      "id": "yt-s_ED8vrQQlM",
+      "addedAt": "2027-01-01",
+      "title": {
+        "tr": "Lasker Tuzağı: Nadir At Terfisi",
+        "en": "Lasker Trap: Rare Knight Underpromotion"
+      },
+      "opening": { "tr": "Albin Karşı Gambiti", "en": "Albin Counter Gambit" },
+      "trapSide": "black",
+      "soundness": "sound",
+      "channel": "ChessNetwork",
+      "entryFen": "rnbqk1nr/ppp2ppp/8/4P3/1bP5/4p3/PP1B1PPP/RN1QKBNR w KQkq - 0 6",
+      "entryPly": 10,
+      "setupSans": ["d4", "d5", "c4", "e5", "dxe5", "d4", "e3", "Bb4+", "Bd2", "dxe3"],
+      "baitSans": ["Bxb4"]
+    },
+    {
       "id": "yt-UhTDcUHyzmU",
       "addedAt": "2027-01-01",
       "title": {
