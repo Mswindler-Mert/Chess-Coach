@@ -14,12 +14,12 @@
   },
   "opening": { "tr": "Albin Karşı Gambiti", "en": "Albin Counter Gambit" },
   "idea": {
-    "tr": "Beyaz b4'teki fili açgözlülükle aldığında, Siyah e3 piyonunu sürerek şahı saptırır ve g1'de şah çekerek ata terfi eder. Bu hamle inisiyatifi korur ve Bg4+ şişiyle Beyaz veziri kazanmayı sağlar.",
-    "en": "After White greedily takes the bishop on b4, Black pushes the e3 pawn to deflect the king and underpromotes to a knight with check on g1. This keeps the initiative and allows a decisive skewer with Bg4+ to win White's queen."
+    "tr": "Beyaz b4'teki fili açgözlülükle aldığında Siyah, f2'deki piyonu alıp şah çekerek şahı e2'ye çeker, sonra g1'deki atı alırken ata terfi eder. Terfi yine şah çektiği için inisiyatif Siyah'ta kalır ve Bg4+ şişi Beyaz'ın vezirini kazanır.",
+    "en": "After White greedily takes the bishop on b4, Black captures on f2 with check to draw the king to e2, then takes the knight on g1 and promotes to a knight. The promotion is also a check, so Black keeps the initiative and the skewer Bg4+ wins White's queen."
   },
   "takeaway": {
-    "tr": "Zorlayıcı alışları ve terfi tehditlerini her zaman dikkatle hesaplayın; açılışta bedava görünen taşları almak ölümcül şah saptırma taktiklerine yol açabilir.",
-    "en": "Always check forcing captures and promotions carefully; taking free-looking pieces in the opening can lead to deadly king deflection tactics."
+    "tr": "Açılışta bedava görünen bir taşı almadan önce rakibin şah çeken alışlarını ve piyon terfisi tehditlerini kontrol et.",
+    "en": "Before taking a free-looking piece in the opening, check your opponent's captures with check and pawn promotion threats."
   },
   "trapSide": "black",
   "setup": [
@@ -140,6 +140,20 @@
             "en": "Black captures the knight and underpromotes to a knight with check. Promoting to a queen would let White trade queens first."
           },
           "timestampSec": 177
+        },
+        {
+          "san": "Rxg1",
+          "note": {
+            "tr": "Beyaz yeni atı kalesiyle alır, ama şahı ile veziri hâlâ aynı çaprazdadır.",
+            "en": "White takes the new knight with the rook, but the king and queen still stand on the same diagonal."
+          }
+        },
+        {
+          "san": "Bg4+",
+          "note": {
+            "tr": "Şiş! Fil şaha şah çeker; şah çekilince arkasındaki vezir alınır.",
+            "en": "A skewer! The bishop checks the king, and when the king moves away, the queen behind it falls."
+          }
         }
       ]
     }
@@ -182,6 +196,6 @@
     "depth": 16,
     "promptVersion": 2,
     "checkedAt": "2027-01-01",
-    "contentHash": "db1c20f1ba34b792"
+    "contentHash": "be16d4ba9979988f"
   }
 }
