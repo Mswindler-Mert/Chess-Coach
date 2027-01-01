@@ -1071,3 +1071,14 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Benzer sorular:** her görevin en az iki konumu var; alış sorularında doğru taşın türü de değişir.
 - **Küçük oyunlar ortak:** `KidGame` arayüzü ve tek `GameScreen`; ikinci tur ve fener kuralı hepsinde aynı.
 - **Taş toplama:** şah yok, 10'ar hamle, vezir olan piyon 8 puan. Son hamledeki alışveriş kârlı oldukça sürer.
+
+### Çocuk modu, Orman (2027-01-02)
+
+- **Şahlı görevler** `move` görevinin yeni amaçlarıdır: `check`, `checkTake`, `king`, `kingTake`, `escape`, `best`. Doğru
+  hamleler testte chess.js'in yasal hamleleri ve şah bilgisiyle yeniden hesaplanır.
+- **Şahını tehlikede bırakan hamle yanlış sayılır,** geri alınmaz; yoksa rastgele sürükleyerek geçilir. Taşın hiç
+  gidemediği kare yine sayılmaz. Yarısı doğru hamle bunu söyler: "Şah çektin ama…", "Kurtuldun ama…".
+- **Kırmızı ok her şahta görünür:** şah çeken her taştan şaha. "Gör"de, görevlerde ve küçük oyunlarda aynı hesap.
+- **Şah avı:** bayrağı şah çeken taş kazanır (açarak şahta hamle yapan değil, şaha bakan). Son hamledeki şaha cevap
+  beklenir. Vaşak hamlelerinin yarısını düşünür: bilgisayar denemesinde dikkatli %85 (85 oyun), bakmadan şah çeken %25
+  (764), rastgele %3 (196) kazandı.

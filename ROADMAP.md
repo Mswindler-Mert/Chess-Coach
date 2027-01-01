@@ -85,7 +85,7 @@ Arkadaşlardan Lichess kullananlar için.
 
 - [x] Ayrı profil, durak motoru, harita, ilk bölge (Çayır) ve Piyon savaşı.
 - [x] Nehir bölgesi ve Taş toplama.
-- [ ] Orman bölgesi ve Şah avı.
+- [x] Orman bölgesi ve Şah avı.
 - [ ] Dağ bölgesi ve Son kovalamaca.
 - [ ] Kale bölgesi: orduyu dizme ve ilk maç.
 - [ ] Seslendirme (lisansı uygun bir ses seçilince).
