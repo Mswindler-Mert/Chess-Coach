@@ -1037,3 +1037,12 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
+
+### Video okuma zaman aşımı (2027-01-02)
+
+- **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).
+  `generateContent` başlığı cevap hazır olana kadar gelmiyor; uzun okumalar bu yüzden düşüyordu.
+- **Çözüm:** okuma isteği `scripts/lib/slowFetch.ts` (`node:https`) ile gider; `undici` paketi eklenmedi. Akış (SSE) seçilmedi:
+  model düşünürken ilk parçanın 300 saniyeden önce geleceği belli değil.
+- **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
+- Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.

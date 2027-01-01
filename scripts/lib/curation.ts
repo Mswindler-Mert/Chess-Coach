@@ -100,6 +100,9 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
   return videos
 }
 
+/** All readings of a run together; the job itself is stopped after 45 minutes. */
+export const READ_BUDGET_MS = 40 * 60_000
+
 export interface ReadOptions {
   work: string
   config: CurationConfig
@@ -116,13 +119,18 @@ export interface ReadOptions {
 export async function readTwice(options: ReadOptions): Promise<number> {
   let done = 0
   const { work, config, log } = options
-  for (const { id } of await readVideos(work)) {
+  const end = Date.now() + READ_BUDGET_MS
+  const videos = await readVideos(work)
+  for (const [i, { id }] of videos.entries()) {
+    // An even share of the time that is left, so one slow video cannot use up the others' turn.
+    const deadline = Date.now() + Math.floor((end - Date.now()) / (videos.length - i))
     try {
       const reads: unknown[] = []
       for (const model of config.readers) {
-        reads.push(
-          await readVideo({ videoId: id, model, maxSeconds: config.maxVideoSeconds }, options),
-        )
+        const started = Date.now()
+        const request = { videoId: id, model, maxSeconds: config.maxVideoSeconds }
+        reads.push(await readVideo(request, { ...options, deadline }))
+        log(`${id}: ${model} took ${Math.round((Date.now() - started) / 1000)} s`)
       }
       await writeFile(join(work, readsFile(id)), JSON.stringify({ reads }, null, 2))
       log(`${id}: read twice`)
