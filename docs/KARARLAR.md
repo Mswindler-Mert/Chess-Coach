@@ -1082,3 +1082,15 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Şah avı:** bayrağı şah çeken taş kazanır (açarak şahta hamle yapan değil, şaha bakan). Son hamledeki şaha cevap
   beklenir. Vaşak hamlelerinin yarısını düşünür: bilgisayar denemesinde dikkatli %85 (85 oyun), bakmadan şah çeken %25
   (764), rastgele %3 (196) kazandı.
+
+### Çocuk modu, Dağ (2027-01-02)
+
+- **"Vaşak nasıl kurtulur?" ayrı bir görev türüdür (`rescue`):** çocuk kaçış karesine ya da yardım edebilecek taşa dokunur,
+  kurtuluş yoksa "Mat!" / "Pat!" düğmesine basar. Her görevin iki konumu ters sonuçludur; hep aynı düğmeye basmak çözmez.
+  Düğme, "Devam"ın yerinde durduğu için biraz geç çalışır.
+- **İki hamlede mat (`then`):** ilk doğru hamleden sonra Vaşak oynar, soru sürer. Testte ilk hamlenin tek zorlayan hamle
+  olduğu chess.js ile hesaplanır.
+- **İpucunda kırmızı kare** mat görevlerinde pat olacak kareleri de gösterir.
+- **Son kovalamaca:** 30 hamle, yalnız mat kazandırır. Bir taş gidince oyun sürer. Tekrar eden konum beraberlik değildir;
+  tilki öbür taşı ya da şahı getirmeyi söyler. Vaşak alabildiğini alır, yoksa rastgele kaçar: bilgisayar denemesinde
+  dikkatli %80 (104 oyun), bakmadan şah çeken %10 (4776), rastgele %2 (6129) mat etti.
