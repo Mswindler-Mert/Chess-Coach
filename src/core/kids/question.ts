@@ -107,7 +107,8 @@ const SHAPE_LINES = {
   k: 'kids.no.k',
 } as const satisfies Record<string, KidLine>
 
-function illegalLine(board: Placement, { from, to }: KidMove): KidLine {
+/** Why a piece cannot go there, in the words of the lesson. */
+export function illegalLine(board: Placement, { from, to }: KidMove): KidLine {
   const type = typeAt(board, from)
   if (!type) return 'kids.no.blocked'
   return whyNot(board, from, to) === 'blocked' ? 'kids.no.blocked' : SHAPE_LINES[type]

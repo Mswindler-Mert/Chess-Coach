@@ -1,0 +1,231 @@
+import type { ReactNode } from 'react'
+import type { Stars } from '../../core/kids/progress'
+import type { Session } from '../../core/kids/session'
+import type { KidLine } from '../../core/kids/types'
+import { t } from '../../i18n'
+import { routeHref } from '../router'
+import { FOX, FOX_FACE, LYNX, SCENES, type FoxPose, type Scene } from './art'
+import { useKidLayout } from './layout'
+import { STAR_PATH } from './star'
+import { u } from './units'
+import { hasVoice, speak } from './voice'
+
+export function SceneImage({ scene }: { scene: Scene }) {
+  const { wide } = useKidLayout()
+  return <img className="kid-scene" src={SCENES[scene][wide ? 'wide' : 'tall']} alt="" />
+}
+
+/** The three stars of a stop; the middle one sits a little higher. */
+export function StarRow({
+  stars,
+  size,
+  empty = '#0b2244',
+}: {
+  stars: Stars
+  size: number
+  empty?: string
+}) {
+  return (
+    <span style={{ display: 'flex', justifyContent: 'center', gap: u(size * 0.1) }}>
+      {[stars.first, stars.second, stars.third].map((on, i) => (
+        <svg
+          key={i}
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          style={{
+            width: u(size),
+            height: u(size),
+            translate: `0 ${i === 1 ? u(-size * 0.16) : '0'}`,
+          }}
+        >
+          <path
+            d={STAR_PATH}
+            fill={on ? '#ffcf3f' : empty}
+            stroke={on ? (size > 40 ? '#c08a00' : '#7a5a00') : '#c3d7f2'}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+export function StarIcon({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: u(size), height: u(size) }}>
+      <path d={STAR_PATH} fill="#ffcf3f" stroke="#c08a00" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+export function CloseLink() {
+  return (
+    <a
+      className="kid-square-btn"
+      href={routeHref({ name: 'kids', view: 'map' })}
+      aria-label={t('kids.close')}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </a>
+  )
+}
+
+/** Plays the recording of a sentence; nothing is drawn while there is none. */
+export function ListenButton({ line }: { line: KidLine }) {
+  if (!hasVoice(line)) return null
+  return (
+    <button
+      type="button"
+      className="kid-square-btn"
+      aria-label={t('kids.listen')}
+      onClick={() => speak(line)}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11" />
+      </svg>
+    </button>
+  )
+}
+
+/** One bar per question: done, waiting, or coming back. `filled` is the one just solved. */
+export function Steps({ session, filled }: { session: Session; filled: number | null }) {
+  const total = session.items.length
+  const current = session.queue[0] ?? total - 1
+  const label = t('kids.bars', { total, current: current + 1 })
+  return (
+    <div className="kid-steps" role="img" aria-label={label}>
+      {session.items.map((item, i) => (
+        <span
+          key={item.task}
+          className={
+            i === filled
+              ? 'kid-step-filled'
+              : item.done
+                ? 'kid-step-done'
+                : i === current
+                  ? 'kid-step-now'
+                  : item.returned > 0
+                    ? 'kid-step-back'
+                    : undefined
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
+export interface PlayFrameProps {
+  title: KidLine
+  board: ReactNode
+  /** Next to the close button. */
+  steps?: ReactNode
+  /** What the fox says. */
+  children: ReactNode
+  pose: FoxPose
+  /** The lynx plays too; `speaks` while it is its turn. */
+  rival?: 'quiet' | 'speaks'
+  /** Buttons at the bottom. */
+  foot: ReactNode
+}
+
+/** Board, sentence, fox and buttons: side by side on a tablet, in one column on a phone. */
+export function PlayFrame({ title, board, steps, children, pose, rival, foot }: PlayFrameProps) {
+  const { wide } = useKidLayout()
+  const bar = (
+    <div className="kid-bar">
+      <CloseLink />
+      {steps}
+    </div>
+  )
+  const heading = (
+    <div className="kid-title">
+      <h1 style={{ fontSize: u(wide ? 44 : 28) }}>{t(title)}</h1>
+      <ListenButton line={title} />
+    </div>
+  )
+  const bubble = (
+    <div className="kid-bubble" aria-live="polite">
+      {children}
+    </div>
+  )
+  return (
+    <>
+      <SceneImage scene="task" />
+      {wide ? (
+        <div className="kid-play">
+          {board}
+          <div className="kid-side">
+            {bar}
+            {heading}
+            {bubble}
+            <div className="kid-fox-box">
+              <img
+                src={FOX[pose]}
+                alt=""
+                style={rival && { width: '50%', opacity: rival === 'speaks' ? 0.6 : 1 }}
+              />
+              {rival && (
+                <img
+                  src={LYNX}
+                  alt=""
+                  style={{ left: '50%', width: '50%', opacity: rival === 'speaks' ? 1 : 0.6 }}
+                />
+              )}
+            </div>
+            <div className="kid-foot">{foot}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="kid-play">
+          {bar}
+          {heading}
+          {board}
+          <div className="kid-talk">
+            <div className="kid-face">
+              <img src={rival === 'speaks' ? LYNX : FOX_FACE[pose]} alt="" />
+            </div>
+            {bubble}
+          </div>
+          <div className="kid-foot">{foot}</div>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function KidButton({
+  children,
+  main = false,
+  small = false,
+  onClick,
+}: {
+  children: ReactNode
+  main?: boolean
+  small?: boolean
+  onClick: () => void
+}) {
+  const names = ['kid-btn', main && 'kid-btn-main', small && 'kid-btn-small']
+  return (
+    <button type="button" className={names.filter(Boolean).join(' ')} onClick={onClick}>
+      {children}
+    </button>
+  )
+}

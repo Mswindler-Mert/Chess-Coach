@@ -134,6 +134,7 @@ export const withStarTry = (p: KidProgress, won: boolean, today: string): KidPro
 
 /** Small games: a win finishes them, and so does the second round whatever its result. */
 export function withRound(p: KidProgress, won: boolean, today: string): KidProgress {
+  if (p.finishedOn) return p
   const lostRounds = won ? p.lostRounds : p.lostRounds + 1
   return won || lostRounds >= 2
     ? { ...withFinish(p, false, today), lostRounds: 0 }

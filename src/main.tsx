@@ -9,10 +9,12 @@ import { getLanguage } from './i18n'
 import App from './ui/App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { SceneBackdrop } from './ui/SceneBackdrop'
+import { openLastProfile } from './ui/kids/profile'
 import { initPhoneLayout } from './ui/phone/phoneLayout'
 import { applyTheme } from './ui/theme'
 
 document.documentElement.lang = getLanguage()
+openLastProfile()
 initPhoneLayout()
 applyTheme()
 

@@ -15,6 +15,7 @@ import {
   GamesPage,
   HangingPage,
   ImportPage,
+  KidsApp,
   MatesPage,
   OpeningsPage,
   OverviewPage,
@@ -132,7 +133,8 @@ export default function App() {
     onboardingState === 'open' ||
     (onboardingState === 'auto' && routeUsername !== null && !hasCompletedOnboarding())
 
-  useEffect(() => preloadAllPagesIdle(), [])
+  const kids = route.name === 'kids'
+  useEffect(() => (kids ? undefined : preloadAllPagesIdle()), [kids])
 
   useEffect(() => {
     if (section) rememberGroupSection(section)
@@ -158,10 +160,18 @@ export default function App() {
         return
       }
     }
-    if (route.name === 'import') return
+    if (route.name === 'import' || route.name === 'kids') return
     startBackgroundWork(routeUsername)
     // Runs once per app start (guarded inside), with the user on screen at that moment.
   }, [route.name, routeUsername])
+
+  if (route.name === 'kids') {
+    return (
+      <Suspense fallback={<p className="p-5 text-slate-300">{t('app.loading')}</p>}>
+        <KidsApp route={route} />
+      </Suspense>
+    )
+  }
 
   if (!routeUsername) {
     return (

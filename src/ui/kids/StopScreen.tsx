@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import {
+  canSkip,
+  withFinish,
+  withSave,
+  withSkipTry,
+  withStarTry,
+  type KidProgressMap,
+  type KidSave,
+} from '../../core/kids/progress'
+import {
+  earnsSecondStar,
+  fitsStop,
+  isFinished,
+  startSession,
+  type Session,
+} from '../../core/kids/session'
+import type { KidStop } from '../../core/kids/types'
+import { nodeOf } from '../../core/kids/path'
+import { t } from '../../i18n'
+import { EndScreen } from './EndScreen'
+import { ExplorePhase } from './ExplorePhase'
+import { KidBoard } from './KidBoard'
+import { KidButton, PlayFrame } from './parts'
+import { TaskPhase } from './TaskPhase'
+import type { UpdateKid } from './useKidProgress'
+import { today } from './useToday'
+import { WatchPhase } from './WatchPhase'
+
+type Phase = 'offer' | 'skip' | KidSave['phase'] | 'star' | 'end'
+
+/** Quizzes ask other positions from one day to the next. */
+const dailySeed = () => Math.floor(Date.now() / 86_400_000)
+
+/** One visit to a stop: the offer, the lesson, its questions and the stars. */
+export function StopScreen({
+  stop,
+  star,
+  all,
+  update,
+}: {
+  stop: KidStop
+  /** Two questions for the third star instead of the lesson. */
+  star: boolean
+  all: KidProgressMap
+  update: UpdateKid
+}) {
+  const progress = all[stop.id]
+  const title = nodeOf(stop.id)!.name
+  const [finishedBefore] = useState(() => Boolean(progress?.finishedOn))
+  const [view, setView] = useState<{ phase: Phase; session: Session }>(() => {
+    if (star) return { phase: 'star', session: startSession(stop, 'star', dailySeed()) }
+    const save = progress?.save
+    return save && fitsStop(stop, save.session) && !isFinished(save.session)
+      ? save
+      : { phase: 'offer', session: startSession(stop, 'learn') }
+  })
+  const { phase, session } = view
+
+  const go = (next: KidSave) => {
+    update(stop.id, (p) => withSave(p, next, today()))
+    setView(next)
+  }
+  const learn = () => go({ phase: 'watch', session: startSession(stop, 'learn') })
+
+  /**
+   * A quiz uses up its one try of the day with the wrong answer, not when it opens: the questions
+   * stay the same all day, so leaving in the middle (or a reload) gains nothing.
+   */
+  const store = (next: Session) => {
+    if (next.failed) {
+      update(stop.id, (p) => (star ? withStarTry(p, false, today()) : withSkipTry(p, today())))
+    } else if (phase === 'tasks' && !isFinished(next)) {
+      update(stop.id, (p) => withSave(p, { phase, session: next }, today()))
+    }
+  }
+
+  const end = (done: Session) => {
+    if (done.mode === 'star') {
+      if (isFinished(done)) update(stop.id, (p) => withStarTry(p, true, today()))
+    } else if (done.mode === 'learn') {
+      update(stop.id, (p) => withFinish(p, earnsSecondStar(done), today()))
+    } else if (isFinished(done)) {
+      update(stop.id, (p) => withFinish(p, true, today()))
+    } else {
+      learn()
+      return
+    }
+    setView({ phase: 'end', session: done })
+  }
+
+  switch (phase) {
+    case 'offer':
+      return (
+        <PlayFrame
+          title={title}
+          pose="stand"
+          board={<KidBoard id="kid-offer" board={stop.explore.board} />}
+          foot={
+            <>
+              {canSkip(progress, today()) && (
+                <KidButton
+                  small
+                  onClick={() => {
+                    setView({ phase: 'skip', session: startSession(stop, 'skip', dailySeed()) })
+                  }}
+                >
+                  {t('kids.offer.skip')}
+                </KidButton>
+              )}
+              <KidButton main onClick={learn}>
+                {t('kids.offer.start')}
+              </KidButton>
+            </>
+          }
+        >
+          <p>{t(nodeOf(stop.id)!.goal)}</p>
+          <p className="kid-bubble-sub">{t('kids.offer.say')}</p>
+        </PlayFrame>
+      )
+    case 'watch':
+      return (
+        <WatchPhase
+          title={title}
+          steps={stop.watch}
+          canSkip={finishedBefore}
+          onDone={() => go({ phase: 'explore', session })}
+        />
+      )
+    case 'explore':
+      return (
+        <ExplorePhase
+          title={title}
+          explore={stop.explore}
+          onDone={() => go({ phase: 'tasks', session })}
+        />
+      )
+    case 'end':
+      return <EndScreen stop={stop} session={session} all={all} />
+    default:
+      return <TaskPhase key={phase} stop={stop} initial={session} onSession={store} onEnd={end} />
+  }
+}

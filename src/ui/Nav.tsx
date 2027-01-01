@@ -216,6 +216,12 @@ export function DesktopSidebar({
           >
             {t('nav.changeUser')}
           </a>
+          <a
+            href={routeHref({ name: 'kids' })}
+            className="grid min-h-9 place-items-center rounded-lg border border-slate-800 bg-slate-950/40 px-2.5 text-xs font-medium text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+          >
+            {t('kids.entry')}
+          </a>
         </div>
       </div>
 
@@ -412,6 +418,13 @@ export function MobileTopBar({
                     className="grid min-h-11 place-items-center rounded-xl border border-slate-800 bg-slate-950/40 px-3 text-sm font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
                   >
                     {t('nav.changeUser')}
+                  </a>
+                  <a
+                    href={routeHref({ name: 'kids' })}
+                    onClick={() => setMenuOpen(false)}
+                    className="grid min-h-11 place-items-center rounded-xl border border-slate-800 bg-slate-950/40 px-3 text-sm font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                  >
+                    {t('kids.entry')}
                   </a>
                 </div>
               </div>

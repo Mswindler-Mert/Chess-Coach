@@ -1,0 +1,124 @@
+import '@fontsource-variable/baloo-2'
+import './kids.css'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  INTRO_ID,
+  isCamping,
+  nodeState,
+  thirdStar,
+  withFinish,
+  type KidProgressMap,
+} from '../../core/kids/progress'
+import { isBuilt, stopOf } from '../../core/kids/stops'
+import { navigate, type Route } from '../router'
+import { IntroScreen } from './IntroScreen'
+import { KidLayoutContext, useMeasuredLayout } from './layout'
+import { MapScreen } from './MapScreen'
+import { PawnWarScreen } from './PawnWarScreen'
+import { rememberKids } from './profile'
+import { StopScreen } from './StopScreen'
+import { TitleScreen } from './TitleScreen'
+import { useKidProgress, type UpdateKid } from './useKidProgress'
+import { today } from './useToday'
+
+type KidsRoute = Extract<Route, { name: 'kids' }>
+
+type LockableOrientation = ScreenOrientation & { lock?: (to: 'any') => Promise<void> }
+
+/** The installed app is fixed to portrait; the kids mode may also be held sideways. */
+function useFreeRotation() {
+  useEffect(() => {
+    const orientation = screen.orientation as LockableOrientation | undefined
+    // Only works in an installed app; elsewhere the browser refuses, which is fine.
+    void orientation?.lock?.('any').catch(() => undefined)
+    return () => orientation?.unlock?.()
+  }, [])
+}
+
+/** The kids mode: its own screens, progress and look, apart from the grown-up pages. */
+export function KidsApp({ route }: { route: KidsRoute }) {
+  const room = useRef<HTMLDivElement>(null)
+  const layout = useMeasuredLayout(room)
+  const { all, update } = useKidProgress()
+  useFreeRotation()
+  useEffect(() => rememberKids(true), [])
+
+  return (
+    <div
+      className={layout.wide ? 'kid kid-wide' : 'kid kid-tall'}
+      style={{ '--u': `${layout.u}px` } as CSSProperties}
+    >
+      <div className="kid-room" ref={room}>
+        <KidLayoutContext value={layout}>
+          {all && <Screen route={route} all={all} update={update} />}
+        </KidLayoutContext>
+      </div>
+    </div>
+  )
+}
+
+function Screen({
+  route,
+  all,
+  update,
+}: {
+  route: KidsRoute
+  all: KidProgressMap
+  update: UpdateKid
+}) {
+  switch (route.view) {
+    case undefined:
+      return <TitleScreen introDone={Boolean(all[INTRO_ID]?.finishedOn)} />
+    case 'start':
+      return (
+        <IntroScreen
+          onDone={() => {
+            update(INTRO_ID, (p) => withFinish(p, false, today()))
+            navigate({ name: 'kids', view: 'map' })
+          }}
+        />
+      )
+    case 'map':
+      return <MapScreen all={all} />
+    default:
+      return (
+        <Place
+          key={`${route.view}:${route.id}`}
+          star={route.view === 'star'}
+          id={route.id}
+          all={all}
+          update={update}
+        />
+      )
+  }
+}
+
+/** A place on the map, if the child may be there; a link to a locked one leads to the map. */
+function Place({
+  id,
+  star,
+  all,
+  update,
+}: {
+  id: string
+  star: boolean
+  all: KidProgressMap
+  update: UpdateKid
+}) {
+  // Decided on the way in: finishing the stop must not throw the child out of it.
+  const [allowed] = useState(() => {
+    const day = today()
+    if (!isBuilt(id) || nodeState(all, id) === 'locked' || isCamping(all, id, day)) return false
+    return !star || thirdStar(all[id], day) === 'open'
+  })
+  useEffect(() => {
+    if (!allowed) navigate({ name: 'kids', view: 'map' })
+  }, [allowed])
+  if (!allowed) return null
+  const stop = stopOf(id)
+  return stop ? (
+    <StopScreen stop={stop} star={star} all={all} update={update} />
+  ) : (
+    <PawnWarScreen progress={all[id]} update={update} />
+  )
+}

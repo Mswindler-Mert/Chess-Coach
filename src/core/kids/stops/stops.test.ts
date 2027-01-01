@@ -37,9 +37,8 @@ const captures = (board: Placement) =>
 
 describe('positions', () => {
   it.each(all)('%s has no pawn on the first or last rank', (_, __, { board }) => {
-    for (const square of Object.keys(board) as Square[]) {
-      if (typeAt(board, square) === 'p') expect(['1', '8']).not.toContain(square[1])
-    }
+    const pawns = (Object.keys(board) as Square[]).filter((s) => typeAt(board, s) === 'p')
+    expect(pawns.filter((s) => s[1] === '1' || s[1] === '8')).toEqual([])
   })
 
   const reach = all.filter(([, task]) => task.kind === 'reach')
@@ -196,12 +195,10 @@ describe('stops', () => {
         (square) => colorAt(explore.board, square) === 'w',
       )
       expect(explore.lights).toHaveLength(4)
-      for (const light of explore.lights) {
-        expect(
-          white.some((from) => shortestPath(explore.board, from, [light])),
-          light,
-        ).toBe(true)
-      }
+      const unreachable = explore.lights.filter(
+        (light) => !white.some((from) => shortestPath(explore.board, from, [light])),
+      )
+      expect(unreachable).toEqual([])
     },
   )
 
@@ -221,10 +218,8 @@ describe('the path', () => {
       Array.from({ length: 17 }, (_, i) => i + 1),
     )
     expect(KID_PATH.filter((n) => n.no === null)).toHaveLength(4)
-    for (const n of KID_PATH) {
-      expect(hasMessage(n.name), n.name).toBe(true)
-      expect(hasMessage(n.goal), n.goal).toBe(true)
-    }
+    const texts = KID_PATH.flatMap((n) => [n.name, n.goal])
+    expect(texts.filter((key) => !hasMessage(key))).toEqual([])
   })
 
   it('knows every stop and game that can be played', () => {

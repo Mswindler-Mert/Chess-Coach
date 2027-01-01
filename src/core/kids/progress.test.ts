@@ -96,6 +96,8 @@ describe('small games', () => {
     const lost = withRound(p, false, MON)
     expect(lost).toMatchObject({ finishedOn: null, lostRounds: 1 })
     expect(withRound(lost, false, MON)).toMatchObject({ finishedOn: MON, lostRounds: 0 })
+    const done = withRound(p, true, MON)
+    expect(withRound(done, false, TUE)).toBe(done)
   })
 })
 

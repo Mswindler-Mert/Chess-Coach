@@ -1,0 +1,144 @@
+import type { Square } from 'chess.js'
+import type { ReactElement, ReactNode } from 'react'
+import { defaultArrowOptions } from 'react-chessboard'
+import { colorAt, toFen, type KidMove, type Placement } from '../../core/kids/board'
+import { Board } from '../Board'
+import { boardSize, useKidLayout } from './layout'
+import { STAR_PATH } from './star'
+import { useReducedMotion } from './useReducedMotion'
+
+const LIGHT = '#e6effa'
+const DARK = '#5b8fc9'
+const YELLOW = '#ffcf3f'
+const GREEN = '#6fe39b'
+const RED = '#ff4d6a'
+const ARROW = { ...defaultArrowOptions, opacity: 0.9 }
+
+/** How long a piece slides after a tap. */
+export const SLIDE_MS = 260
+
+export interface KidBoardProps {
+  id: string
+  board: Placement
+  /** Whether the child can play now. */
+  active?: boolean
+  onSquare?: (square: Square) => void
+  /** True when the piece may stay where it was dropped; the position must then change. */
+  onDrop?: (move: KidMove) => boolean
+  /** A piece is being picked up with the finger. */
+  onLift?: (square: Square) => void
+  selected?: Square | null
+  /** Squares the chosen piece can go to. */
+  dots?: readonly Square[]
+  /** Fireflies. */
+  lights?: readonly Square[]
+  /** Squares to look at. */
+  rings?: readonly Square[]
+  good?: readonly Square[]
+  bad?: readonly Square[]
+  arrow?: KidMove | null
+  arrowTone?: 'yellow' | 'red'
+  /** The piece here jumps and stars fly: a right move. */
+  hop?: Square | null
+}
+
+const has = (list: readonly Square[] | undefined, square: Square) => list?.includes(square) ?? false
+
+export function KidBoard(props: KidBoardProps) {
+  const { id, board, active = false, hop, arrow } = props
+  const layout = useKidLayout()
+  const calm = useReducedMotion()
+  const size = boardSize(layout)
+
+  return (
+    <div className="kid-board" style={{ width: size, height: size }}>
+      <div className="kid-board-clip">
+        <Board
+          options={{
+            id,
+            position: toFen(board).split(' ')[0]!,
+            boardOrientation: 'white',
+            showNotation: false,
+            allowDrawingArrows: false,
+            allowDragging: active,
+            animationDurationInMs: calm ? 0 : SLIDE_MS,
+            showAnimations: !calm,
+            lightSquareStyle: { backgroundColor: LIGHT },
+            darkSquareStyle: { backgroundColor: DARK },
+            dropSquareStyle: { boxShadow: `inset 0 0 0 4px ${YELLOW}` },
+            arrowOptions: ARROW,
+            arrows: arrow
+              ? [
+                  {
+                    startSquare: arrow.from,
+                    endSquare: arrow.to,
+                    color: props.arrowTone === 'red' ? RED : YELLOW,
+                  },
+                ]
+              : [],
+            canDragPiece: ({ piece }) => active && piece.pieceType.startsWith('w'),
+            onPieceDrag: ({ square }) => square && props.onLift?.(square as Square),
+            onPieceDrop: ({ sourceSquare, targetSquare }) =>
+              targetSquare !== null &&
+              targetSquare !== sourceSquare &&
+              (props.onDrop?.({ from: sourceSquare as Square, to: targetSquare as Square }) ??
+                false),
+            onSquareClick: ({ square }) => active && props.onSquare?.(square as Square),
+            squareRenderer: ({ square, children }) =>
+              renderSquare(props, board, square as Square, children),
+          }}
+        />
+      </div>
+      {hop && !calm && <Burst square={hop} size={size} />}
+    </div>
+  )
+}
+
+function renderSquare(
+  { selected, dots, lights, rings, good, bad, hop }: KidBoardProps,
+  board: Placement,
+  square: Square,
+  children: ReactNode,
+): ReactElement {
+  const piece = colorAt(board, square)
+  const tint = has(bad, square)
+    ? RED
+    : has(good, square)
+      ? GREEN
+      : selected === square
+        ? YELLOW
+        : undefined
+  const ring = has(rings, square) || (piece !== null && has(dots, square))
+  return (
+    <div className="kid-square" style={{ backgroundColor: tint }}>
+      {has(lights, square) && <span className="kid-light" />}
+      <div className={hop === square ? 'kid-piece kid-hop' : 'kid-piece'}>{children}</div>
+      {has(dots, square) && piece === null && <span className="kid-dot" />}
+      {ring && <span className="kid-ring" />}
+    </div>
+  )
+}
+
+/** Stars flying out of a square. */
+function Burst({ square, size }: { square: Square; size: number }) {
+  const cell = size / 8
+  const left = ('abcdefgh'.indexOf(square[0]!) + 0.5) * cell
+  const top = (8 - Number(square[1]) + 0.5) * cell
+  const star = cell * 0.42
+  return (
+    <div className="kid-burst" aria-hidden="true" style={{ left, top }}>
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => (
+        <span key={turn} style={{ rotate: `${turn}deg` }}>
+          <svg
+            width={star}
+            height={star}
+            viewBox="0 0 24 24"
+            style={{ left: -star / 2, top: -star / 2 }}
+          >
+            <path d={STAR_PATH} fill={YELLOW} stroke="#c08a00" strokeWidth="1.6" />
+          </svg>
+        </span>
+      ))}
+    </div>
+  )
+}

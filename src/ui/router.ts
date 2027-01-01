@@ -49,6 +49,9 @@ export type Route =
   | { name: 'settings'; username: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
+  /** Kids mode, without a user name. No `view`: its title screen. */
+  | { name: 'kids'; view?: 'start' | 'map' }
+  | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
 
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#\/?/, '')
@@ -86,6 +89,14 @@ export function parseRoute(hash: string): Route {
       ...(timestamps ? { timestamps } : {}),
       analyze,
     }
+  }
+  if (parts[0] === 'kids') {
+    const [, view, id] = parts
+    if (view === 'start' || view === 'map') return { name: 'kids', view }
+    if ((view === 'stop' || view === 'star' || view === 'game') && id) {
+      return { name: 'kids', view, id }
+    }
+    return { name: 'kids' }
   }
   if (parts[0] === 'u' && parts[1]) {
     if (parts[2] === 'game' && parts[3]) {
@@ -268,6 +279,10 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}/endgames${
         route.lesson ? `/${encodeURIComponent(route.lesson)}` : ''
       }`
+    case 'kids':
+      return ['#/kids', route.view, 'id' in route ? encodeURIComponent(route.id) : undefined]
+        .filter(Boolean)
+        .join('/')
   }
 }
 
