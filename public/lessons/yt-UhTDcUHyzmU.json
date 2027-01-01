@@ -42,7 +42,7 @@
     {
       "san": "c4",
       "note": {
-        "tr": "Beyaz c4 piyonuyla Black'in d5 merkez piyonuna baskı kurar.",
+        "tr": "Beyaz c4 piyonuyla Siyah'ın d5 merkez piyonuna baskı kurar.",
         "en": "White offers the c4 pawn to challenge Black's center pawn on d5."
       },
       "timestampSec": 19
@@ -184,10 +184,7 @@
   "refute": [
     {
       "id": "refute-1",
-      "title": {
-        "tr": "5. e3 ile Tuzağı Önleme (Cambridge Springs Savunması)",
-        "en": "Avoiding the Trap with 5. e3 (Cambridge Springs Defense)"
-      },
+      "title": { "tr": "5. e3 ile Tuzağı Önleme", "en": "Avoiding the Trap with 5. e3" },
       "moves": [
         {
           "san": "e3",
@@ -225,6 +222,6 @@
     "depth": 16,
     "promptVersion": 2,
     "checkedAt": "2027-01-01",
-    "contentHash": "e7d99fc0c48b3485"
+    "contentHash": "1208cc820439283f"
   }
 }
