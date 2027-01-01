@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import config from '../../../config/video-lessons.json'
-import { agree } from './curate'
+import { agree, curateLesson, type CurationEngine } from './curate'
 import { readDraft } from './schema'
 import type { LessonVideo } from './types'
 import {
@@ -89,6 +89,54 @@ describe('agree (double reading)', () => {
     expect(problems(answer(), elsewhere).join()).toMatch(/no correct answer/)
   })
 
+  it('lines up two readings that start the same trap at different moves', () => {
+    // The same moves as `answer()`, with the trap starting one move of each side earlier or later.
+    const earlier = answer({
+      setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4'),
+      attack: [{ title: text, moves: moves('Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+') }],
+      refute: [{ title: text, fromMove: 4, moves: moves('Nxd4 exd4 O-O') }],
+    })
+    const lines = (result: ReturnType<typeof agree>) =>
+      result.ok
+        ? [
+            result.value.draft.setup.length,
+            ...[...result.value.draft.attack, ...result.value.draft.refute].map(
+              (b) => `${b.fromPly ?? '-'} ${b.moves.map((m) => m.san).join(' ')}`,
+            ),
+          ]
+        : result.errors
+    for (const [a, b] of [
+      [answer(), earlier],
+      [earlier, answer()],
+    ]) {
+      expect(lines(agree(a, b, 'early'))).toEqual([
+        6,
+        '- Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+',
+        '- Nxd4 exd4 O-O',
+      ])
+      expect(lines(agree(a, b, 'late'))).toEqual([8, '- Nxf7 Qxg2 Rf1 Qxe4+', '6 Nxd4 exd4 O-O'])
+    }
+    const result = agree(answer(), earlier)
+    expect(result.ok && result.value.dropped.join()).toMatch(/after 8 \/ 6 half-moves/)
+  })
+
+  it('does not line up readings that saw a different move or another side to move', () => {
+    const other = answer({
+      setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4'),
+      attack: [{ title: text, moves: moves('Nxe5 Qe7 Nxf7 Qxe4+') }],
+    })
+    const oddPly = answer({
+      setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5'),
+      attack: [{ title: text, moves: moves('Qg5 Nxf7 Qxg2') }],
+    })
+    for (const cut of ['early', 'late'] as const) {
+      for (const bad of [other, oddPly]) {
+        expect(agree(answer(), bad, cut).ok).toBe(false)
+        expect(agree(bad, answer(), cut).ok).toBe(false)
+      }
+    }
+  })
+
   it('rejects impossible moves on the way to the trap', () => {
     const illegal = answer({ setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qh3') })
     expect(problems(illegal, answer()).join()).toMatch(/reading 1: setup: Qh3 is not legal/)
@@ -127,6 +175,62 @@ describe('agree (double reading)', () => {
     const result = agree(misread, answer())
     expect(result.ok && result.value.draft.refute).toHaveLength(1)
     expect(result.ok && result.value.dropped.join()).toMatch(/refute-2: .*not legal/)
+  })
+})
+
+describe('curateLesson', () => {
+  const source: LessonVideo = { id: 'a'.repeat(11), title: 't', channel: 'c', publishedAt: null }
+  const options = { promptVersion: 1, today: '2027-01-02' }
+  /** An engine that calls every position equal, except after these moves (for the side to move). */
+  const engineWith = (known: [lastMove: string, cp: number][]): CurationEngine => ({
+    name: 'fake',
+    depth: 1,
+    candidates: async () => [],
+    evaluate: async ({ moves: played }) => {
+      // The latest move that is listed decides; the sign follows the side to move.
+      for (let i = played.length - 1; i >= 0; i--) {
+        const cp = known.find(([move]) => move === played[i])?.[1]
+        if (cp === undefined) continue
+        return { score: { type: 'cp', value: (played.length - 1 - i) % 2 === 0 ? cp : -cp } }
+      }
+      return { score: { type: 'cp', value: 0 } }
+    },
+  })
+  const answerLine = { title: text, fromMove: 4, moves: moves('Nxd4 exd4 O-O') }
+  const sans = (list: { san: string }[]) => list.map((m) => m.san).join(' ')
+
+  it('keeps the sound start of an answer whose later move is not good enough', async () => {
+    const read = answer({ refute: [answerLine] })
+    // 5... Nxf7 falls into the trap; castling in the answer throws away the advantage.
+    const engine = engineWith([
+      ['e5f7', 600],
+      ['e1g1', 200],
+    ])
+    const result = await curateLesson(source, [read, read], engine, options)
+    expect(result.ok && result.value.lesson.refute.map((b) => sans(b.moves))).toEqual(['Nxd4'])
+    expect(result.ok && result.value.dropped.join()).toMatch(/O-O.*only the moves before this/)
+    // When its very first move is wrong nothing is left to teach.
+    const bad = engineWith([
+      ['e5f7', 600],
+      ['f3d4', 200],
+    ])
+    expect((await curateLesson(source, [read, read], bad, options)).ok).toBe(false)
+  })
+
+  it('lets the engine choose between two starts of the same trap', async () => {
+    const earlier = answer({
+      setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4'),
+      attack: [{ title: text, moves: moves('Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+') }],
+      refute: [answerLine],
+    })
+    const reads = [earlier, answer({ refute: [answerLine] })]
+    const setupLength = async (engine: CurationEngine) => {
+      const result = await curateLesson(source, reads, engine, options)
+      return result.ok ? result.value.lesson.setup.length : result.errors.join()
+    }
+    expect(await setupLength(engineWith([['f3e5', 600]]))).toBe(6)
+    expect(await setupLength(engineWith([['e5f7', 600]]))).toBe(8)
+    expect(await setupLength(engineWith([]))).toMatch(/Nxe5: the bait.*Nxf7: the bait/)
   })
 })
 

@@ -35,6 +35,8 @@ export interface BranchCheck {
   id: string
   role: LessonRole
   errors: string[]
+  /** Index of the first move with a problem. Null when there is none, or only with the line's end. */
+  failedAt: number | null
 }
 
 export interface EngineCheck {
@@ -91,8 +93,9 @@ export async function checkWithEngine(
     prior: readonly string[],
     path: string,
     judge: (loss: number, side: Color, index: number) => string | null,
-  ): Promise<string[]> {
+  ): Promise<{ errors: string[]; failedAt: number | null }> {
     const errors: string[] = []
+    let failedAt: number | null = null
     const played = [...prior]
     for (const [i, step] of steps.entries()) {
       const at = `${path}[${i}] ${step.san}`
@@ -118,25 +121,31 @@ export async function checkWithEngine(
           errors.push(`${at}: ${san} is called wrong but loses only ${other.loss.toFixed(0)}%`)
         }
       }
+      if (errors.length > 0) failedAt ??= i
       played.push(step.uci)
     }
-    return errors
+    return { errors, failedAt }
   }
 
   const setupUcis = lesson.setup.map((s) => s.uci)
-  const setupErrors = await checkMoves(lesson.setup, [], 'setup', () => null)
+  const { errors: setupErrors } = await checkMoves(lesson.setup, [], 'setup', () => null)
   const worstTrapMove = Math.max(0, ...moves.filter((m) => m.side === trapSide).map((m) => m.loss))
   const soundness: Soundness =
     worstTrapMove >= UNSOUND_LOSS ? 'unsound' : worstTrapMove > RISKY_LOSS ? 'risky' : 'sound'
 
   const branches: BranchCheck[] = []
   for (const [i, item] of lesson.attack.entries()) {
-    const errors = await checkMoves(item.steps, setupUcis, `attack[${i}]`, (loss, side, index) => {
-      if (index === 0) return loss < BAIT_MIN_LOSS ? 'the bait is not a real mistake' : null
-      return side === trapSide && loss > ACCEPT_MARGIN
-        ? 'the punishment is not the best move'
-        : null
-    })
+    const { errors, failedAt } = await checkMoves(
+      item.steps,
+      setupUcis,
+      `attack[${i}]`,
+      (loss, side, index) => {
+        if (index === 0) return loss < BAIT_MIN_LOSS ? 'the bait is not a real mistake' : null
+        return side === trapSide && loss > ACCEPT_MARGIN
+          ? 'the punishment is not the best move'
+          : null
+      },
+    )
     const last = item.steps.at(-1)
     if (last) {
       const win = await winAt(last.fenAfter, [...setupUcis, ...item.steps.map((s) => s.uci)])
@@ -152,10 +161,10 @@ export async function checkWithEngine(
         )
       }
     }
-    branches.push({ id: item.branch.id, role: 'attack', errors })
+    branches.push({ id: item.branch.id, role: 'attack', errors, failedAt })
   }
   for (const [i, item] of lesson.refute.entries()) {
-    const errors = await checkMoves(
+    const { errors, failedAt } = await checkMoves(
       item.steps,
       setupUcis.slice(0, item.fromPly),
       `refute[${i}]`,
@@ -167,7 +176,7 @@ export async function checkWithEngine(
         return loss >= BAIT_MIN_LOSS ? 'the other side blunders here' : null
       },
     )
-    branches.push({ id: item.branch.id, role: 'refute', errors })
+    branches.push({ id: item.branch.id, role: 'refute', errors, failedAt })
   }
   return { setupErrors, branches, soundness, moves }
 }
