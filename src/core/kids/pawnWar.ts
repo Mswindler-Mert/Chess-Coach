@@ -1,15 +1,13 @@
 import type { Color, Square } from 'chess.js'
+import { other, wayMoves, waysFrom } from './attack'
 import { colorAt, FILES, place, play, type KidMove, type Placement } from './board'
+import { pick, type GameState, type KidGame } from './game'
 
 /**
  * Pawn war: eight pawns each, white (the child) starts. The first pawn on the last rank wins, and
  * so does taking every enemy pawn. No move on your turn is a draw. No en passant.
  */
-export interface PawnWar {
-  board: Placement
-  turn: Color
-  result: 'white' | 'black' | 'draw' | null
-}
+export type PawnWar = GameState
 
 const row = (rank: number) => [...FILES].map((file) => `P${file}${rank}`).join(' ')
 
@@ -19,33 +17,11 @@ export const startPawnWar = (): PawnWar => ({
   result: null,
 })
 
-const other = (color: Color): Color => (color === 'w' ? 'b' : 'w')
-
 const at = (file: number, rank: number): Square | null =>
   file >= 0 && file < 8 && rank >= 1 && rank <= 8 ? (`${FILES[file]}${rank}` as Square) : null
 
-/** Written out instead of using chess.js: the lynx looks at thousands of positions per move. */
-export function pawnMoves(board: Placement, turn: Color): KidMove[] {
-  const moves: KidMove[] = []
-  const step = turn === 'w' ? 1 : -1
-  const home = turn === 'w' ? 2 : 7
-  for (const from of Object.keys(board) as Square[]) {
-    if (colorAt(board, from) !== turn) continue
-    const file = FILES.indexOf(from[0]!)
-    const rank = Number(from[1])
-    const one = at(file, rank + step)
-    if (one && !board[one]) {
-      moves.push({ from, to: one })
-      const two = at(file, rank + 2 * step)
-      if (rank === home && two && !board[two]) moves.push({ from, to: two })
-    }
-    for (const side of [-1, 1]) {
-      const to = at(file + side, rank + step)
-      if (to && colorAt(board, to) === other(turn)) moves.push({ from, to })
-    }
-  }
-  return moves
-}
+/** With nothing but pawns on the board every way is allowed. */
+export const pawnMoves = wayMoves
 
 const isLastRank = (square: Square, turn: Color) => square[1] === (turn === 'w' ? '8' : '1')
 
@@ -98,9 +74,22 @@ export const LYNX_CARELESS = 0.5
 export function lynxPawnMove(game: PawnWar, random: () => number): KidMove | null {
   const moves = pawnMoves(game.board, game.turn)
   if (moves.length === 0) return null
-  const any = (list: KidMove[]) => list[Math.floor(random() * list.length)] ?? list[0]!
-  if (random() < LYNX_CARELESS) return any(moves)
+  if (random() < LYNX_CARELESS) return pick(moves, random)
   const scored = moves.map((move) => ({ move, value: valueOf(game, move) }))
   const best = Math.max(...scored.map((s) => s.value))
-  return any(scored.filter((s) => s.value === best).map((s) => s.move))
+  return pick(
+    scored.filter((s) => s.value === best).map((s) => s.move),
+    random,
+  )
+}
+
+export const pawnWar: KidGame<PawnWar> = {
+  start: startPawnWar,
+  moves: ({ board, turn }) => pawnMoves(board, turn),
+  play: playPawnWar,
+  lynx: lynxPawnMove,
+  risky: ({ board }, from) => {
+    const danger = dangerSquares(board, 'w')
+    return waysFrom(board, from).filter((square) => danger.includes(square))
+  },
 }

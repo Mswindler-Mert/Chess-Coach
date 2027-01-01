@@ -1,11 +1,15 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
+import { attacks, waysFrom } from '../../core/kids/attack'
 import { colorAt, movesFrom, play, type KidMove, type Placement } from '../../core/kids/board'
 import {
   hintSquares,
   judgeMove,
   judgeTap,
+  lookFirst,
   nextMove,
+  riskyWays,
+  sightOf,
   startPlay,
   toMove,
   type PlayState,
@@ -30,6 +34,11 @@ import { KidButton, PlayFrame, Steps } from './parts'
 /** Time between the moves that explain a tapped answer. */
 const SHOW_MS = 650
 const HINT_DELAY_MS = 1500
+/** The child sees its own move before the lynx answers it. */
+const REPLY_MS = 800
+/** An answer this soon after the question came without looking. To be tuned with real children. */
+const FAST_MS = 2500
+const FAST_WRONGS = 2
 
 type Phase = 'ask' | 'right' | 'wrong'
 
@@ -43,26 +52,52 @@ interface View {
   next: Session | null
   say: KidLine | null
   selected: Square | null
+  /** The piece that shows where it looks. */
+  looking: Square | null
   good: Square | null
   bad: Square | null
+  /** How the lynx answers a wrong move, and whether it has done so. */
+  reply: KidMove | null
+  replied: boolean
+  openedAt: number
+  /** Wrong answers in a row that came too fast. */
+  fast: number
+  /** The child has to point at what matters before it may answer. */
+  gate: boolean
+  /** Wrong tries at that; soon the piece glows. */
+  gateMisses: number
 }
 
-const open = (stop: KidStop, session: Session, serial: number): View | null => {
+const open = (stop: KidStop, session: Session, serial: number, fast: number): View | null => {
   const question = currentQuestion(stop, session)
-  return question
-    ? {
-        serial,
-        session,
-        play: startPlay(question),
-        phase: 'ask',
-        next: null,
-        say: session.streak > 0 ? 'kids.ask.more' : null,
-        selected: null,
-        good: null,
-        bad: null,
-      }
-    : null
+  if (!question) return null
+  const gate = fast >= FAST_WRONGS && lookFirst(question).length > 0
+  return {
+    serial,
+    session,
+    play: startPlay(question),
+    phase: 'ask',
+    next: null,
+    say: gate ? gateLine(question) : session.streak > 0 ? 'kids.ask.more' : null,
+    selected: null,
+    looking: null,
+    good: null,
+    bad: null,
+    reply: null,
+    replied: false,
+    openedAt: Date.now(),
+    fast: gate ? 0 : fast,
+    gate,
+    gateMisses: 0,
+  }
 }
+
+const gateLine = (question: Question): KidLine =>
+  question.kind !== 'move'
+    ? 'kids.gate.look'
+    : question.aim === 'save'
+      ? 'kids.gate.save'
+      : 'kids.gate.take'
 
 /** Dots for every white piece: the hint for "point at it" questions. */
 const allWays = (board: Placement): Square[] =>
@@ -83,7 +118,7 @@ export function TaskPhase({
   /** All questions answered, or a quiz lost. */
   onEnd: (session: Session) => void
 }) {
-  const [view, setView] = useState(() => open(stop, initial, 0))
+  const [view, setView] = useState(() => open(stop, initial, 0, 0))
   const question = view && currentQuestion(stop, view.session)
   const show = view?.phase === 'right' && question?.kind === 'tap' ? question.show : undefined
 
@@ -102,28 +137,50 @@ export function TaskPhase({
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [show])
 
+  // After a wrong move the lynx shows what is wrong with it.
+  const reply = view?.reply
+  useEffect(() => {
+    if (!reply) return
+    const timer = window.setTimeout(
+      () =>
+        setView(
+          (v) =>
+            v && {
+              ...v,
+              replied: true,
+              play: { ...v.play, board: play(v.play.board, reply) },
+            },
+        ),
+      REPLY_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [reply])
+
   if (!view || !question) return null
-  const { session, phase, selected } = view
+  const { session, phase, selected, looking, gate } = view
+  const { board } = view.play
   const item = currentItem(session)!
   const task = taskOf(stop, item.task)
   const quiz = session.mode !== 'learn'
   const wrongHelp = helpLevel(session)
   const help = wrongHelp === 0 && session.hinted ? 1 : wrongHelp
   const asking = phase === 'ask'
+  const asleep = question.kind === 'move' ? question.asleep : undefined
   const answer = help === 2 && asking ? nextMove(question, view.play) : null
 
   const take = (verdict: Verdict, square: Square): boolean => {
     if (verdict.kind === 'ignore') return false
     if (verdict.kind === 'neutral') {
-      setView({ ...view, say: verdict.say, selected: null })
+      setView({ ...view, say: verdict.say, selected: null, looking: null })
       return false
     }
     if (verdict.kind === 'step') {
       setView({
         ...view,
         play: verdict.state,
-        say: 'kids.ask.step',
+        say: question.kind === 'tap' ? 'kids.ask.other' : 'kids.ask.step',
         selected: verdict.state.runner,
+        looking: null,
       })
       return true
     }
@@ -137,30 +194,80 @@ export function TaskPhase({
       next,
       say: right ? task.praise : verdict.say,
       selected: null,
+      looking: null,
       good: right ? square : null,
       bad: right ? null : square,
+      reply: verdict.kind === 'wrong' ? (verdict.reply ?? null) : null,
+      fast: right || Date.now() - view.openedAt > FAST_MS ? 0 : view.fast + 1,
     })
     return verdict.state !== undefined
   }
 
-  const move = (m: KidMove): boolean => asking && take(judgeMove(question, view.play, m), m.to)
+  /** Too fast twice: first point at the piece that matters. True while that is still to do. */
+  const stopAndLook = (square: Square): boolean => {
+    if (!gate) return false
+    if (lookFirst(question).includes(square)) {
+      setView({ ...view, gate: false, looking: square, say: 'kids.gate.done' })
+    } else if (board[square]) {
+      setView({
+        ...view,
+        looking: null,
+        say: 'kids.gate.no',
+        gateMisses: view.gateMisses + 1,
+      })
+    }
+    return true
+  }
+
+  const move = (m: KidMove): boolean => {
+    if (!asking) return false
+    if (gate) {
+      setView({ ...view, say: gateLine(question) })
+      return false
+    }
+    return take(judgeMove(question, view.play, m), m.to)
+  }
+
+  const look = (square: Square) => {
+    const same = square === looking
+    setView({
+      ...view,
+      selected: null,
+      looking: same ? null : square,
+      say: same ? null : 'kids.ask.looks',
+    })
+  }
 
   const tap = (square: Square) => {
-    if (question.kind === 'tap') take(judgeTap(question, view.play, square), square)
-    else if (colorAt(view.play.board, square) === 'w') {
-      setView({ ...view, selected: square === selected ? null : square })
+    if (stopAndLook(square)) return
+    if (question.kind === 'tap') {
+      const verdict = judgeTap(question, view.play, square)
+      if (verdict.kind !== 'ignore') take(verdict, square)
+      else if (question.sight && board[square]) {
+        const same = square === looking
+        setView({ ...view, looking: same ? null : square, say: same ? null : 'kids.ask.sight' })
+      }
+    } else if (asleep?.includes(square)) {
+      setView({ ...view, selected: null, looking: null, say: 'kids.neutral.asleep' })
+    } else if (colorAt(board, square) === 'w') {
+      const again = square === selected
+      setView({ ...view, selected: again ? null : square, looking: null, say: null })
     } else if (selected) move({ from: selected, to: square })
+    else if (question.kind === 'move' && board[square]) look(square)
   }
 
   const goOn = () => {
     const next = view.next!
-    const opened = open(stop, next, view.serial + 1)
+    const opened = open(stop, next, view.serial + 1, view.fast)
     if (opened) setView(opened)
     else onEnd(next)
   }
 
   const solved = view.next?.items[session.queue[0]!]?.done ? session.queue[0]! : null
-  const sameAgain = task.kind === 'reach'
+  const sameAgain = task.kind === 'reach' && !task.changes
+  const ways = asking ? dotsFor(question, view, help) : []
+  const found =
+    question.kind === 'tap' ? question.answers.filter((a) => !view.play.left.includes(a)) : []
 
   return (
     <PlayFrame
@@ -171,24 +278,41 @@ export function TaskPhase({
         <KidBoard
           key={view.serial}
           id="kid-task"
-          board={view.play.board}
+          board={board}
           active={asking}
           selected={selected}
-          dots={asking ? dotsFor(question, view, help) : []}
+          dots={ways}
+          looks={asking ? looksFor(question, view) : []}
+          asleep={asleep?.filter((square) => board[square] === question.board[square])}
+          values={stop.values}
           lights={lightsFor(question, view)}
           rings={ringsFor(question, view, help)}
-          good={view.good ? [view.good] : []}
-          bad={view.bad ? [view.bad] : []}
-          arrow={answer}
+          good={view.good ? [view.good, ...found] : found}
+          bad={
+            view.replied && view.reply
+              ? [view.reply.from, view.reply.to]
+              : view.bad
+                ? [view.bad]
+                : asking && help === 1 && question.kind === 'move' && selected
+                  ? riskyWays(board, selected)
+                  : []
+          }
+          arrow={answer ?? (view.replied ? null : view.reply)}
+          arrowTone={view.reply ? 'red' : 'yellow'}
           hop={phase === 'right' ? view.good : null}
           onSquare={tap}
           onDrop={move}
-          onLift={(square) => question.kind !== 'tap' && setView({ ...view, selected: square })}
+          onLift={(square) =>
+            question.kind !== 'tap' &&
+            !gate &&
+            setView({ ...view, selected: square, looking: null, say: null })
+          }
         />
       }
       foot={
         asking ? (
           !quiz &&
+          !gate &&
           help === 0 && (
             <HintButton
               key={view.serial}
@@ -199,7 +323,7 @@ export function TaskPhase({
               }}
             />
           )
-        ) : (
+        ) : view.reply && !view.replied ? null : (
           <KidButton main onClick={goOn}>
             {t(
               phase === 'right'
@@ -216,7 +340,13 @@ export function TaskPhase({
         )
       }
     >
-      <Words question={question} view={view} help={help} quiz={quiz} />
+      <Words
+        question={question}
+        view={view}
+        help={help}
+        quiz={quiz}
+        values={stop.values ?? false}
+      />
     </PlayFrame>
   )
 }
@@ -252,10 +382,27 @@ function HintButton({ onClick }: { onClick: () => void }) {
 }
 
 /** Where the lit ways come from the second mistake (or a hint) on. */
-function dotsFor(question: Question, { play: state, selected }: View, help: number): Square[] {
-  if (help === 0) return []
-  if (question.kind === 'tap') return help === 1 ? allWays(state.board) : []
-  return selected ? movesFrom(state.board, selected) : []
+function dotsFor(
+  question: Question,
+  { play: state, selected, looking }: View,
+  help: number,
+): Square[] {
+  if (question.kind === 'tap') {
+    const own =
+      looking && colorAt(state.board, looking) === 'w' ? sightOf(state.board, looking) : []
+    return help === 1 && !question.sight ? allWays(state.board) : own
+  }
+  // From the river on the ways are known; what matters is where they lead.
+  if (question.kind === 'move') {
+    return selected && !question.asleep?.includes(selected) ? waysFrom(state.board, selected) : []
+  }
+  return help > 0 && selected ? movesFrom(state.board, selected) : []
+}
+
+/** Where the lynx's piece looks. In "point at it" questions only the way there, not its end. */
+function looksFor(question: Question, { play: { board }, looking }: View): Square[] {
+  if (!looking || colorAt(board, looking) !== 'b') return []
+  return question.kind === 'tap' ? sightOf(board, looking) : attacks(board, looking)
 }
 
 function lightsFor(question: Question, { play: state, phase }: View): readonly Square[] {
@@ -263,9 +410,16 @@ function lightsFor(question: Question, { play: state, phase }: View): readonly S
   return question.kind === 'tap' && phase !== 'right' ? (question.lights ?? []) : []
 }
 
-function ringsFor(question: Question, { play: state, phase, selected }: View, help: number) {
+function ringsFor(
+  question: Question,
+  { play: state, phase, selected, gate, gateMisses }: View,
+  help: number,
+) {
   if (phase !== 'ask') return []
-  if (question.kind === 'tap') return help === 2 ? [question.answer] : []
+  if (gate) return gateMisses >= 2 ? lookFirst(question) : []
+  if (question.kind === 'tap') {
+    return help === 2 ? [...state.left] : help === 1 ? hintSquares(question, state) : []
+  }
   const targets = state.left.filter((square) => state.board[square])
   return help > 0 && !selected ? [...targets, ...hintSquares(question, state)] : targets
 }
@@ -276,11 +430,13 @@ function Words({
   view,
   help,
   quiz,
+  values,
 }: {
   question: Question
   view: View
   help: number
   quiz: boolean
+  values: boolean
 }) {
   const { phase, say, session, selected, play: state } = view
   if (phase === 'right') return <p className="kid-good">{t(say!)}</p>
@@ -303,18 +459,28 @@ function Words({
         ? 'kids.hint.tap'
         : 'kids.hint.show'
       : help === 1
-        ? question.kind === 'tap' || selected
-          ? 'kids.hint.ways'
-          : 'kids.hint.piece'
+        ? question.kind === 'tap' && question.sight
+          ? 'kids.hint.viewer'
+          : question.kind === 'move' && selected
+            ? 'kids.hint.risky'
+            : question.kind === 'tap' || selected
+              ? 'kids.hint.ways'
+              : 'kids.hint.piece'
         : null
   const main: KidLine =
     say ??
     hint ??
     (question.kind === 'tap'
       ? 'kids.ask.tap'
-      : question.kind === 'capture' || question.goals.some((goal) => question.board[goal])
-        ? 'kids.ask.start'
-        : 'kids.ask.reach')
+      : question.kind === 'move'
+        ? question.aim === 'save'
+          ? 'kids.ask.save'
+          : values
+            ? 'kids.ask.trade'
+            : 'kids.ask.take'
+        : question.kind === 'capture' || question.goals.some((goal) => question.board[goal])
+          ? 'kids.ask.start'
+          : 'kids.ask.reach')
   return (
     <>
       <p>{t(main)}</p>

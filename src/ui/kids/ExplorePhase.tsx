@@ -14,7 +14,7 @@ export function ExplorePhase({
   onDone,
 }: {
   title: KidLine
-  explore: KidStop['explore']
+  explore: NonNullable<KidStop['explore']>
   onDone: () => void
 }) {
   const [board, setBoard] = useState(explore.board)

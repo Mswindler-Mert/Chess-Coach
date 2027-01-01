@@ -1,11 +1,12 @@
 import type { KidStop } from '../types'
 import { MEADOW } from './meadow'
+import { RIVER } from './river'
 
 /** Stops that can be played so far; the map shows the rest of the path as well. */
-export const KID_STOPS: readonly KidStop[] = [...MEADOW]
+export const KID_STOPS: readonly KidStop[] = [...MEADOW, ...RIVER]
 
 /** Small games that can be played so far. */
-export const KID_GAMES: readonly string[] = ['pawn-war']
+export const KID_GAMES: readonly string[] = ['pawn-war', 'collect']
 
 export const stopOf = (id: string): KidStop | undefined => KID_STOPS.find((s) => s.id === id)
 

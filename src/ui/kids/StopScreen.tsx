@@ -95,7 +95,13 @@ export function StopScreen({
         <PlayFrame
           title={title}
           pose="stand"
-          board={<KidBoard id="kid-offer" board={stop.explore.board} />}
+          board={
+            <KidBoard
+              id="kid-offer"
+              board={stop.cover ?? stop.explore?.board ?? {}}
+              values={stop.values}
+            />
+          }
           foot={
             <>
               {canSkip(progress, today()) && (
@@ -123,11 +129,13 @@ export function StopScreen({
         <WatchPhase
           title={title}
           steps={stop.watch}
+          values={stop.values}
           canSkip={finishedBefore}
-          onDone={() => go({ phase: 'explore', session })}
+          onDone={() => go({ phase: stop.explore ? 'explore' : 'tasks', session })}
         />
       )
     case 'explore':
+      if (!stop.explore) break
       return (
         <ExplorePhase
           title={title}
@@ -137,7 +145,6 @@ export function StopScreen({
       )
     case 'end':
       return <EndScreen stop={stop} session={session} all={all} />
-    default:
-      return <TaskPhase key={phase} stop={stop} initial={session} onSession={store} onEnd={end} />
   }
+  return <TaskPhase key={phase} stop={stop} initial={session} onSession={store} onEnd={end} />
 }

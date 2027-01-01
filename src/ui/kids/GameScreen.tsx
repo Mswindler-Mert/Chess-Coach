@@ -1,0 +1,180 @@
+import type { Square } from 'chess.js'
+import { useEffect, useState, type ReactNode } from 'react'
+import { attacks } from '../../core/kids/attack'
+import { colorAt, type KidMove } from '../../core/kids/board'
+import type { GameState, KidGame } from '../../core/kids/game'
+import { withRound, type KidProgress } from '../../core/kids/progress'
+import type { KidLine } from '../../core/kids/types'
+import { t } from '../../i18n'
+import { navigate } from '../router'
+import { KidBoard } from './KidBoard'
+import { KidButton, PlayFrame } from './parts'
+import type { UpdateKid } from './useKidProgress'
+import { today } from './useToday'
+
+/** Long enough to see that the lynx is the one moving. */
+const LYNX_MS = 900
+
+export interface GameProps {
+  id: string
+  progress: KidProgress | undefined
+  update: UpdateKid
+}
+
+/** How one small game looks and what the fox says in it. */
+export interface GameLook<S extends GameState> {
+  game: KidGame<S>
+  title: KidLine
+  rules: KidLine
+  draw: KidLine
+  /** Every piece shows what it is worth. */
+  values?: boolean
+  /** Next to the close button: points, flags, moves left. */
+  status?: (state: S) => ReactNode
+  /** Something the child has to know before this move. */
+  note?: (state: S) => KidLine | null
+}
+
+/**
+ * A small game against the lynx. Who does not win plays a second round with the lantern on: the
+ * squares where the chosen piece would be lost turn red. After that the way is open either way.
+ */
+export function GameScreen<S extends GameState>({
+  id,
+  progress,
+  update,
+  look,
+}: GameProps & { look: GameLook<S> }) {
+  const { game } = look
+  const [state, setState] = useState(game.start)
+  const [lantern, setLantern] = useState(() => (progress?.lostRounds ?? 0) > 0)
+  const [selected, setSelected] = useState<Square | null>(null)
+  /** A piece of the lynx that shows where it looks. */
+  const [looking, setLooking] = useState<Square | null>(null)
+  const [last, setLast] = useState<KidMove | null>(null)
+  const { board, turn, result } = state
+  const moving = result === null && turn === 'w'
+
+  const apply = (move: KidMove) => {
+    const next = game.play(state, move)
+    setState(next)
+    setLast(move)
+    setSelected(null)
+    setLooking(null)
+    if (next.result) {
+      const won = next.result === 'white'
+      update(id, (p) => withRound(p, won, today()))
+    }
+  }
+
+  useEffect(() => {
+    if (result !== null || turn !== 'b') return
+    const timer = window.setTimeout(() => {
+      const move = game.lynx(state, Math.random)
+      if (move) apply(move)
+    }, LYNX_MS)
+    return () => window.clearTimeout(timer)
+    // `apply` only depends on `state`.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [state])
+
+  const from = (square: Square) =>
+    game
+      .moves(state)
+      .filter((move) => move.from === square)
+      .map((move) => move.to)
+  const dots = moving && selected ? from(selected) : []
+  const risky = lantern && dots.length > 0 ? game.risky(state, selected!) : []
+
+  const move = (m: KidMove): boolean => {
+    if (!moving || !from(m.from).includes(m.to)) return false
+    apply(m)
+    return true
+  }
+
+  const tap = (square: Square) => {
+    const color = colorAt(board, square)
+    if (color === 'w') {
+      setSelected(square === selected ? null : square)
+      setLooking(null)
+    } else if (selected && move({ from: selected, to: square })) return
+    else {
+      setSelected(null)
+      setLooking(color === 'b' && square !== looking ? square : null)
+    }
+  }
+
+  const open = Boolean(progress?.finishedOn)
+  const again = (withLantern: boolean) => {
+    setState(game.start())
+    setLantern(withLantern)
+    setSelected(null)
+    setLooking(null)
+    setLast(null)
+  }
+
+  const line: KidLine =
+    result === 'white'
+      ? 'kids.game.won'
+      : result === 'black'
+        ? 'kids.game.lost'
+        : result === 'draw'
+          ? look.draw
+          : turn === 'b'
+            ? 'kids.game.lynx'
+            : looking
+              ? 'kids.ask.looks'
+              : (look.note?.(state) ??
+                (last ? 'kids.game.yours' : lantern ? 'kids.game.lantern' : look.rules))
+
+  return (
+    <PlayFrame
+      title={look.title}
+      pose={result === 'white' ? 'jump' : result ? 'think' : 'stand'}
+      rival={turn === 'b' && result === null ? 'speaks' : 'quiet'}
+      steps={look.status?.(state)}
+      board={
+        <KidBoard
+          id="kid-game"
+          board={board}
+          active={moving}
+          selected={selected ?? last?.to}
+          dots={dots}
+          looks={moving && looking ? attacks(board, looking) : []}
+          values={look.values}
+          bad={dots.filter((square) => risky.includes(square))}
+          good={result === 'white' && last ? [last.to] : []}
+          hop={result === 'white' && last ? last.to : null}
+          onSquare={tap}
+          onDrop={move}
+          onLift={(square) => {
+            setSelected(square)
+            setLooking(null)
+          }}
+        />
+      }
+      foot={
+        result &&
+        (open ? (
+          <>
+            <KidButton small onClick={() => again(false)}>
+              {t('kids.map.replay')}
+            </KidButton>
+            <KidButton main onClick={() => navigate({ name: 'kids', view: 'map' })}>
+              {t('kids.continue')}
+            </KidButton>
+          </>
+        ) : (
+          <KidButton main onClick={() => again(true)}>
+            {t('kids.game.round2')}
+          </KidButton>
+        ))
+      }
+    >
+      <p className={result === 'white' ? 'kid-good' : undefined}>{t(line)}</p>
+      {result && open && result !== 'white' && (
+        <p className="kid-bubble-sub">{t('kids.game.passed')}</p>
+      )}
+    </PlayFrame>
+  )
+}

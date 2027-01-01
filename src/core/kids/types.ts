@@ -28,6 +28,8 @@ export interface ReachTask extends TaskBase {
   kind: 'reach'
   limit: number
   boards: readonly ReachBoard[]
+  /** A miss leads to a new position instead of the same one, as it does for a choice. */
+  changes?: boolean
 }
 
 export interface CaptureBoard {
@@ -42,11 +44,35 @@ export interface CaptureTask extends TaskBase {
   boards: readonly CaptureBoard[]
 }
 
+/**
+ * What a move is for. `take`: win as much as possible; moves that take nothing do not count.
+ * `save`: do not lose anything.
+ */
+export type MoveAim = 'take' | 'save'
+
+export interface MoveBoard {
+  board: Placement
+  /** Every right move, as "b1g6". */
+  good: readonly string[]
+  /** Pieces that cannot move. */
+  asleep?: readonly Square[]
+}
+
+/** One move, and every other one shows what the lynx does about it. */
+export interface MoveTask extends TaskBase {
+  kind: 'move'
+  aim: MoveAim
+  boards: readonly MoveBoard[]
+}
+
 export interface TapBoard {
   board: Placement
   /** Squares that count as an answer; taps elsewhere are ignored. */
   options: readonly Square[]
-  answer: Square
+  /** All of them must be found. */
+  answers: readonly Square[]
+  /** The pieces the question is about, for the hint. */
+  viewers?: readonly Square[]
   /** Options that are fireflies rather than pieces. */
   lights?: readonly Square[]
   /** Moves shown after the right answer. */
@@ -57,10 +83,12 @@ export interface TapBoard {
 export interface TapTask extends TaskBase {
   kind: 'tap'
   wrong: KidLine
+  /** A tap on any other piece shows where it looks. */
+  sight?: boolean
   boards: readonly TapBoard[]
 }
 
-export type KidTask = ReachTask | CaptureTask | TapTask
+export type KidTask = ReachTask | CaptureTask | MoveTask | TapTask
 
 export interface WatchStep {
   say: KidLine
@@ -74,7 +102,12 @@ export interface WatchStep {
 export interface KidStop {
   id: string
   watch: readonly WatchStep[]
-  explore: { board: Placement; lights: readonly Square[] }
+  /** Free play before the questions; only where the pieces do something new. */
+  explore?: { board: Placement; lights: readonly Square[] }
+  /** Shown before the lesson starts; without it, the free play board. */
+  cover?: Placement
+  /** Every piece shows what it is worth. */
+  values?: boolean
   tasks: readonly KidTask[]
   /** Three tasks for "I know this, skip"; the third star asks two of them. */
   quiz: readonly [string, string, string]

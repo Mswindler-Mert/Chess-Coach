@@ -10,8 +10,18 @@ import {
   typeAt,
   type Placement,
 } from '../board'
+import { attackersOf, wayMoves } from '../attack'
+import { worthOf } from '../exchange'
 import { KID_PATH } from '../path'
-import { questionCount, questionOf, toMove, type Question } from '../question'
+import {
+  judgeMove,
+  lookFirst,
+  questionCount,
+  questionOf,
+  startPlay,
+  toMove,
+  type Question,
+} from '../question'
 import { taskOf } from '../session'
 import type { KidTask } from '../types'
 import { KID_GAMES, KID_STOPS } from './index'
@@ -61,7 +71,8 @@ describe('positions', () => {
   const tap = all.filter(([, task]) => task.kind === 'tap')
   it.each(tap)('%s: the moves shown after the answer are legal', (_, __, q) => {
     if (q.kind !== 'tap') throw new Error('not a tap')
-    expect(q.options).toContain(q.answer)
+    expect(q.options).toEqual(expect.arrayContaining([...q.answers]))
+    expect(q.options.length).toBeGreaterThan(q.answers.length)
     let board = q.board
     for (const uci of q.show ?? []) {
       const move = toMove(uci)
@@ -70,26 +81,165 @@ describe('positions', () => {
     }
   })
 
+  const move = all.filter(([, task]) => task.kind === 'move')
+  it.each(move)('%s: exactly the moves that pay (or lose nothing) are right', (_, __, q) => {
+    if (q.kind !== 'move') throw new Error('not a move')
+    const awake = wayMoves(q.board, 'w').filter((m) => !q.asleep?.includes(m.from))
+    const pool = awake.filter((m) => q.aim === 'save' || colorAt(q.board, m.to) === 'b')
+    const worth = pool.map((m) => ({ uci: m.from + m.to, worth: worthOf(q.board, m) }))
+    const bar = q.aim === 'save' ? 0 : Math.max(...worth.map((m) => m.worth))
+    const right = worth.filter((m) => m.worth >= bar).map((m) => m.uci)
+    expect(right.sort()).toEqual([...q.good].sort())
+    expect(bar).toBeGreaterThanOrEqual(0)
+    expect(pool.length).toBeGreaterThan(q.good.length)
+    for (const square of q.asleep ?? []) {
+      expect(attackersOf(q.board, square, 'b')).not.toEqual([])
+    }
+  })
+
+  it('tells why every wrong move is wrong', () => {
+    for (const [name, , q] of move) {
+      if (q.kind !== 'move') continue
+      for (const m of wayMoves(q.board, 'w')) {
+        const verdict = judgeMove(q, startPlay(q), m)
+        if (verdict.kind !== 'wrong') continue
+        expect([name, hasMessage(verdict.say)]).toEqual([name, true])
+        expect([name, verdict.say === 'kids.wrong.better']).toEqual([name, !verdict.reply])
+      }
+    }
+  })
+
   it('asks for a different answer when a choice comes back', () => {
     for (const stop of KID_STOPS) {
       for (const task of stop.tasks.filter((t) => t.kind !== 'reach')) {
         const answers = Array.from({ length: questionCount(task) }, (_, i) => {
           const q = questionOf(task, i)
-          return q.kind === 'tap' ? q.answer : q.kind === 'capture' ? q.good.join() : ''
+          return q.kind === 'tap' ? q.answers.join() : q.kind === 'reach' ? '' : q.good.join()
         })
         answers.forEach((answer, i) => expect(answer).not.toBe(answers[i + 1]))
       }
     }
   })
+
+  it('does not always hide the same kind of piece behind a question', () => {
+    for (const [stop, id] of [
+      ['free-or-trap', '6.1'],
+      ['free-or-trap', '6.2'],
+      ['free-or-trap', '6.3'],
+      ['free-or-trap', '6.4'],
+      ['free-or-trap', '6.5'],
+      ['free-or-trap', '6.6'],
+      ['run-or-take', '7.6'],
+      ['good-trade', '9.1'],
+      ['good-trade', '9.2'],
+      ['good-trade', '9.3'],
+    ] as const) {
+      const task = taskOf(
+        KID_STOPS.find((s) => s.id === stop)!,
+        id,
+      )
+      const taken = [0, 1].map((i) => {
+        const q = questionOf(task, i)
+        return q.kind === 'move' ? typeAt(q.board, toMove(q.good[0]!).to) : null
+      })
+      expect([id, taken[0] === taken[1]]).toEqual([id, false])
+    }
+  })
+
+  it('gives at least three pieces to choose from in "free or trap"', () => {
+    for (const [name, task, q] of move) {
+      if (q.kind !== 'move' || !task.id.startsWith('6.')) continue
+      const targets = new Set(captures(q.board).map((uci) => uci.slice(2)))
+      expect([name, targets.size >= 3]).toEqual([name, true])
+    }
+  })
 })
 
-/** The answers as the curriculum states them, apart from the code that holds them. */
-describe('curriculum answers, meadow', () => {
-  const first = (id: string) => {
-    const stop = KID_STOPS.find((s) => s.tasks.some((t) => t.id === id))!
-    return questionOf(taskOf(stop, id), 0)
-  }
+/** The position a task starts with. */
+const first = (id: string) => {
+  const stop = KID_STOPS.find((s) => s.tasks.some((t) => t.id === id))!
+  return questionOf(taskOf(stop, id), 0)
+}
 
+/** The answers as the curriculum states them, apart from the code that holds them. */
+describe('curriculum answers, river', () => {
+  it.each([
+    ['5.1', ['d6']],
+    ['5.2', ['f4']],
+    ['5.3', ['e5']],
+    ['5.4', ['c3', 'f4']],
+    ['5.5', ['d4']],
+    ['5.6', ['e4']],
+    ['6.7', ['b7']],
+  ])('%s is answered with %j', (id, squares) => {
+    expect(first(id)).toMatchObject({ kind: 'tap', answers: squares })
+  })
+
+  it.each([
+    ['6.1', ['e4h4']],
+    ['6.2', ['d4a7']],
+    ['6.3', ['d1a4']],
+    ['6.4', ['d3a3']],
+    ['6.5', ['c3a5']],
+    ['6.6', ['e4g3']],
+    ['7.1', ['d4c6', 'd4f3']],
+    ['7.2', ['g6g2']],
+    ['7.3', ['d2f3']],
+    ['7.4', ['b5e8']],
+    ['7.5', ['b5c6', 'b5f1']],
+    ['7.6', ['d5f7']],
+    ['8.1', ['a1a5', 'a1e1']],
+    ['8.2', ['c2c3']],
+    ['8.3', ['c1e3']],
+    ['8.4', ['b2b3', 'd2d3']],
+    ['8.5', ['f2f3']],
+    ['8.6', ['b1b4', 'b1b7', 'b1e1', 'd2d3']],
+    ['8.7', ['c4b2', 'c4b6', 'c4d2', 'c4d6', 'c4e3', 'c4e5']],
+    ['9.1', ['d4d8']],
+    ['9.2', ['d3h3']],
+    ['9.3', ['e4d6']],
+    ['9.4', ['e4d5']],
+    ['9.5', ['c1g5']],
+    ['9.6', ['e2e3']],
+  ])('%s is solved by %j', (id, good) => {
+    const q = first(id)
+    if (q.kind !== 'move') throw new Error('not a move')
+    expect([...q.good].sort()).toEqual(good)
+  })
+
+  it('5.1 to 5.6: the answers are exactly the pieces that can be taken', () => {
+    const looks = all.filter(([, task]) => /^5\.[1-6]$/.test(task.id))
+    for (const [name, , q] of looks) {
+      if (q.kind !== 'tap') throw new Error('not a tap')
+      const side = colorAt(q.board, q.viewers![0]!)!
+      const taken = wayMoves(q.board, side)
+        .filter((m) => q.viewers!.includes(m.from) && q.board[m.to])
+        .map((m) => m.to)
+      expect([name, ...new Set(taken)].sort()).toEqual([name, ...q.answers].sort())
+    }
+  })
+
+  it('6.7: three pieces are attacked and one of them has no guard', () => {
+    const stop = KID_STOPS.find((s) => s.id === 'free-or-trap')!
+    const task = taskOf(stop, '6.7')
+    for (let i = 0; i < questionCount(task); i++) {
+      const q = questionOf(task, i)
+      if (q.kind !== 'tap') throw new Error('not a tap')
+      const white = (Object.keys(q.board) as Square[]).filter((s) => colorAt(q.board, s) === 'w')
+      const attacked = white.filter((s) => attackersOf(q.board, s, 'b').length > 0)
+      expect(attacked.sort()).toEqual([...q.options].sort())
+      expect(attacked.filter((s) => attackersOf(q.board, s, 'w').length === 0)).toEqual(q.answers)
+    }
+  })
+
+  it('knows what to look at first', () => {
+    expect(lookFirst(first('5.1'))).toEqual(['d1'])
+    expect(lookFirst(first('6.1')).sort()).toEqual(['a5', 'f8'])
+    expect(lookFirst(first('1.1'))).toEqual([])
+  })
+})
+
+describe('curriculum answers, meadow', () => {
   it.each([
     ['1.1', 1],
     ['1.2', 2],
@@ -126,7 +276,7 @@ describe('curriculum answers, meadow', () => {
     ['4.6', 'd5'],
     ['4.7', 'b2'],
   ])('%s is answered with %s', (id, square) => {
-    expect(first(id)).toMatchObject({ kind: 'tap', answer: square })
+    expect(first(id)).toMatchObject({ kind: 'tap', answers: [square] })
   })
 
   it.each(['1.3', '2.5'])('%s: the bishop reaches only one of the four lights', (id) => {
@@ -137,7 +287,7 @@ describe('curriculum answers, meadow', () => {
       if (q.kind !== 'tap') throw new Error('not a tap')
       const from = Object.keys(q.board)[0] as Square
       expect(q.options).toHaveLength(4)
-      expect(q.options.filter((light) => shortestPath(q.board, from, [light]))).toEqual([q.answer])
+      expect(q.options.filter((light) => shortestPath(q.board, from, [light]))).toEqual(q.answers)
     }
   })
 
@@ -150,8 +300,9 @@ describe('curriculum answers, meadow', () => {
       const q = questionOf(task, i)
       if (q.kind !== 'tap') throw new Error('not a tap')
       const open = q.options.filter((pawn) => movesFrom(q.board, pawn).length > 0)
-      expect(open).toEqual([q.answer])
-      expect(shortestPath(q.board, q.answer, [`${q.answer[0]}8` as Square])).not.toBeNull()
+      expect(open).toEqual(q.answers)
+      const answer = q.answers[0]!
+      expect(shortestPath(q.board, answer, [`${answer[0]}8` as Square])).not.toBeNull()
     }
   })
 
@@ -166,7 +317,7 @@ describe('curriculum answers, meadow', () => {
       const two = q.options.filter((pawn) =>
         movesFrom(q.board, pawn).includes(`${pawn[0]}${Number(pawn[1]) + 2}` as Square),
       )
-      expect(two).toEqual([q.answer])
+      expect(two).toEqual(q.answers)
       expect(q.lights!.map((light) => light[0])).toEqual(q.options.map((pawn) => pawn[0]))
     }
   })
@@ -188,9 +339,9 @@ describe('stops', () => {
     },
   )
 
-  it.each(KID_STOPS.map((stop) => [stop.id, stop] as const))(
+  it.each(KID_STOPS.flatMap(({ id, explore }) => (explore ? [[id, explore] as const] : [])))(
     '%s: every light of the free part can be reached',
-    (_, { explore }) => {
+    (_, explore) => {
       const white = (Object.keys(explore.board) as Square[]).filter(
         (square) => colorAt(explore.board, square) === 'w',
       )
@@ -201,6 +352,10 @@ describe('stops', () => {
       expect(unreachable).toEqual([])
     },
   )
+
+  it('has a picture for the first screen of every stop', () => {
+    expect(KID_STOPS.filter((stop) => !stop.cover && !stop.explore)).toEqual([])
+  })
 
   it('has between 5 and 8 tasks per stop, with a known quiz', () => {
     for (const stop of KID_STOPS) {

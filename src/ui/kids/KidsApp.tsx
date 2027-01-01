@@ -12,9 +12,9 @@ import {
 import { isBuilt, stopOf } from '../../core/kids/stops'
 import { navigate, type Route } from '../router'
 import { IntroScreen } from './IntroScreen'
+import { Game } from './Game'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
 import { MapScreen } from './MapScreen'
-import { PawnWarScreen } from './PawnWarScreen'
 import { rememberKids } from './profile'
 import { StopScreen } from './StopScreen'
 import { TitleScreen } from './TitleScreen'
@@ -119,6 +119,6 @@ function Place({
   return stop ? (
     <StopScreen stop={stop} star={star} all={all} update={update} />
   ) : (
-    <PawnWarScreen progress={all[id]} update={update} />
+    <Game id={id} progress={all[id]} update={update} />
   )
 }

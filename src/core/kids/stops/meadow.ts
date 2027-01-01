@@ -8,7 +8,7 @@ const bishopLights = (
   lights: readonly Square[],
   answer: Square,
   show: readonly string[],
-): TapBoard => ({ board: place(`B${from}`), options: lights, lights, answer, show })
+): TapBoard => ({ board: place(`B${from}`), options: lights, lights, answers: [answer], show })
 
 const rookBishop: KidStop = {
   id: 'rook-bishop',
@@ -289,9 +289,9 @@ const pawn: KidStop = {
       praise: 'kids.praise.openWay',
       wrong: 'kids.wrong.pawnBlocked',
       boards: [
-        { board: place('Pa5 Pd5 Pg5', 'Pa6 Pg6'), options: ['a5', 'd5', 'g5'], answer: 'd5' },
-        { board: place('Pb4 Pe4 Ph4', 'Pb5 Pe5'), options: ['b4', 'e4', 'h4'], answer: 'h4' },
-        { board: place('Pc5 Pf5 Ph5', 'Pf6 Ph6'), options: ['c5', 'f5', 'h5'], answer: 'c5' },
+        { board: place('Pa5 Pd5 Pg5', 'Pa6 Pg6'), options: ['a5', 'd5', 'g5'], answers: ['d5'] },
+        { board: place('Pb4 Pe4 Ph4', 'Pb5 Pe5'), options: ['b4', 'e4', 'h4'], answers: ['h4'] },
+        { board: place('Pc5 Pf5 Ph5', 'Pf6 Ph6'), options: ['c5', 'f5', 'h5'], answers: ['c5'] },
       ],
     },
     {
@@ -304,21 +304,21 @@ const pawn: KidStop = {
         {
           board: place('Pb2 Pe3'),
           options: ['b2', 'e3'],
-          answer: 'b2',
+          answers: ['b2'],
           lights: ['b4', 'e5'],
           show: ['b2b4'],
         },
         {
           board: place('Pd4 Pg2'),
           options: ['d4', 'g2'],
-          answer: 'g2',
+          answers: ['g2'],
           lights: ['d6', 'g4'],
           show: ['g2g4'],
         },
         {
           board: place('Pc3 Pf2'),
           options: ['c3', 'f2'],
-          answer: 'f2',
+          answers: ['f2'],
           lights: ['c5', 'f4'],
           show: ['f2f4'],
         },

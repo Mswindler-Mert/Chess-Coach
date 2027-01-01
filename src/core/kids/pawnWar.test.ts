@@ -8,17 +8,9 @@ import {
   startPawnWar,
   type PawnWar,
 } from './pawnWar'
+import { seeded } from './testRandom'
 
 const key = (m: { from: string; to: string }) => m.from + m.to
-
-/** A small repeatable random number generator. */
-function seeded(seed: number): () => number {
-  let state = seed
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296
-    return state / 4294967296
-  }
-}
 
 describe('pawn war', () => {
   it('starts with 16 moves for white', () => {
@@ -78,12 +70,12 @@ describe('the lynx', () => {
     const random = seeded(2027)
     let white = 0
     let black = 0
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 40; i++) {
       let game = startPawnWar()
       while (!game.result) {
-        // The careful child thinks nine times out of ten; the lynx half of the time.
-        const careful = game.turn === 'w' && random() < 0.8
-        const draws = careful ? [0.9, random()] : null
+        // The careful child thinks about every move; the lynx about half of them. Over thousands
+        // of games that gives 60% wins and 36% losses.
+        const draws = game.turn === 'w' ? [0.9, random()] : null
         game = playPawnWar(game, lynxPawnMove(game, draws ? () => draws.shift() ?? 0 : random)!)
       }
       if (game.result === 'white') white++

@@ -1,7 +1,8 @@
 import type { Square } from 'chess.js'
 import type { ReactElement, ReactNode } from 'react'
 import { defaultArrowOptions } from 'react-chessboard'
-import { colorAt, toFen, type KidMove, type Placement } from '../../core/kids/board'
+import { colorAt, toFen, typeAt, type KidMove, type Placement } from '../../core/kids/board'
+import { VALUE } from '../../core/kids/exchange'
 import { Board } from '../Board'
 import { boardSize, useKidLayout } from './layout'
 import { STAR_PATH } from './star'
@@ -30,6 +31,12 @@ export interface KidBoardProps {
   selected?: Square | null
   /** Squares the chosen piece can go to. */
   dots?: readonly Square[]
+  /** Squares an enemy piece looks at. */
+  looks?: readonly Square[]
+  /** Pieces that cannot move. */
+  asleep?: readonly Square[]
+  /** Every piece shows what it is worth. */
+  values?: boolean
   /** Fireflies. */
   lights?: readonly Square[]
   /** Squares to look at. */
@@ -95,7 +102,7 @@ export function KidBoard(props: KidBoardProps) {
 }
 
 function renderSquare(
-  { selected, dots, lights, rings, good, bad, hop }: KidBoardProps,
+  { selected, dots, looks, asleep, values, lights, rings, good, bad, hop }: KidBoardProps,
   board: Placement,
   square: Square,
   children: ReactNode,
@@ -109,12 +116,29 @@ function renderSquare(
         ? YELLOW
         : undefined
   const ring = has(rings, square) || (piece !== null && has(dots, square))
+  const look = has(looks, square)
+  const sleeps = piece !== null && has(asleep, square)
+  const type = typeAt(board, square)
   return (
     <div className="kid-square" style={{ backgroundColor: tint }}>
       {has(lights, square) && <span className="kid-light" />}
-      <div className={hop === square ? 'kid-piece kid-hop' : 'kid-piece'}>{children}</div>
+      <div
+        className={['kid-piece', hop === square && 'kid-hop', sleeps && 'kid-asleep']
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {children}
+      </div>
       {has(dots, square) && piece === null && <span className="kid-dot" />}
+      {look && piece === null && <span className="kid-dot kid-look" />}
       {ring && <span className="kid-ring" />}
+      {look && piece !== null && !ring && <span className="kid-ring kid-look" />}
+      {sleeps && (
+        <span className="kid-zzz" aria-hidden="true">
+          z<small>z</small>
+        </span>
+      )}
+      {values && type && type !== 'k' && <span className="kid-value">{VALUE[type]}</span>}
     </div>
   )
 }

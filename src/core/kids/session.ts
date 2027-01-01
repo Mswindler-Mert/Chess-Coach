@@ -1,4 +1,5 @@
-import { legalMoves } from './board'
+import { wayMoves } from './attack'
+import { colorAt, legalMoves } from './board'
 import { questionCount, questionOf, type Question } from './question'
 import type { KidStop, KidTask } from './types'
 
@@ -91,15 +92,23 @@ export const helpLevel = (session: Session): HelpLevel =>
   session.wrongs >= 3 ? 2 : session.wrongs === 2 ? 1 : 0
 
 /** A walk starts over on the same board; a choice gets new positions so the answer cannot be kept. */
-const keepsBoard = (task: KidTask) => task.kind === 'reach'
+const keepsBoard = (task: KidTask) => task.kind === 'reach' && !task.changes
+
+/** Among how many moves the only right one hides; 0 when there are several right ones. */
+function choicesOf(question: Question): number {
+  if (question.kind !== 'capture' && question.kind !== 'move') return 0
+  if (question.good.length !== 1) return 0
+  if (question.kind === 'capture') return legalMoves(question.board).length
+  const moves = wayMoves(question.board, 'w').filter((m) => !question.asleep?.includes(m.from))
+  // Moves that take nothing are free to try here, so they do not make guessing harder.
+  return question.aim === 'take'
+    ? moves.filter((m) => colorAt(question.board, m.to) === 'b').length
+    : moves.length
+}
 
 function neededAfterMiss(task: KidTask, question: Question): number {
   if (keepsBoard(task)) return 1
-  return question.kind === 'capture' &&
-    question.good.length === 1 &&
-    legalMoves(question.board).length > MANY_MOVES
-    ? 1
-    : 2
+  return choicesOf(question) > MANY_MOVES ? 1 : 2
 }
 
 const fresh = { wrongs: 0, streak: 0, need: 1, hinted: false }

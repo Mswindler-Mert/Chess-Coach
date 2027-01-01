@@ -1,6 +1,17 @@
+import type { Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { place } from './board'
-import { hintSquares, judgeMove, judgeTap, nextMove, startPlay, type Question } from './question'
+import {
+  hintSquares,
+  judgeMove,
+  judgeTap,
+  lookFirst,
+  nextMove,
+  riskyWays,
+  sightOf,
+  startPlay,
+  type Question,
+} from './question'
 
 const capture: Question = {
   kind: 'capture',
@@ -19,7 +30,8 @@ const tap: Question = {
   wrong: 'kids.wrong.colour',
   board: place('Bf1'),
   options: ['a8', 'h8'],
-  answer: 'a8',
+  answers: ['a8'],
+  sight: false,
 }
 
 describe('judging a capture', () => {
@@ -104,4 +116,84 @@ it('hints at the piece, not at the answer', () => {
   expect(hintSquares(capture, startPlay(capture))).toEqual(['b1'])
   expect(hintSquares(walk, startPlay(walk))).toEqual(['a1'])
   expect(hintSquares(tap, startPlay(tap))).toEqual([])
+})
+
+describe('judging a move by what it leads to', () => {
+  const free: Question = {
+    kind: 'move',
+    aim: 'take',
+    board: place('Re4', 'Pe7 Bf8 Nb4 Pa5 Bh4'),
+    good: ['e4h4'],
+  }
+  const judge = (q: Question, from: Square, to: Square) => judgeMove(q, startPlay(q), { from, to })
+
+  it('accepts the free piece', () => {
+    expect(judge(free, 'e4', 'h4').kind).toBe('right')
+  })
+  it('knows who can take back', () => {
+    expect(lookFirst(free).sort()).toEqual(['a5', 'f8'])
+  })
+  it('lets the lynx take back', () => {
+    expect(judge(free, 'e4', 'b4')).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.back.p',
+      reply: { from: 'a5', to: 'b4' },
+    })
+  })
+  it('does not count moves that take nothing or are impossible', () => {
+    expect(judge(free, 'e4', 'e5')).toMatchObject({
+      kind: 'neutral',
+      say: 'kids.neutral.noCapture',
+    })
+    expect(judge(free, 'e4', 'f8')).toEqual({ kind: 'neutral', say: 'kids.no.r' })
+    expect(judge(free, 'e4', 'e8')).toEqual({ kind: 'neutral', say: 'kids.no.blocked' })
+  })
+  it('says when something was worth more', () => {
+    const q: Question = { ...free, board: place('Qd4', 'Rd8 Nh4'), good: ['d4d8'] }
+    expect(judge(q, 'd4', 'h4')).toMatchObject({ kind: 'wrong', say: 'kids.wrong.better' })
+  })
+  it('shows what is lost when a piece stays in danger, and lets a sleeper sleep', () => {
+    const q: Question = {
+      kind: 'move',
+      aim: 'save',
+      board: place('Ne5 Ra1', 'Re8 Pb7 Pg6'),
+      good: ['a1e1', 'a1a5'],
+      asleep: ['e5'],
+    }
+    expect(judge(q, 'a1', 'a2')).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.lose.n',
+      reply: { from: 'e8', to: 'e5' },
+    })
+    expect(judge(q, 'e5', 'f3')).toEqual({ kind: 'neutral', say: 'kids.neutral.asleep' })
+    expect(nextMove(q, startPlay(q))).toEqual({ from: 'a1', to: 'e1' })
+    expect(lookFirst(q)).toEqual(['e8'])
+  })
+})
+
+it('asks for every answer of a question with two', () => {
+  const q: Question = {
+    kind: 'tap',
+    sight: true,
+    wrong: 'kids.wrong.cannotReach',
+    board: place('Pc3 Bf4 Rd3', 'Nd5'),
+    options: ['c3', 'f4', 'd3'],
+    answers: ['c3', 'f4'],
+    viewers: ['d5'],
+  }
+  const one = judgeTap(q, startPlay(q), 'f4')
+  if (one.kind !== 'step') throw new Error(one.kind)
+  expect(one.state.left).toEqual(['c3'])
+  expect(judgeTap(q, one.state, 'f4').kind).toBe('ignore')
+  expect(judgeTap(q, one.state, 'c3').kind).toBe('right')
+  expect(lookFirst(q)).toEqual(['d5'])
+})
+
+it('turns the squares red where the piece would be lost', () => {
+  const board = place('Ne4', 'Pf6 Pg7 Rd6 Pc7')
+  // The rook is guarded, but a rook for a knight pays; the pawn does not.
+  expect(riskyWays(board, 'e4').sort()).toEqual(['d2', 'f6', 'g5'])
+  expect(riskyWays(board, 'a1')).toEqual([])
+  expect(sightOf(board, 'd6').includes('c6')).toBe(true)
+  expect(sightOf(board, 'd6').includes('f6')).toBe(false)
 })

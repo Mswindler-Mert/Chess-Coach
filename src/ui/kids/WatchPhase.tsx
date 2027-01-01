@@ -35,11 +35,14 @@ function framesOf(steps: readonly WatchStep[]): Frame[] {
 export function WatchPhase({
   title,
   steps,
+  values,
   canSkip,
   onDone,
 }: {
   title: KidLine
   steps: readonly WatchStep[]
+  /** The pieces show what they are worth. */
+  values?: boolean
   /** The child has seen this before. */
   canSkip: boolean
   onDone: () => void
@@ -65,6 +68,7 @@ export function WatchPhase({
           board={frame.board}
           selected={frame.from ?? frame.to}
           bad={frame.marks}
+          values={values}
         />
       }
       foot={
