@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "id": "yt-UhTDcUHyzmU",
+  "addedAt": "2027-01-01",
+  "video": {
+    "id": "UhTDcUHyzmU",
+    "title": "Chess Traps #9: Elephant Trap - Queen's Gambit Declined",
+    "channel": "ChessNetwork",
+    "publishedAt": null
+  },
+  "title": {
+    "tr": "Fil Tuzağı: Reddedilen Vezir Gambiti'nde Taş Kazancı",
+    "en": "The Elephant Trap: Win a Piece in the Queen's Gambit Declined"
+  },
+  "opening": { "tr": "Reddedilen Vezir Gambiti", "en": "Queen's Gambit Declined" },
+  "idea": {
+    "tr": "Siyah, f6'daki atını açmazda bırakıp d5 piyonunu savunmasız gibi göstererek Beyaz'ın açgözlü şekilde Nxd5 oynamasını bekler; ardından vezirini geçici olarak feda edip Bb4+ şahıyla Beyaz'ın vezirini geri alır ve bir hafif taş öne geçer.",
+    "en": "Black leaves the f6 knight pinned and makes the d5 pawn look free, tempting White into playing Nxd5; Black then temporarily gives up the queen and wins White's queen back with the Bb4+ check to come out a minor piece ahead."
+  },
+  "takeaway": {
+    "tr": "Açmazdaki bir taşa güvenip erken piyon kazanmaya çalışmadan önce, rakibin ara şah hamlelerini mutlaka kontrol et.",
+    "en": "Before grabbing a pawn by relying on a pin, always check whether your opponent has an in-between check."
+  },
+  "trapSide": "black",
+  "setup": [
+    {
+      "san": "d4",
+      "note": {
+        "tr": "Beyaz merkez kontrolü almak ve vezirle filin yolunu açmak için vezir piyonunu ilerletir.",
+        "en": "White pushes the queen's pawn to control the center and open lines for the queen and bishop."
+      },
+      "timestampSec": 17
+    },
+    {
+      "san": "d5",
+      "note": {
+        "tr": "Siyah merkezde yer kapar ve Beyaz piyonun daha fazla ilerlemesini durdurur.",
+        "en": "Black stakes a claim in the center and stops White's pawn from marching forward."
+      },
+      "timestampSec": 18
+    },
+    {
+      "san": "c4",
+      "note": {
+        "tr": "Beyaz c4 piyonuyla Black'in d5 merkez piyonuna baskı kurar.",
+        "en": "White offers the c4 pawn to challenge Black's center pawn on d5."
+      },
+      "timestampSec": 19
+    },
+    {
+      "san": "e6",
+      "note": {
+        "tr": "Siyah gambiti kabul etmek yerine d5 piyonunu sağlam şekilde e6 piyonuyla korur.",
+        "en": "Black defends d5 solidly with the e6 pawn instead of capturing on c4."
+      },
+      "timestampSec": 19
+    },
+    {
+      "san": "Nc3",
+      "note": {
+        "tr": "Beyaz atını geliştirir ve d5 karesine yeni bir baskı daha ekler.",
+        "en": "White develops the knight and adds another attacker to the d5 square."
+      },
+      "timestampSec": 29
+    },
+    {
+      "san": "Nf6",
+      "note": {
+        "tr": "Siyah şah kanadı atını geliştirerek d5 karesini savunmaya yardımcı olur.",
+        "en": "Black develops the kingside knight to help defend the d5 square."
+      },
+      "timestampSec": 31
+    },
+    {
+      "san": "Bg5",
+      "note": {
+        "tr": "Beyaz f6 atını d8 vezirine açmaza alır ve d5 karesine dolaylı baskıyı artırır.",
+        "en": "White pins the f6 knight to the d8 queen, adding indirect pressure on d5."
+      },
+      "timestampSec": 33
+    },
+    {
+      "san": "Nbd7",
+      "note": {
+        "tr": "Siyah diğer atını geliştirerek f6 karesini destekler ve tuzağı kurmuş olur.",
+        "en": "Black develops the queenside knight to support f6 and set the trap."
+      },
+      "timestampSec": 41
+    },
+    {
+      "san": "cxd5",
+      "note": {
+        "tr": "Beyaz merkezdeki gerilimi çözmek için piyonları değişir; bu hamle henüz hata değildir.",
+        "en": "White trades pawns to clarify the center; this move is completely fine."
+      },
+      "timestampSec": 72
+    },
+    {
+      "san": "exd5",
+      "note": {
+        "tr": "Siyah piyonu e6'dan geri alarak d5'i tutar, ancak d5 piyonu artık yem gibi görünür.",
+        "en": "Black recaptures with the e6 pawn, making the d5 pawn look like easy bait."
+      },
+      "timestampSec": 74
+    }
+  ],
+  "attack": [
+    {
+      "id": "attack-1",
+      "title": {
+        "tr": "6. Nxd5 Hatası ve Fil Tuzağı",
+        "en": "The 6. Nxd5 Blunder and the Elephant Trap"
+      },
+      "moves": [
+        {
+          "san": "Nxd5",
+          "note": {
+            "tr": "Beyaz f6 atının açmazda olduğuna güvenerek d5 piyonunu alır ve tuzağa düşer.",
+            "en": "White grabs the d5 pawn thinking the f6 knight cannot move due to the pin, falling for the trap."
+          },
+          "timestampSec": 77
+        },
+        {
+          "san": "Nxd5",
+          "note": {
+            "tr": "Siyah vezirinin açmazda olmasına aldırmadan d5'teki atı alır.",
+            "en": "Black ignores the pin on the queen and captures the knight on d5."
+          },
+          "timestampSec": 87
+        },
+        {
+          "san": "Bxd8",
+          "note": {
+            "tr": "Beyaz g5'teki filiyle Siyah'ın vezirini sevinçle alır.",
+            "en": "White eagerly captures Black's queen with the bishop on g5."
+          },
+          "timestampSec": 89
+        },
+        {
+          "san": "Bb4+",
+          "note": {
+            "tr": "Siyah b4 karesinden yıkıcı bir şah çeker; Beyaz şahın e1'den kaçacak yeri yoktur.",
+            "en": "Black delivers a crushing check from b4, leaving White's king on e1 with no escape squares."
+          },
+          "timestampSec": 91
+        },
+        {
+          "san": "Qd2",
+          "note": {
+            "tr": "Beyaz'ın şahı kapatabilecek tek yasal hamlesi veziri d2'ye koymaktır ve vezir açmazda kalır.",
+            "en": "This is White's only legal move to block the check, and the queen is now pinned to the king."
+          },
+          "timestampSec": 95
+        },
+        {
+          "san": "Kxd8",
+          "note": {
+            "tr": "Siyah, d2'deki vezirin hiçbir yere kaçamayacağını bilerek önce d8'deki fili geri alır.",
+            "en": "Black calmly recaptures the bishop on d8, knowing the pinned queen on d2 cannot escape."
+          },
+          "timestampSec": 101,
+          "acceptAlso": ["Bxd2+"]
+        },
+        {
+          "san": "e3",
+          "note": {
+            "tr": "Beyaz açmazdaki vezirini kurtaramadığı için e2 piyonunu ilerleterek taşlarını açmaya çalışır.",
+            "en": "Unable to save the pinned queen, White pushes the e2 pawn to free other pieces."
+          },
+          "timestampSec": 103
+        },
+        {
+          "san": "Bxd2+",
+          "note": {
+            "tr": "Siyah d2 karesindeki veziri şah çekerek alır.",
+            "en": "Black captures the queen on d2 with check."
+          },
+          "timestampSec": 104,
+          "acceptAlso": ["Re8", "N7f6"]
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "refute-1",
+      "title": {
+        "tr": "5. e3 ile Tuzağı Önleme (Cambridge Springs Savunması)",
+        "en": "Avoiding the Trap with 5. e3 (Cambridge Springs Defense)"
+      },
+      "moves": [
+        {
+          "san": "e3",
+          "note": {
+            "tr": "Beyaz d5 piyonuna saldırmadan sağlamca gelişerek tuzağa hiç yaklaşmaz.",
+            "en": "White develops solidly instead of grabbing on d5, completely avoiding the trap."
+          },
+          "timestampSec": 53,
+          "acceptAlso": ["Nf3"]
+        },
+        {
+          "san": "c6",
+          "note": {
+            "tr": "Siyah d5 merkez piyonunu güçlendirir ve vezir kanadında aktif bir oyun hazırlar.",
+            "en": "Black reinforces the d5 pawn and prepares active queen play on the queenside."
+          },
+          "timestampSec": 54
+        },
+        {
+          "san": "Nf3",
+          "note": {
+            "tr": "Beyaz şah kanadı atını merkeze geliştirir ve konumunu güvende tutar.",
+            "en": "White develops the kingside knight toward the center and keeps the position safe."
+          },
+          "timestampSec": 55,
+          "acceptAlso": ["Qc2", "cxd5", "a3"]
+        }
+      ],
+      "fromPly": 8
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 2,
+    "checkedAt": "2027-01-01",
+    "contentHash": "e7d99fc0c48b3485"
+  }
+}

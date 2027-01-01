@@ -2,6 +2,22 @@
   "schemaVersion": 1,
   "lessons": [
     {
+      "id": "yt-UhTDcUHyzmU",
+      "addedAt": "2027-01-01",
+      "title": {
+        "tr": "Fil Tuzağı: Reddedilen Vezir Gambiti'nde Taş Kazancı",
+        "en": "The Elephant Trap: Win a Piece in the Queen's Gambit Declined"
+      },
+      "opening": { "tr": "Reddedilen Vezir Gambiti", "en": "Queen's Gambit Declined" },
+      "trapSide": "black",
+      "soundness": "sound",
+      "channel": "ChessNetwork",
+      "entryFen": "r1bqkb1r/pppn1ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+      "entryPly": 8,
+      "setupSans": ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Nbd7", "cxd5", "exd5"],
+      "baitSans": ["Nxd5"]
+    },
+    {
       "id": "club-blackburne-shilling",
       "addedAt": "2026-12-24",
       "title": {
