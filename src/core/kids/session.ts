@@ -1,0 +1,182 @@
+import { legalMoves } from './board'
+import { questionCount, questionOf, type Question } from './question'
+import type { KidStop, KidTask } from './types'
+
+/** `learn`: the whole stop. `skip`: "I know this" in three questions. `star`: two for the third star. */
+export type SessionMode = 'learn' | 'skip' | 'star'
+
+/** 0: nothing. 1: the pieces' ways light up. 2: the right move is shown. */
+export type HelpLevel = 0 | 1 | 2
+
+export interface SessionItem {
+  task: string
+  /** Which position of the task comes next. */
+  serial: number
+  /** Solved at the first try without a hint; null until that is decided. */
+  first: boolean | null
+  /** How often it was shown the answer and sent to the end of the line. */
+  returned: number
+  done: boolean
+}
+
+/** Progress through the questions of a stop. Plain data, so it can be stored between visits. */
+export interface Session {
+  mode: SessionMode
+  items: SessionItem[]
+  /** Indexes into `items`, the current one first. Empty when the stop is finished. */
+  queue: number[]
+  wrongs: number
+  /** Right answers in a row, and how many are needed. */
+  streak: number
+  need: number
+  hinted: boolean
+  /** A missed question in a mode without second chances. */
+  failed: boolean
+}
+
+/** A question whose answer was shown comes back once; after that the child moves on. */
+const MAX_RETURNS = 2
+/** From this many possible moves on, guessing is hopeless and one right answer is enough. */
+const MANY_MOVES = 20
+
+export const taskOf = (stop: KidStop, id: string): KidTask => {
+  const task = stop.tasks.find((t) => t.id === id)
+  if (!task) throw new Error(`No task ${id} in ${stop.id}`)
+  return task
+}
+
+/** `seed` varies the positions of a repeated quiz; any whole number works. */
+export function startSession(stop: KidStop, mode: SessionMode, seed = 0): Session {
+  const ids =
+    mode === 'learn'
+      ? stop.tasks.map((t) => t.id)
+      : mode === 'skip'
+        ? [...stop.quiz]
+        : stop.quiz.filter((_, i) => i !== seed % stop.quiz.length)
+  const items = ids.map((task): SessionItem => {
+    // The lesson starts with the first position; quizzes only use the others.
+    const others = questionCount(taskOf(stop, task)) - 1
+    return {
+      task,
+      serial: mode === 'learn' ? 0 : 1 + (seed % others),
+      first: null,
+      returned: 0,
+      done: false,
+    }
+  })
+  return {
+    mode,
+    items,
+    queue: items.map((_, i) => i),
+    wrongs: 0,
+    streak: 0,
+    need: 1,
+    hinted: false,
+    failed: false,
+  }
+}
+
+export const currentItem = (session: Session): SessionItem | null =>
+  session.failed ? null : (session.items[session.queue[0] ?? -1] ?? null)
+
+export function currentQuestion(stop: KidStop, session: Session): Question | null {
+  const item = currentItem(session)
+  return item ? questionOf(taskOf(stop, item.task), item.serial) : null
+}
+
+export const isFinished = (session: Session): boolean =>
+  !session.failed && session.queue.length === 0
+
+export const helpLevel = (session: Session): HelpLevel =>
+  session.wrongs >= 3 ? 2 : session.wrongs === 2 ? 1 : 0
+
+/** A walk starts over on the same board; a choice gets new positions so the answer cannot be kept. */
+const keepsBoard = (task: KidTask) => task.kind === 'reach'
+
+function neededAfterMiss(task: KidTask, question: Question): number {
+  if (keepsBoard(task)) return 1
+  return question.kind === 'capture' &&
+    question.good.length === 1 &&
+    legalMoves(question.board).length > MANY_MOVES
+    ? 1
+    : 2
+}
+
+const fresh = { wrongs: 0, streak: 0, need: 1, hinted: false }
+
+/** Replaces the current item and drops it from the front of the line. */
+function advance(session: Session, item: SessionItem, back: boolean): Session {
+  const [index, ...rest] = session.queue as [number, ...number[]]
+  return {
+    ...session,
+    ...fresh,
+    items: session.items.map((old, i) => (i === index ? item : old)),
+    queue: back ? [...rest, index] : rest,
+  }
+}
+
+/** The child solved the position on screen. */
+export function answerRight(session: Session): Session {
+  const item = currentItem(session)
+  if (!item) return session
+  const first = item.first ?? (session.wrongs === 0 && !session.hinted)
+  if (helpLevel(session) === 2) {
+    const returned = item.returned + 1
+    const back = returned < MAX_RETURNS
+    return advance(
+      session,
+      { ...item, first: false, returned, serial: item.serial + 1, done: !back },
+      back,
+    )
+  }
+  const streak = session.streak + 1
+  if (streak < session.need) {
+    const next = { ...item, first, serial: item.serial + 1 }
+    return {
+      ...session,
+      streak,
+      items: session.items.map((old, i) => (i === session.queue[0] ? next : old)),
+    }
+  }
+  return advance(session, { ...item, first, done: true }, false)
+}
+
+/** The child got the position on screen wrong. */
+export function answerWrong(stop: KidStop, session: Session): Session {
+  const item = currentItem(session)
+  if (!item) return session
+  const task = taskOf(stop, item.task)
+  const next: SessionItem = {
+    ...item,
+    first: false,
+    serial: keepsBoard(task) ? item.serial : item.serial + 1,
+  }
+  return {
+    ...session,
+    items: session.items.map((old, i) => (i === session.queue[0] ? next : old)),
+    wrongs: session.wrongs + 1,
+    streak: 0,
+    need: neededAfterMiss(task, questionOf(task, item.serial)),
+    failed: session.mode !== 'learn',
+  }
+}
+
+/** A hint costs nothing but the "first try" mark. */
+export const markHinted = (session: Session): Session => ({ ...session, hinted: true })
+
+export const firstTries = (session: Session): number =>
+  session.items.filter((item) => item.first).length
+
+/** The second star: at least 60% of the questions at the first try (3 of 5, 4 of 6, 5 of 7 or 8). */
+export const earnsSecondStar = (session: Session): boolean =>
+  firstTries(session) >= Math.ceil((session.items.length * 6) / 10)
+
+/** Whether a stored session still belongs to this version of the stop. */
+export function fitsStop(stop: KidStop, session: Session): boolean {
+  return (
+    session.mode === 'learn' &&
+    session.items.length === stop.tasks.length &&
+    session.items.every((item, i) => item.task === stop.tasks[i]!.id) &&
+    session.queue.every((i) => i in session.items)
+  )
+}

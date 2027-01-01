@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { newProgress, withFinish } from '../kids/progress'
 import type { PuzzleProgress } from '../training/leitner'
 import {
   BACKUP_FORMAT,
@@ -72,6 +73,7 @@ const backup: Backup = {
   reflexBest: { u: { bestScore: 90, bestStreak: 7 } },
   dailyBreakdown: { '2026-11-22': { puzzles: 3, openings: 1, sparring: 0 } },
   packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
+  kidProgress: [withFinish(newProgress('knight'), true, '2027-01-02')],
 }
 
 /** The file as version 1 wrote it. */
@@ -105,16 +107,27 @@ describe('readBackup', () => {
         reflexBest: {},
         dailyBreakdown: {},
         packStats: {},
+        kidProgress: [],
       },
     })
   })
 
-  it('reads version 2 files that have no packStats yet', () => {
-    const { packStats: _omitted, ...v2WithoutPack } = backup
-    expect(readBackup(JSON.stringify(v2WithoutPack))).toEqual({
+  it('reads version 2 files, which have no kids mode and maybe no packStats', () => {
+    const { packStats: _omitted, kidProgress: _none, ...versionTwo } = { ...backup, version: 2 }
+    expect(readBackup(JSON.stringify(versionTwo))).toEqual({
       ok: true,
-      backup: { ...backup, packStats: {} },
+      backup: { ...backup, packStats: {}, kidProgress: [] },
     })
+  })
+
+  it('combines a stop that is listed twice', () => {
+    const twice = [
+      withFinish(newProgress('knight'), false, '2027-01-01'),
+      withFinish(newProgress('knight'), true, '2027-01-02'),
+    ]
+    const result = readBackup(JSON.stringify({ ...backup, kidProgress: twice }))
+    if (!result.ok) throw new Error(result.error)
+    expect(result.backup.kidProgress).toEqual([{ ...twice[0], secondStar: true }])
   })
 
   it.each([
@@ -128,6 +141,9 @@ describe('readBackup', () => {
     ['dailyBreakdown', { '2026-11-22': 4 }],
     ['dailyBreakdown', { '2026-11-22': { puzzles: 'many' } }],
     ['dailyBreakdown', undefined],
+    ['kidProgress', undefined],
+    ['kidProgress', { knight: true }],
+    ['kidProgress', [{ stopId: 'knight' }]],
     ['packStats', null],
     ['packStats', { u: { rating: 200, solved: 0, attempts: 0, streak: 0, best: 0 } }],
     ['packStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],
