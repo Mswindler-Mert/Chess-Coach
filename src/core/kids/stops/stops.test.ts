@@ -1,4 +1,4 @@
-import type { Square } from 'chess.js'
+import { Chess, type Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { hasMessage } from '../../../i18n'
 import {
@@ -7,10 +7,12 @@ import {
   movesFrom,
   play,
   shortestPath,
+  toFen,
   typeAt,
+  type KidMove,
   type Placement,
 } from '../board'
-import { attackersOf, wayMoves } from '../attack'
+import { attackersOf, inCheck, wayMoves } from '../attack'
 import { worthOf } from '../exchange'
 import { KID_PATH } from '../path'
 import {
@@ -82,7 +84,8 @@ describe('positions', () => {
   })
 
   const move = all.filter(([, task]) => task.kind === 'move')
-  it.each(move)('%s: exactly the moves that pay (or lose nothing) are right', (_, __, q) => {
+  const pays = move.filter(([, , q]) => q.kind === 'move' && (q.aim === 'take' || q.aim === 'save'))
+  it.each(pays)('%s: exactly the moves that pay (or lose nothing) are right', (_, __, q) => {
     if (q.kind !== 'move') throw new Error('not a move')
     const awake = wayMoves(q.board, 'w').filter((m) => !q.asleep?.includes(m.from))
     const pool = awake.filter((m) => q.aim === 'save' || colorAt(q.board, m.to) === 'b')
@@ -97,6 +100,42 @@ describe('positions', () => {
     }
   })
 
+  // Which moves are legal and what is check or mate comes from chess.js here, not from our own code.
+  const aboutKings = move.filter((entry) => !pays.includes(entry))
+  it.each(aboutKings)('%s: exactly the moves that do what was asked are right', (_, __, q) => {
+    if (q.kind !== 'move') throw new Error('not a move')
+    const { board, aim } = q
+    const after = (m: KidMove) => new Chess(toFen(play(board, m), 'b'), { skipValidation: true })
+    const legal = legalMoves(board).map((m) => ({
+      uci: m.from + m.to,
+      king: typeAt(board, m.from) === 'k',
+      took: colorAt(board, m.to) === 'b',
+      check: after(m).inCheck(),
+      mate: after(m).isCheckmate(),
+      worth: worthOf(board, m),
+    }))
+    const most = Math.max(...legal.map((m) => m.worth))
+    const does: Record<string, (m: (typeof legal)[number]) => boolean> = {
+      check: (m) => m.check && m.worth >= 0,
+      checkTake: (m) => m.check && m.took && m.worth > 0,
+      king: (m) => m.king,
+      kingTake: (m) => m.king && m.took,
+      escape: (m) => m.worth >= 0,
+      best: (m) => m.worth === most,
+      mate: (m) => m.mate,
+    }
+    const right = legal.filter(does[aim]!)
+    expect(right.map((m) => m.uci).sort()).toEqual([...q.good].sort())
+    expect(wayMoves(board, 'w').length).toBeGreaterThan(q.good.length)
+    // The word "mate" comes up later; before that no answer may end the game.
+    expect(right.every((m) => m.mate === (aim === 'mate'))).toBe(true)
+    // The lynx is never in check already, and the child only when it has to get out.
+    expect(new Chess(toFen(board, 'b'), { skipValidation: true }).inCheck()).toBe(false)
+    expect(new Chess(toFen(board), { skipValidation: true }).inCheck()).toBe(
+      aim === 'escape' || aim === 'best',
+    )
+  })
+
   it('tells why every wrong move is wrong', () => {
     for (const [name, , q] of move) {
       if (q.kind !== 'move') continue
@@ -104,7 +143,18 @@ describe('positions', () => {
         const verdict = judgeMove(q, startPlay(q), m)
         if (verdict.kind !== 'wrong') continue
         expect([name, hasMessage(verdict.say)]).toEqual([name, true])
-        expect([name, verdict.say === 'kids.wrong.better']).toEqual([name, !verdict.reply])
+        const shown = !(
+          inCheck(verdict.state!.board, 'w') ||
+          [
+            'kids.wrong.better',
+            'kids.wrong.betterWay',
+            'kids.wrong.notCheck',
+            'kids.wrong.noTake',
+            'kids.wrong.takeNoCheck',
+            'kids.wrong.stalemate',
+          ].includes(verdict.say)
+        )
+        expect([name, m, shown]).toEqual([name, m, Boolean(verdict.reply)])
       }
     }
   })
@@ -133,6 +183,8 @@ describe('positions', () => {
       ['good-trade', '9.1'],
       ['good-trade', '9.2'],
       ['good-trade', '9.3'],
+      ['give-check', '10.7'],
+      ['give-check', '10.8'],
     ] as const) {
       const task = taskOf(
         KID_STOPS.find((s) => s.id === stop)!,
@@ -233,9 +285,59 @@ describe('curriculum answers, river', () => {
   })
 
   it('knows what to look at first', () => {
-    expect(lookFirst(first('5.1'))).toEqual(['d1'])
-    expect(lookFirst(first('6.1')).sort()).toEqual(['a5', 'f8'])
-    expect(lookFirst(first('1.1'))).toEqual([])
+    expect(lookFirst(first('5.1'))?.squares).toEqual(['d1'])
+    expect(lookFirst(first('6.1'))?.squares.sort()).toEqual(['a5', 'f8'])
+    expect(lookFirst(first('1.1'))).toBeNull()
+  })
+})
+
+describe('curriculum answers, forest', () => {
+  it.each([
+    ['10.1', ['b2b7', 'b2e2']],
+    ['10.2', ['c1a3']],
+    ['10.3', ['d2d8']],
+    ['10.4', ['c6e7']],
+    ['10.5', ['d4d5']],
+    ['10.6', ['e4e5', 'e4f3']],
+    ['10.7', ['e4f4']],
+    ['10.8', ['d3a6']],
+    ['11.1', ['g1g2']],
+    ['11.2', ['e2f1', 'f3f1']],
+    ['11.3', ['b4e1']],
+    ['11.4', ['b1b2']],
+    ['11.5', ['e1d1', 'e1f1']],
+    ['11.6', ['g1g2']],
+    ['11.7', ['b5e8']],
+    ['11.8', ['b3g3']],
+    ['12.1', ['a6a8']],
+    ['12.2', ['b5d6']],
+    ['12.3', ['f8g7']],
+    ['12.4', ['d6c7']],
+    ['12.5', ['f4c4']],
+    ['12.6', ['g6f5']],
+    ['12.7', ['f4g2', 'h1g1']],
+  ])('%s is solved by %j', (id, good) => {
+    const q = first(id)
+    if (q.kind !== 'move') throw new Error('not a move')
+    expect([...q.good].sort()).toEqual(good)
+  })
+
+  it('11.3 and 12.6: another kind of piece solves the second position', () => {
+    for (const [stop, id] of [
+      ['escape-check', '11.3'],
+      ['safe-check', '12.5'],
+      ['safe-check', '12.6'],
+    ] as const) {
+      const task = taskOf(
+        KID_STOPS.find((s) => s.id === stop)!,
+        id,
+      )
+      const movers = [0, 1].map((i) => {
+        const q = questionOf(task, i)
+        return q.kind === 'move' ? typeAt(q.board, toMove(q.good[0]!).from) : null
+      })
+      expect([id, movers[0] === movers[1]]).toEqual([id, false])
+    }
   })
 })
 

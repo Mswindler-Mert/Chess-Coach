@@ -1,5 +1,14 @@
 import type { PieceSymbol, Square } from 'chess.js'
-import { attacks, other, safeMoves, wayMoves } from './attack'
+import {
+  attacks,
+  checkersOf,
+  inCheck,
+  isStalemate,
+  kingOf,
+  other,
+  safeMoves,
+  wayMoves,
+} from './attack'
 import {
   colorAt,
   legalMoves,
@@ -27,7 +36,7 @@ import type {
 export type Question =
   | ({ kind: 'reach'; limit: number } & ReachBoard)
   | ({ kind: 'capture' } & CaptureBoard)
-  | ({ kind: 'move'; aim: MoveAim } & MoveBoard)
+  | ({ kind: 'move'; aim: MoveAim; ask?: KidLine } & MoveBoard)
   | ({ kind: 'tap'; wrong: KidLine; sight: boolean } & TapBoard)
 
 const mirrorUci = (uci: string) =>
@@ -67,7 +76,7 @@ export function questionOf(task: KidTask, serial: number): Question {
     }
     case 'move': {
       const base = task.boards[at]!
-      const own = { kind: task.kind, aim: task.aim }
+      const own = { kind: task.kind, aim: task.aim, ...(task.ask ? { ask: task.ask } : {}) }
       if (!mirrored) return { ...own, ...base }
       return {
         ...own,
@@ -119,9 +128,9 @@ export type Verdict =
   | { kind: 'step'; state: PlayState }
   /**
    * `state` is set when the move was played before it turned out wrong, `reply` when the lynx then
-   * shows why.
+   * shows why. `title` replaces "That was not it." when half of the move was right.
    */
-  | { kind: 'wrong'; say: KidLine; state?: PlayState; reply?: KidMove }
+  | { kind: 'wrong'; say: KidLine; title?: KidLine; state?: PlayState; reply?: KidMove }
   /** Not what was asked: the piece goes back and nothing is counted. */
   | { kind: 'neutral'; say: KidLine; state?: PlayState }
   | { kind: 'ignore' }
@@ -154,6 +163,26 @@ const LOSE_LINES = {
   r: 'kids.lose.r',
   q: 'kids.lose.q',
   k: 'kids.wrong.other',
+} as const satisfies Record<PieceSymbol, KidLine>
+
+/** "The rook looks there.": the king may not go to that square. */
+const LOOKS_LINES = {
+  p: 'kids.looks.p',
+  n: 'kids.looks.n',
+  b: 'kids.looks.b',
+  r: 'kids.looks.r',
+  q: 'kids.looks.q',
+  k: 'kids.looks.k',
+} as const satisfies Record<PieceSymbol, KidLine>
+
+/** "The pawn guards it.": the king may not take that piece. */
+const GUARDS_LINES = {
+  p: 'kids.guards.p',
+  n: 'kids.guards.n',
+  b: 'kids.guards.b',
+  r: 'kids.guards.r',
+  q: 'kids.guards.q',
+  k: 'kids.guards.k',
 } as const satisfies Record<PieceSymbol, KidLine>
 
 /** Why a piece cannot go there, in the words of the lesson. */
@@ -197,6 +226,23 @@ export function judgeMove(question: Question, state: PlayState, move: KidMove): 
   return { kind: 'step', state: next }
 }
 
+/** Why the own king is in danger after a move. */
+function dangerLine(board: Placement, move: KidMove, next: Placement): KidLine {
+  if (typeAt(board, move.from) !== 'k') {
+    return inCheck(board, 'w') ? 'kids.wrong.stillCheck' : 'kids.wrong.exposed'
+  }
+  const by = typeAt(next, checkersOf(next, 'w')[0]!)!
+  return (board[move.to] ? GUARDS_LINES : LOOKS_LINES)[by]
+}
+
+/** What was right about a move that is wrong all the same. */
+const HALF_LINES: Partial<Record<MoveAim, KidLine>> = {
+  check: 'kids.half.check',
+  checkTake: 'kids.half.check',
+  escape: 'kids.half.escaped',
+  best: 'kids.half.escaped',
+}
+
 /** From the river on the ways are known: only what a move leads to counts. */
 function judgeAim(
   question: Extract<Question, { kind: 'move' }>,
@@ -204,22 +250,62 @@ function judgeAim(
   move: KidMove,
 ): Verdict {
   const { board } = state
+  const { aim } = question
   if (question.asleep?.includes(move.from)) return { kind: 'neutral', say: 'kids.neutral.asleep' }
   if (!wayMoves(board, 'w').some((m) => m.from === move.from && m.to === move.to)) {
     return { kind: 'neutral', say: illegalLine(board, move) }
   }
   const next: PlayState = { ...state, board: play(board, move), used: state.used + 1 }
   if (question.good.includes(uciOf(move))) return { kind: 'right', state: next }
+  if (inCheck(next.board, 'w')) {
+    return { kind: 'wrong', say: dangerLine(board, move, next.board), state: next }
+  }
   const took = colorAt(board, move.to) === 'b'
-  if (question.aim === 'take' && !took) return { kind: 'neutral', say: 'kids.neutral.noCapture' }
+  if (aim === 'take' && !took) return { kind: 'neutral', say: 'kids.neutral.noCapture' }
+  if (aim === 'kingTake' && !took) return { kind: 'neutral', say: 'kids.neutral.noTake' }
+  if (aim === 'check' || aim === 'checkTake' || aim === 'mate') {
+    if (aim === 'mate' && isStalemate(next.board, 'b')) {
+      return { kind: 'wrong', say: 'kids.wrong.stalemate', state: next }
+    }
+    if (!inCheck(next.board, 'b')) {
+      const say = aim === 'checkTake' && took ? 'kids.wrong.takeNoCheck' : 'kids.wrong.notCheck'
+      return { kind: 'wrong', say, state: next }
+    }
+    if (aim === 'mate') return escapes(next)
+  }
 
+  const title = HALF_LINES[aim]
+  const half = title ? { title } : {}
   const reply = bestCapture(next.board, 'b')?.move
-  if (!reply) return { kind: 'wrong', say: 'kids.wrong.better', state: next }
+  if (!reply) {
+    const say =
+      aim === 'best'
+        ? 'kids.wrong.betterWay'
+        : aim === 'checkTake'
+          ? 'kids.wrong.noTake'
+          : 'kids.wrong.better'
+    return { kind: 'wrong', say, state: next, ...half }
+  }
   const say =
     took && reply.to === move.to
       ? BACK_LINES[typeAt(next.board, reply.from)!]
       : LOSE_LINES[typeAt(next.board, reply.to)!]
-  return { kind: 'wrong', say, state: next, reply }
+  return { kind: 'wrong', say, state: next, reply, ...half }
+}
+
+/** A check that is not mate: the lynx shows its way out, the best capture first. */
+function escapes(next: PlayState): Verdict {
+  const ways = safeMoves(next.board, 'b')
+  const king = kingOf(next.board, 'b')
+  const taking = bestCapture(next.board, 'b')?.move
+  const reply = taking ?? ways.find((way) => way.from === king) ?? ways[0]!
+  const say =
+    colorAt(next.board, reply.to) === 'w'
+      ? LOSE_LINES[typeAt(next.board, reply.to)!]
+      : reply.from === king
+        ? 'kids.wrong.kingRuns'
+        : 'kids.wrong.stepsBetween'
+  return { kind: 'wrong', title: 'kids.half.check', say, state: next, reply }
 }
 
 /** Judges a tap on the board for "point at it" questions. */
@@ -239,25 +325,32 @@ export function nextMove(question: Question, state: PlayState): KidMove | null {
   return path ? { from: state.runner, to: path[0]! } : null
 }
 
+/** Questions about the lynx's king. */
+const huntsKing = (aim: MoveAim) => aim === 'check' || aim === 'checkTake' || aim === 'mate'
+
 /** Pieces worth looking at first, for the first hint. */
 export function hintSquares(question: Question, state: PlayState): Square[] {
   if (question.kind === 'reach') return state.runner ? [state.runner] : []
   if (question.kind === 'tap') return [...(question.viewers ?? [])]
-  return [...new Set(question.good.map((m) => toMove(m).from))]
+  const own = question.good.map((m) => toMove(m).from)
+  const king = question.kind === 'move' && huntsKing(question.aim) && kingOf(question.board, 'b')
+  return [...new Set(king ? [king, ...own] : own)]
 }
 
 /** Empty squares a piece looks at: its line of sight, without giving away who stands at its end. */
 export const sightOf = (board: Placement, square: Square): Square[] =>
   attacks(board, square).filter((seen) => !board[seen])
 
-/** Squares where the piece on `from` would be lost: what the lantern shows. */
+/** Squares where the piece on `from` would be lost, or the king in check: what the lantern shows. */
 export function riskyWays(board: Placement, from: Square): Square[] {
   const color = colorAt(board, from)
   if (!color) return []
+  const king = typeAt(board, from) === 'k'
   return wayMoves(board, color)
     .filter((move) => move.from === from)
     .filter((move) => {
       const next = play(board, move)
+      if (king) return inCheck(next, color)
       return safeMoves(next, other(color)).some(
         (reply) => reply.to === move.to && worthOf(next, reply) > gainOf(board, move),
       )
@@ -265,26 +358,47 @@ export function riskyWays(board: Placement, from: Square): Square[] {
     .map((move) => move.to)
 }
 
+/** What to look at before answering, and how the fox asks for it. */
+export interface LookFirst {
+  say: KidLine
+  /** Any of them will do. */
+  squares: Square[]
+}
+
 /**
- * What to look at before answering: the piece the question is about, the enemy pieces that can take
- * something now, or the ones that would take back. A child who answers too fast has to point at one
- * of them before going on.
+ * The piece the question is about: the enemy piece that can take something now, that would take back,
+ * that gives check or that guards the squares around. A child who answers too fast has to point at
+ * it before going on.
  */
-export function lookFirst(question: Question): Square[] {
-  if (question.kind === 'tap') return [...(question.viewers ?? [])]
-  if (question.kind !== 'move') return []
-  const { board } = question
-  const found = new Set<Square>()
-  if (question.aim === 'save') {
-    for (const move of safeMoves(board, 'b')) {
-      if (board[move.to] && worthOf(board, move) > 0) found.add(move.from)
-    }
-    return [...found]
+export function lookFirst(question: Question): LookFirst | null {
+  const found = (say: KidLine, squares: Iterable<Square>): LookFirst | null => {
+    const list = [...new Set(squares)]
+    return list.length > 0 ? { say, squares: list } : null
+  }
+  if (question.kind === 'tap') return found('kids.gate.look', question.viewers ?? [])
+  if (question.kind !== 'move') return null
+  const { board, aim } = question
+  if (aim === 'save') {
+    const attackers = safeMoves(board, 'b').filter((m) => board[m.to] && worthOf(board, m) > 0)
+    return found(
+      'kids.gate.save',
+      attackers.map((m) => m.from),
+    )
+  }
+  if (aim === 'escape' || aim === 'best') return found('kids.gate.check', checkersOf(board, 'w'))
+  if (aim === 'king' || aim === 'kingTake') {
+    const near = wayMoves(board, 'w').map((m) => play(board, m))
+    return found(
+      'kids.gate.king',
+      near.flatMap((next) => checkersOf(next, 'w')),
+    )
   }
   const state = startPlay(question)
-  for (const move of wayMoves(board, 'w')) {
+  const takers = wayMoves(board, 'w').flatMap((move) => {
     const verdict = judgeMove(question, state, move)
-    if (verdict.kind === 'wrong' && verdict.reply) found.add(verdict.reply.from)
-  }
-  return [...found]
+    return verdict.kind === 'wrong' && verdict.reply ? [verdict.reply.from] : []
+  })
+  const king = kingOf(board, 'b')
+  if (king && (aim === 'mate' || takers.length === 0)) return found('kids.gate.where', [king])
+  return found('kids.gate.take', takers)
 }

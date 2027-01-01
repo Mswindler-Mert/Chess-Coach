@@ -214,6 +214,28 @@
   font-size: calc(20 * var(--u));
 }
 
+.kid-score > .kid-flags {
+  gap: calc(4 * var(--u));
+}
+
+.kid-flags i {
+  display: grid;
+  width: calc(32 * var(--u));
+  height: calc(36 * var(--u));
+  place-items: center;
+  border-radius: calc(8 * var(--u));
+  background: #24508c;
+}
+
+.kid-flags i[data-on] {
+  background: #6fe39b;
+}
+
+.kid-flags svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
 .kid-tall .kid-score {
   font-size: calc(22 * var(--u));
 }
@@ -221,6 +243,11 @@
 .kid-tall .kid-score img {
   width: calc(36 * var(--u));
   height: calc(36 * var(--u));
+}
+
+.kid-tall .kid-flags i {
+  width: calc(26 * var(--u));
+  height: calc(30 * var(--u));
 }
 
 .kid-tall .kid-score small {

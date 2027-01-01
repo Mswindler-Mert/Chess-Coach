@@ -43,13 +43,21 @@ export interface KidBoardProps {
   rings?: readonly Square[]
   good?: readonly Square[]
   bad?: readonly Square[]
+  /** The move to play. */
   arrow?: KidMove | null
-  arrowTone?: 'yellow' | 'red'
+  /** Checks, and what the lynx does. */
+  threats?: readonly KidMove[]
   /** The piece here jumps and stars fly: a right move. */
   hop?: Square | null
 }
 
 const has = (list: readonly Square[] | undefined, square: Square) => list?.includes(square) ?? false
+
+const toArrow = ({ from, to }: KidMove, color: string) => ({
+  startSquare: from,
+  endSquare: to,
+  color,
+})
 
 export function KidBoard(props: KidBoardProps) {
   const { id, board, active = false, hop, arrow } = props
@@ -74,15 +82,10 @@ export function KidBoard(props: KidBoardProps) {
             darkSquareStyle: { backgroundColor: DARK },
             dropSquareStyle: { boxShadow: `inset 0 0 0 4px ${YELLOW}` },
             arrowOptions: ARROW,
-            arrows: arrow
-              ? [
-                  {
-                    startSquare: arrow.from,
-                    endSquare: arrow.to,
-                    color: props.arrowTone === 'red' ? RED : YELLOW,
-                  },
-                ]
-              : [],
+            arrows: [
+              ...(arrow ? [toArrow(arrow, YELLOW)] : []),
+              ...(props.threats ?? []).map((threat) => toArrow(threat, RED)),
+            ],
             canDragPiece: ({ piece }) => active && piece.pieceType.startsWith('w'),
             onPieceDrag: ({ square }) => square && props.onLift?.(square as Square),
             onPieceDrop: ({ sourceSquare, targetSquare }) =>

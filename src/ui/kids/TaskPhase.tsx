@@ -1,7 +1,14 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
-import { attacks, waysFrom } from '../../core/kids/attack'
-import { colorAt, movesFrom, play, type KidMove, type Placement } from '../../core/kids/board'
+import { attacks, checkArrows, waysFrom } from '../../core/kids/attack'
+import {
+  colorAt,
+  movesFrom,
+  play,
+  typeAt,
+  type KidMove,
+  type Placement,
+} from '../../core/kids/board'
 import {
   hintSquares,
   judgeMove,
@@ -12,6 +19,7 @@ import {
   sightOf,
   startPlay,
   toMove,
+  type LookFirst,
   type PlayState,
   type Question,
   type Verdict,
@@ -26,7 +34,7 @@ import {
   taskOf,
   type Session,
 } from '../../core/kids/session'
-import type { KidLine, KidStop } from '../../core/kids/types'
+import type { KidLine, KidStop, MoveAim } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame, Steps } from './parts'
@@ -51,6 +59,8 @@ interface View {
   /** The session after this answer; it starts with the next button press. */
   next: Session | null
   say: KidLine | null
+  /** Above it, when half of a wrong move was right. */
+  title: KidLine | null
   selected: Square | null
   /** The piece that shows where it looks. */
   looking: Square | null
@@ -63,7 +73,7 @@ interface View {
   /** Wrong answers in a row that came too fast. */
   fast: number
   /** The child has to point at what matters before it may answer. */
-  gate: boolean
+  gate: LookFirst | null
   /** Wrong tries at that; soon the piece glows. */
   gateMisses: number
 }
@@ -71,14 +81,15 @@ interface View {
 const open = (stop: KidStop, session: Session, serial: number, fast: number): View | null => {
   const question = currentQuestion(stop, session)
   if (!question) return null
-  const gate = fast >= FAST_WRONGS && lookFirst(question).length > 0
+  const gate = fast >= FAST_WRONGS ? lookFirst(question) : null
   return {
     serial,
     session,
     play: startPlay(question),
     phase: 'ask',
     next: null,
-    say: gate ? gateLine(question) : session.streak > 0 ? 'kids.ask.more' : null,
+    say: gate ? gate.say : session.streak > 0 ? 'kids.ask.more' : null,
+    title: null,
     selected: null,
     looking: null,
     good: null,
@@ -91,13 +102,6 @@ const open = (stop: KidStop, session: Session, serial: number, fast: number): Vi
     gateMisses: 0,
   }
 }
-
-const gateLine = (question: Question): KidLine =>
-  question.kind !== 'move'
-    ? 'kids.gate.look'
-    : question.aim === 'save'
-      ? 'kids.gate.save'
-      : 'kids.gate.take'
 
 /** Dots for every white piece: the hint for "point at it" questions. */
 const allWays = (board: Placement): Square[] =>
@@ -193,6 +197,7 @@ export function TaskPhase({
       phase: right ? 'right' : 'wrong',
       next,
       say: right ? task.praise : verdict.say,
+      title: verdict.kind === 'wrong' ? (verdict.title ?? null) : null,
       selected: null,
       looking: null,
       good: right ? square : null,
@@ -206,8 +211,8 @@ export function TaskPhase({
   /** Too fast twice: first point at the piece that matters. True while that is still to do. */
   const stopAndLook = (square: Square): boolean => {
     if (!gate) return false
-    if (lookFirst(question).includes(square)) {
-      setView({ ...view, gate: false, looking: square, say: 'kids.gate.done' })
+    if (gate.squares.includes(square)) {
+      setView({ ...view, gate: null, looking: square, say: 'kids.gate.done' })
     } else if (board[square]) {
       setView({
         ...view,
@@ -222,7 +227,7 @@ export function TaskPhase({
   const move = (m: KidMove): boolean => {
     if (!asking) return false
     if (gate) {
-      setView({ ...view, say: gateLine(question) })
+      setView({ ...view, say: gate.say })
       return false
     }
     return take(judgeMove(question, view.play, m), m.to)
@@ -297,8 +302,8 @@ export function TaskPhase({
                   ? riskyWays(board, selected)
                   : []
           }
-          arrow={answer ?? (view.replied ? null : view.reply)}
-          arrowTone={view.reply ? 'red' : 'yellow'}
+          arrow={answer}
+          threats={view.replied ? [] : view.reply ? [view.reply] : checkArrows(board)}
           hop={phase === 'right' ? view.good : null}
           onSquare={tap}
           onDrop={move}
@@ -416,12 +421,33 @@ function ringsFor(
   help: number,
 ) {
   if (phase !== 'ask') return []
-  if (gate) return gateMisses >= 2 ? lookFirst(question) : []
+  if (gate) return gateMisses >= 2 ? gate.squares : []
   if (question.kind === 'tap') {
     return help === 2 ? [...state.left] : help === 1 ? hintSquares(question, state) : []
   }
   const targets = state.left.filter((square) => state.board[square])
   return help > 0 && !selected ? [...targets, ...hintSquares(question, state)] : targets
+}
+
+/** What to think of before a move. */
+const AIM_LINES = {
+  take: 'kids.ask.take',
+  save: 'kids.ask.save',
+  check: 'kids.ask.check',
+  checkTake: 'kids.ask.checkTake',
+  king: 'kids.ask.king',
+  kingTake: 'kids.ask.take',
+  escape: 'kids.ask.escape',
+  best: 'kids.ask.escape',
+  mate: 'kids.ask.mate',
+} as const satisfies Record<MoveAim, KidLine>
+
+function moveHint(question: Extract<Question, { kind: 'move' }>, selected: Square | null): KidLine {
+  const { aim, board } = question
+  if (selected) return typeAt(board, selected) === 'k' ? 'kids.hint.king' : 'kids.hint.risky'
+  return aim === 'check' || aim === 'checkTake' || aim === 'mate'
+    ? 'kids.hint.check'
+    : 'kids.hint.piece'
 }
 
 /** What the fox says about the question on screen. */
@@ -443,7 +469,7 @@ function Words({
   if (phase === 'wrong') {
     return (
       <>
-        <p className="kid-bad">{t('kids.wrong.title')}</p>
+        <p className="kid-bad">{t(view.title ?? 'kids.wrong.title')}</p>
         <p>{t(say!)}</p>
         {quiz && (
           <p className="kid-bubble-sub">
@@ -461,8 +487,8 @@ function Words({
       : help === 1
         ? question.kind === 'tap' && question.sight
           ? 'kids.hint.viewer'
-          : question.kind === 'move' && selected
-            ? 'kids.hint.risky'
+          : question.kind === 'move'
+            ? moveHint(question, selected)
             : question.kind === 'tap' || selected
               ? 'kids.hint.ways'
               : 'kids.hint.piece'
@@ -473,11 +499,7 @@ function Words({
     (question.kind === 'tap'
       ? 'kids.ask.tap'
       : question.kind === 'move'
-        ? question.aim === 'save'
-          ? 'kids.ask.save'
-          : values
-            ? 'kids.ask.trade'
-            : 'kids.ask.take'
+        ? (question.ask ?? (values ? 'kids.ask.trade' : AIM_LINES[question.aim]))
         : question.kind === 'capture' || question.goals.some((goal) => question.board[goal])
           ? 'kids.ask.start'
           : 'kids.ask.reach')

@@ -131,7 +131,7 @@ describe('judging a move by what it leads to', () => {
     expect(judge(free, 'e4', 'h4').kind).toBe('right')
   })
   it('knows who can take back', () => {
-    expect(lookFirst(free).sort()).toEqual(['a5', 'f8'])
+    expect(lookFirst(free)!.squares.sort()).toEqual(['a5', 'f8'])
   })
   it('lets the lynx take back', () => {
     expect(judge(free, 'e4', 'b4')).toMatchObject({
@@ -167,7 +167,7 @@ describe('judging a move by what it leads to', () => {
     })
     expect(judge(q, 'e5', 'f3')).toEqual({ kind: 'neutral', say: 'kids.neutral.asleep' })
     expect(nextMove(q, startPlay(q))).toEqual({ from: 'a1', to: 'e1' })
-    expect(lookFirst(q)).toEqual(['e8'])
+    expect(lookFirst(q)).toEqual({ say: 'kids.gate.save', squares: ['e8'] })
   })
 })
 
@@ -186,7 +186,7 @@ it('asks for every answer of a question with two', () => {
   expect(one.state.left).toEqual(['c3'])
   expect(judgeTap(q, one.state, 'f4').kind).toBe('ignore')
   expect(judgeTap(q, one.state, 'c3').kind).toBe('right')
-  expect(lookFirst(q)).toEqual(['d5'])
+  expect(lookFirst(q)).toEqual({ say: 'kids.gate.look', squares: ['d5'] })
 })
 
 it('turns the squares red where the piece would be lost', () => {

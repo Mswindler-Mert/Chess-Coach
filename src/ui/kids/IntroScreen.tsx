@@ -37,8 +37,8 @@ export function IntroScreen({ onDone }: { onDone: () => void }) {
           board={board}
           active={!won}
           selected={selected}
-          arrow={won ? { from: 'e8', to: 'g8' } : WIN}
-          arrowTone={won ? 'red' : 'yellow'}
+          arrow={won ? null : WIN}
+          threats={won ? [{ from: 'e8', to: 'g8' }] : []}
           good={won ? ['e8'] : []}
           hop={won ? 'e8' : null}
           onSquare={(square) => {

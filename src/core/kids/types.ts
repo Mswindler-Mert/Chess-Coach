@@ -45,10 +45,16 @@ export interface CaptureTask extends TaskBase {
 }
 
 /**
- * What a move is for. `take`: win as much as possible; moves that take nothing do not count.
- * `save`: do not lose anything.
+ * What a move is for.
+ * - `take`: win as much as possible; moves that take nothing do not count.
+ * - `save`: do not lose anything.
+ * - `check`: give check and do not lose anything by it; `checkTake`: and win something at once.
+ * - `king`: step to a safe square; `kingTake`: take something with the king.
+ * - `escape`: out of check without losing anything; `best`: out of check and win the most.
+ * - `mate`: give mate.
  */
-export type MoveAim = 'take' | 'save'
+export type MoveAim =
+  'take' | 'save' | 'check' | 'checkTake' | 'king' | 'kingTake' | 'escape' | 'best' | 'mate'
 
 export interface MoveBoard {
   board: Placement
@@ -62,6 +68,8 @@ export interface MoveBoard {
 export interface MoveTask extends TaskBase {
   kind: 'move'
   aim: MoveAim
+  /** What to think of, instead of the usual sentence for this aim. */
+  ask?: KidLine
   boards: readonly MoveBoard[]
 }
 

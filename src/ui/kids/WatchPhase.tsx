@@ -1,5 +1,6 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
+import { checkArrows } from '../../core/kids/attack'
 import { play, type Placement } from '../../core/kids/board'
 import type { KidLine, WatchStep } from '../../core/kids/types'
 import { t } from '../../i18n'
@@ -68,6 +69,7 @@ export function WatchPhase({
           board={frame.board}
           selected={frame.from ?? frame.to}
           bad={frame.marks}
+          threats={checkArrows(frame.board)}
           values={values}
         />
       }

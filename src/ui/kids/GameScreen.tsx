@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState, type ReactNode } from 'react'
-import { attacks } from '../../core/kids/attack'
+import { attacks, checkArrows, inCheck, wayMoves } from '../../core/kids/attack'
 import { colorAt, type KidMove } from '../../core/kids/board'
 import type { GameState, KidGame } from '../../core/kids/game'
 import { withRound, type KidProgress } from '../../core/kids/progress'
@@ -31,7 +31,9 @@ export interface GameLook<S extends GameState> {
   values?: boolean
   /** Next to the close button: points, flags, moves left. */
   status?: (state: S) => ReactNode
-  /** Something the child has to know before this move. */
+  /** How this game ended, when "You won" or "The lynx won" does not say it all. */
+  end?: (state: S) => KidLine | null
+  /** Something the child has to know now; also asked while the lynx thinks. */
   note?: (state: S) => KidLine | null
 }
 
@@ -52,6 +54,8 @@ export function GameScreen<S extends GameState>({
   /** A piece of the lynx that shows where it looks. */
   const [looking, setLooking] = useState<Square | null>(null)
   const [last, setLast] = useState<KidMove | null>(null)
+  /** Why the piece went back. */
+  const [refused, setRefused] = useState<KidLine | null>(null)
   const { board, turn, result } = state
   const moving = result === null && turn === 'w'
 
@@ -61,6 +65,7 @@ export function GameScreen<S extends GameState>({
     setLast(move)
     setSelected(null)
     setLooking(null)
+    setRefused(null)
     if (next.result) {
       const won = next.result === 'white'
       update(id, (p) => withRound(p, won, today()))
@@ -87,12 +92,21 @@ export function GameScreen<S extends GameState>({
   const risky = lantern && dots.length > 0 ? game.risky(state, selected!) : []
 
   const move = (m: KidMove): boolean => {
-    if (!moving || !from(m.from).includes(m.to)) return false
-    apply(m)
-    return true
+    if (!moving) return false
+    if (from(m.from).includes(m.to)) {
+      apply(m)
+      return true
+    }
+    // The piece goes that way, but the king would stay in danger.
+    if (wayMoves(board, 'w').some((way) => way.from === m.from && way.to === m.to)) {
+      setRefused(inCheck(board, 'w') ? 'kids.wrong.stillCheck' : 'kids.wrong.exposed')
+      setSelected(null)
+    }
+    return false
   }
 
   const tap = (square: Square) => {
+    setRefused(null)
     const color = colorAt(board, square)
     if (color === 'w') {
       setSelected(square === selected ? null : square)
@@ -111,21 +125,26 @@ export function GameScreen<S extends GameState>({
     setSelected(null)
     setLooking(null)
     setLast(null)
+    setRefused(null)
   }
 
-  const line: KidLine =
-    result === 'white'
+  const end = result && look.end?.(state)
+  const line: KidLine = end
+    ? end
+    : result === 'white'
       ? 'kids.game.won'
       : result === 'black'
         ? 'kids.game.lost'
         : result === 'draw'
           ? look.draw
           : turn === 'b'
-            ? 'kids.game.lynx'
-            : looking
-              ? 'kids.ask.looks'
-              : (look.note?.(state) ??
-                (last ? 'kids.game.yours' : lantern ? 'kids.game.lantern' : look.rules))
+            ? (look.note?.(state) ?? 'kids.game.lynx')
+            : refused
+              ? refused
+              : looking
+                ? 'kids.ask.looks'
+                : (look.note?.(state) ??
+                  (last ? 'kids.game.yours' : lantern ? 'kids.game.lantern' : look.rules))
 
   return (
     <PlayFrame
@@ -145,6 +164,7 @@ export function GameScreen<S extends GameState>({
           bad={dots.filter((square) => risky.includes(square))}
           good={result === 'white' && last ? [last.to] : []}
           hop={result === 'white' && last ? last.to : null}
+          threats={checkArrows(board)}
           onSquare={tap}
           onDrop={move}
           onLift={(square) => {

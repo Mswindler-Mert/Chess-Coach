@@ -101,7 +101,7 @@ function choicesOf(question: Question): number {
   if (question.kind === 'capture') return legalMoves(question.board).length
   const moves = wayMoves(question.board, 'w').filter((m) => !question.asleep?.includes(m.from))
   // Moves that take nothing are free to try here, so they do not make guessing harder.
-  return question.aim === 'take'
+  return question.aim === 'take' || question.aim === 'kingTake'
     ? moves.filter((m) => colorAt(question.board, m.to) === 'b').length
     : moves.length
 }

@@ -123,3 +123,17 @@ export const inCheck = (board: Placement, color: Color): boolean =>
 /** Moves that are really allowed. */
 export const safeMoves = (board: Placement, color: Color): KidMove[] =>
   wayMoves(board, color).filter((move) => !inCheck(play(board, move), color))
+
+/** An arrow from every piece that gives check to the king it looks at. */
+export const checkArrows = (board: Placement): KidMove[] =>
+  (['w', 'b'] as const).flatMap((color) =>
+    checkersOf(board, color).map((from) => ({ from, to: kingOf(board, color)! })),
+  )
+
+/** In check and no way out. */
+export const isMate = (board: Placement, color: Color): boolean =>
+  inCheck(board, color) && safeMoves(board, color).length === 0
+
+/** Not in check, but nothing to play. */
+export const isStalemate = (board: Placement, color: Color): boolean =>
+  !inCheck(board, color) && safeMoves(board, color).length === 0
