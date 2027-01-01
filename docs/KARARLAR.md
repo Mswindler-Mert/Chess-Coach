@@ -1056,3 +1056,18 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Ekran:** ölçüler `--u` biriminden hesaplanır (`layout.ts`); tahtanın çevresinde `transform: scale` yoktur, yoksa sürüklenen
   taş parmaktan kayar. `squareRenderer` verilince `squareStyles` uygulanmaz; renkler `KidBoard` içinde çizilir.
 - **Ses yok:** `ui/kids/voice.ts` cümle anahtarıyla ses dosyası bağlanacak yerdir; boş olduğu sürece dinle düğmesi görünmez.
+
+### Çocuk modu, Nehir (2027-01-02)
+
+- **`move` görevi:** tek hamle istenir, doğruluğu sonucundan gelir: `take` en çok kazandıran alış, `save` hiçbir şey
+  kaybettirmeyen hamle. Yanlış hamle tahtada oynanır, Vaşak cezasını gösterir, sebep cümlesi o cevaptan hesaplanır. Alış
+  istenen soruda taş almayan hamle ve gidilemeyen kare sayılmaz.
+- **Değiş tokuş hesabı (`exchange.ts`):** değerler 1, 3, 3, 5, 9; iki taraf kârlı oldukça almayı sürdürür. Kendi hamle
+  üreticisi (`attack.ts`) chess.js ile rastgele konumlarda karşılaştırılır.
+- **Kimin nereye baktığı görünür:** kendi taşına dokununca gidebileceği kareler, Vaşak'ın taşına dokununca baktığı kareler
+  yanar. Yalnız seçme sorularında varış taşı işaretlenmez. 2. hatadan sonra taşın kaybedileceği kareler kırmızıdır.
+- **Çok hızlı yanlış:** art arda iki kez 2,5 saniyeden önce yanlış yapan, sonraki soruda önce tehlikeli taşı gösterir.
+  Süre tahmindir, gerçek çocukla ayarlanacak.
+- **Benzer sorular:** her görevin en az iki konumu var; alış sorularında doğru taşın türü de değişir.
+- **Küçük oyunlar ortak:** `KidGame` arayüzü ve tek `GameScreen`; ikinci tur ve fener kuralı hepsinde aynı.
+- **Taş toplama:** şah yok, 10'ar hamle, vezir olan piyon 8 puan. Son hamledeki alışveriş kârlı oldukça sürer.

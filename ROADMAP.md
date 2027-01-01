@@ -84,7 +84,7 @@ Arkadaşlardan Lichess kullananlar için.
 ## R10 – Çocuk modu
 
 - [x] Ayrı profil, durak motoru, harita, ilk bölge (Çayır) ve Piyon savaşı.
-- [ ] Nehir bölgesi ve Taş toplama.
+- [x] Nehir bölgesi ve Taş toplama.
 - [ ] Orman bölgesi ve Şah avı.
 - [ ] Dağ bölgesi ve Son kovalamaca.
 - [ ] Kale bölgesi: orduyu dizme ve ilk maç.
