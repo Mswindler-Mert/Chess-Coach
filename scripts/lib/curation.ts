@@ -16,6 +16,7 @@ import {
 import { explainRejection } from '../../src/core/lessons/requests'
 import { PROMPT_VERSION, readVideo } from './gemini'
 import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
+import { addTry, finishedIds, loadReadLog, readToday, saveReadLog } from './readLog'
 
 // The steps of the pipeline. Each one only reads what the step before left in `work`, so they can
 // run as separate jobs with separate rights: find → read (key) → check → open the PR (write).
@@ -30,6 +31,8 @@ export const writeAnswer = async (work: string, errors: readonly string[]): Prom
 }
 
 const VIDEOS = 'videos.json'
+/** Kept between runs by the workflow; see `readLog.ts`. */
+export const READ_LOG = 'read-log.json'
 const readsFile = (id: string) => `reads-${id}.json`
 
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'))
@@ -65,8 +68,10 @@ export interface FindOptions {
   lessonsDir?: string
   /** A pasted link: read just this video instead of looking at the channels. */
   link?: string
-  /** Output of `git ls-remote --heads`: videos already waiting in a PR. */
+  /** Output of `git ls-remote --heads`: videos that already had a PR, merged or not. */
   branches?: string
+  /** Branches of the open PRs: a video waiting there is not read again, not even on request. */
+  openBranches?: string
 }
 
 /** Step 1: decides which videos to read. Needs no key and no rights. */
@@ -79,6 +84,9 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     const id = videoIdFromLink(link)
     if (!id) throw new Error('that is not a link to a YouTube video')
     if (published.has(id)) throw new Error(`video ${id} already has a lesson`)
+    if (idsInBranches(options.openBranches ?? '').has(id)) {
+      throw new Error(`video ${id} already waits in a pull request`)
+    }
     const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)
     const response = await options.fetch(`https://www.youtube.com/oembed?format=json&url=${watch}`)
     if (!response.ok) throw new Error(`video ${id} is not public (HTTP ${response.status})`)
@@ -96,8 +104,13 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     for (const channel of config.channels.filter((c) => c.enabled)) {
       found.push(...(await channelVideos(channel, options.fetch, log)))
     }
-    const known = new Set([...published, ...idsInBranches(options.branches ?? '')])
-    videos = selectVideos(found, config, known, options.now)
+    const readLog = await loadReadLog(join(work, READ_LOG))
+    const waiting = [options.branches, options.openBranches].flatMap((text) => [
+      ...idsInBranches(text ?? ''),
+    ])
+    const known = new Set([...published, ...waiting, ...finishedIds(readLog)])
+    const left = config.maxVideosPerDay - readToday(readLog, options.now)
+    videos = selectVideos(found, config, known, options.now, left)
     log(`${found.length} videos in the feeds, ${videos.length} to read`)
   }
   await mkdir(work, { recursive: true })
@@ -115,6 +128,8 @@ export interface ReadOptions {
   apiKey: string
   sleep: (ms: number) => Promise<void>
   log: Log
+  /** For the day written into the log; tests set it. */
+  clock?: () => number
 }
 
 /**
@@ -126,6 +141,12 @@ export async function readTwice(options: ReadOptions): Promise<number> {
   const failures: string[] = []
   const { work, config, log } = options
   const end = Date.now() + READ_BUDGET_MS
+  // Saved after every video, so a run that is cut off still remembers what it did.
+  let readLog = await loadReadLog(join(work, READ_LOG))
+  const remember = async (id: string, read: boolean) => {
+    readLog = addTry(readLog, id, read, (options.clock ?? Date.now)())
+    await saveReadLog(join(work, READ_LOG), readLog)
+  }
   const videos = await readVideos(work)
   for (const [i, { id }] of videos.entries()) {
     // An even share of the time that is left, so one slow video cannot use up the others' turn.
@@ -139,6 +160,7 @@ export async function readTwice(options: ReadOptions): Promise<number> {
         log(`${id}: ${model} took ${Math.round((Date.now() - started) / 1000)} s`)
       }
       await writeFile(join(work, readsFile(id)), JSON.stringify({ reads }, null, 2))
+      await remember(id, true)
       log(`${id}: read twice`)
       done++
     } catch (error) {
@@ -146,6 +168,8 @@ export async function readTwice(options: ReadOptions): Promise<number> {
       const message = error instanceof Error ? error.message : 'unknown problem'
       await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
       failures.push(message)
+      // A used-up quota says nothing about the video, so it does not cost it a try.
+      if (!message.includes('HTTP 429')) await remember(id, false)
       log(`${id}: ${message}`)
     }
   }

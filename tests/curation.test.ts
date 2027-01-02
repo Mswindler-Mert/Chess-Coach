@@ -392,6 +392,19 @@ describe('video-lessons workflow', async () => {
     expect(yaml).toMatch(/^permissions: \{\}$/m)
   })
 
+  it('runs every day and hands the list of read videos from run to run', () => {
+    expect(yaml).toContain("cron: '17 5 * * *'")
+    for (const name of ['find', 'read']) {
+      const job = jobs.get(name)!
+      expect(job.indexOf('actions/cache/restore')).toBeGreaterThan(0)
+      expect(job.indexOf('actions/cache/restore')).toBeLessThan(job.indexOf('curate.ts'))
+      expect(job).toContain('restore-keys: video-reads-')
+    }
+    const read = jobs.get('read')!
+    expect(read).toContain("if: needs.find.outputs.count != '0'")
+    expect(read.indexOf('actions/cache/save')).toBeGreaterThan(read.indexOf('curate.ts read'))
+  })
+
   it('stops reading well before the job runs out of time', () => {
     const minutes = Number(/timeout-minutes: (\d+)/.exec(jobs.get('read')!)![1])
     expect(READ_BUDGET_MS / 60_000).toBeLessThanOrEqual(minutes - 5)

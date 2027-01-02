@@ -1159,7 +1159,7 @@ export const tr = {
   'lessons.requests.rejected': 'Ders çıkmadı, nedenini gör',
   'lessons.channels.title': 'Takip edilen kanallar',
   'lessons.channels.intro':
-    'Yeni videolarına her pazartesi bakılır. Değişiklik GitHub’da sen onaylayınca geçerli olur.',
+    'Yeni videolarına her gün bakılır. Değişiklik GitHub’da sen onaylayınca geçerli olur.',
   'lessons.channels.label': 'YouTube kanalı linki',
   'lessons.channels.add': 'Takip et',
   'lessons.channels.remove': 'Bırak',

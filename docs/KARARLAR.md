@@ -1116,3 +1116,20 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
+
+### Günlük video taraması (2027-01-02)
+
+- **Ne değişti:** kanallara haftada bir değil her gün 05:17 UTC'de bakılır. Neden: yeni video en çok bir gün bekler ve günlük
+  ücretsiz kota (model başına 20 istek) boşa gitmez. Yeni video yoksa yalnız `find` çalışır; anahtarı gören `read` işi hiç başlamaz.
+- **Günlük sınır 3 video** (`maxVideosPerDay`, eski adı `maxVideosPerRun`). Aynı gün ikinci kez çalışırsa o gün okunanlar düşülür.
+  Linkle istenen video sınıra takılmaz ama sayılır. 3 video en az 6 istek demektir, yeniden denemelerle birlikte kotanın altında kalır.
+- **Aynı video iki kez okunmaz:** ders çıkmayan video iz bırakmıyordu; günlük taramada 14 gün boyunca her gün yeniden okunurdu.
+  Okunanlar `read-log.json`'da tutulur (`scripts/lib/readLog.ts`) ve Actions önbelleğiyle bir çalışmadan ötekine geçer. Okunamayan
+  video (servis meşgul, zaman aşımı) bir kez daha denenir; kota dolduysa (429) hak harcanmaz.
+  - Neden önbellek: dosyayı repoya yazmak `main`'e yazma yetkisi ya da her gün bir PR isterdi. Önbellek 7 gün kullanılmazsa
+    silinir, günlük çalışma onu canlı tutar. Silinirse en kötü ihtimalle son 14 günün videoları bir kez daha okunur; yayındaki ve
+    PR'ı açılmış videolar yine atlanır.
+- **Aynı ders için ikinci PR açılmaz:** tarama bütün `video-ders/` dallarını atlar. Linkle istekte yalnız açık PR'a bakılır
+  (`find` işine `pull-requests: read` eklendi), böylece kapatılmış bir ders yeniden istenebilir.
+- Zamanlanmış iş akışını GitHub, repoda 60 gün hareket olmazsa kendiliğinden kapatır; Actions sayfasından yeniden açılır.
+- Canlıda denenmedi: iş akışı yalnız `main`'de çalışır.

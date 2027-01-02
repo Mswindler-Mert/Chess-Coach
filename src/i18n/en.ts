@@ -1170,7 +1170,7 @@ export const en: Record<MessageKey, string> = {
   'lessons.requests.rejected': 'No lesson, see why',
   'lessons.channels.title': 'Followed channels',
   'lessons.channels.intro':
-    'Checked for new videos every Monday. A change counts once you approve it on GitHub.',
+    'Checked for new videos every day. A change counts once you approve it on GitHub.',
   'lessons.channels.label': 'YouTube channel link',
   'lessons.channels.add': 'Follow',
   'lessons.channels.remove': 'Stop',
