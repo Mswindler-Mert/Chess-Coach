@@ -74,6 +74,16 @@ describe('collecting pieces', () => {
     }
   })
 
+  it('takes back with the best piece when only that exchange is left', () => {
+    // The rook on a1 eyes the queen on a5, but after the last move it cannot take it any more, so
+    // the queen has no need to leave: taking back with the pawn or the bishop wins more.
+    const over = { turn: 'b', left: 0, taken: 'd5' } as const
+    const game = at('Rd5 Rd1 Ra1', 'Pe6 Bb7 Qa5', over)
+    for (let seed = 1; seed < 15; seed++) {
+      expect(['e6', 'b7']).toContain(collect.lynx(game, seeded(seed))?.from)
+    }
+  })
+
   it('always comes to an end', () => {
     const random = seeded(3)
     for (let round = 0; round < 5; round++) {

@@ -79,6 +79,7 @@ export function WatchPhase({
   return (
     <PlayFrame
       title={title}
+      turn={run}
       says={[frame.say]}
       pose="show"
       board={

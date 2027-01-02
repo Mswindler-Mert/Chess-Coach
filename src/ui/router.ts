@@ -319,10 +319,18 @@ export function desktopRoute(route: Route): Route {
   }
 }
 
-let moved = false
+let marked = false
 
-/** Whether the address has changed since the app was opened, so that "back" stays inside it. */
-export const canGoBack = (): boolean => moved
+/** Marks the page the app was opened on; the mark stays with that place in the history. */
+function markEntry(): void {
+  if (marked) return
+  marked = true
+  window.history.replaceState({ entry: true }, '')
+}
+
+/** Whether "back" stays inside the app: it does not on the page the app was opened on. */
+export const canGoBack = (): boolean =>
+  (window.history.state as { entry?: boolean } | null)?.entry !== true
 
 export function navigate(route: Route): void {
   window.location.hash = routeHref(route)
@@ -333,14 +341,19 @@ export function navigate(route: Route): void {
  * does not run into it again and again.
  */
 export function redirect(route: Route): void {
+  const { state } = window.history
   window.location.replace(routeHref(route))
+  // The new page takes over the old one's place, and with it the mark of the first page.
+  window.history.replaceState(state, '')
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.hash))
+  const [route, setRoute] = useState(() => {
+    markEntry()
+    return parseRoute(window.location.hash)
+  })
   useEffect(() => {
     const onChange = () => {
-      moved = true
       setRoute(parseRoute(window.location.hash))
       window.scrollTo(0, 0)
     }

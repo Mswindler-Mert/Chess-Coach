@@ -25,5 +25,5 @@ const isKids = (): boolean => {
 export function openLastProfile(): void {
   const { hash, search } = window.location
   if (search || (hash && hash !== '#' && hash !== '#/')) return
-  if (isKids()) window.history.replaceState(null, '', '#/kids')
+  if (isKids()) window.history.replaceState(window.history.state, '', '#/kids')
 }

@@ -69,7 +69,9 @@ const CARELESS = 0.5
 /** It always takes back when that costs nothing; otherwise it thinks every other time. */
 function lynx(state: Collect, random: () => number): KidMove | null {
   const all = moves(state)
-  const scored = all.map((move) => ({ move, worth: worthOf(state.board, move, DEPTH) }))
+  // After the last move only the exchange on that square goes on, as in `movesOf`.
+  const on = state.left > 0 ? undefined : (state.taken ?? undefined)
+  const scored = all.map((move) => ({ move, worth: worthOf(state.board, move, DEPTH, on) }))
   const best = (list: typeof scored) => {
     const top = Math.max(...list.map((entry) => entry.worth))
     return pick(
