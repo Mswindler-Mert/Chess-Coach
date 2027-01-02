@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "kind": "plan",
+  "id": "yt-EP0oXPYJ2lU",
+  "addedAt": "2027-01-02",
+  "video": {
+    "id": "EP0oXPYJ2lU",
+    "title": "10 Lines to Beat the Italian game",
+    "channel": "ChesswithAkeem",
+    "publishedAt": "2026-12-26"
+  },
+  "title": {
+    "tr": "İki At Savunması ile İtalyan Açılışını Yenmek",
+    "en": "How to Beat the Italian Game with the Two Knights Defense"
+  },
+  "opening": {
+    "tr": "İtalyan Açılışı: İki At Savunması",
+    "en": "Italian Game: Two Knights Defense"
+  },
+  "idea": {
+    "tr": "İtalyan Açılışına 3... Nf6 ile karşılık verip Kızarmış Ciğer saldırısına karşı Traxler Kontratak ile aktif savaşın, d4 hamlesini merkezde d5 ile bozun ve sakin d3 varyantlarında rok atmayı geciktirerek şah kanadından saldırı kurun.",
+    "en": "Meet the Italian Game with 3... Nf6 to fight actively against the Fried Liver attack using the Traxler Counterattack, answer d4 cleanly in the center with d5, and delay castling in quiet d3 lines to build a kingside attack."
+  },
+  "takeaway": {
+    "tr": "İtalyan Açılışına karşı aktif kalın: 4. Ng5 sonrasında f2 karesine kontratak yapın, 4. d4 Nxe4 sonrası d5 sürün ve 4. d3 varyantında saldırmak için rok atmayı geciktirin.",
+    "en": "Stay active against the Italian Game: counterattack f2 after 4. Ng5, play d5 after 4. d4 Nxe4, and delay castling to attack after 4. d3."
+  },
+  "side": "black",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkez piyonunu sürerek vezir ve filin yolunu açar.",
+        "en": "White pushes the center pawn to open lines for the queen and bishop."
+      },
+      "timestampSec": 0
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah da merkezde yer kapar ve aynı alanı kontrol eder.",
+        "en": "Black fights for the same central space immediately."
+      },
+      "timestampSec": 24
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "Beyaz atını geliştirir ve e5 piyonuna saldırır.",
+        "en": "White develops the knight and attacks the e5 pawn."
+      },
+      "timestampSec": 25
+    },
+    {
+      "san": "Nc6",
+      "note": {
+        "tr": "Siyah atını oyuna sokarak e5 piyonunu savunur.",
+        "en": "Black brings a knight out to defend the e5 pawn."
+      },
+      "timestampSec": 25
+    },
+    {
+      "san": "Bc4",
+      "note": {
+        "tr": "Beyaz filini zayıf f7 piyonuna bakacak şekilde c4 karesine koyar.",
+        "en": "White places the bishop on c4 aiming at the weak f7 pawn."
+      },
+      "timestampSec": 26
+    },
+    {
+      "san": "Nf6",
+      "note": {
+        "tr": "İki At Savunması başlar; Siyah e4 piyonuna saldırır.",
+        "en": "The Two Knights Defense begins as Black pressures the e4 pawn."
+      },
+      "timestampSec": 39
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-2",
+      "title": {
+        "tr": "Merkez Mücadelesi (4. d4 karşısında)",
+        "en": "Fighting in the Center (against 4. d4)"
+      },
+      "moves": [
+        {
+          "san": "d4",
+          "note": {
+            "tr": "Beyaz merkezi açarak hızlı bir saldırı kurmaya çalışır.",
+            "en": "White strikes the center early to open lines for attack."
+          },
+          "timestampSec": 416
+        },
+        {
+          "san": "exd4",
+          "note": {
+            "tr": "Siyah piyonu alarak merkezdeki gerilimi çözer.",
+            "en": "Black captures the central pawn immediately."
+          },
+          "timestampSec": 435,
+          "acceptAlso": ["d6"]
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Beyaz rok atar ve kaleyi e dikeyine getirmeye hazırlanır.",
+            "en": "White castles to prepare moving the rook to the open e-file."
+          },
+          "timestampSec": 436
+        },
+        {
+          "san": "Nxe4",
+          "note": {
+            "tr": "Siyah cesurca e4 piyonunu alır.",
+            "en": "Black confidently takes the e4 pawn despite the upcoming pin."
+          },
+          "timestampSec": 445
+        },
+        {
+          "san": "Re1",
+          "note": {
+            "tr": "Beyaz e dikeyinden atı şaha açmaza alır.",
+            "en": "White brings the rook to e1 to pin the e4 knight against the king."
+          },
+          "timestampSec": 446
+        },
+        {
+          "san": "d5",
+          "note": {
+            "tr": "Bu hamle hem c4 filine saldırır hem de e4 atını korur.",
+            "en": "This key move defends the knight while attacking White's bishop."
+          },
+          "timestampSec": 448
+        },
+        {
+          "san": "Bxd5",
+          "note": {
+            "tr": "Beyaz d5 piyonunu feda ederek oyunu karıştırmaya çalışır.",
+            "en": "White sacrifices the bishop for the pawn to complicate the position."
+          },
+          "timestampSec": 449
+        },
+        {
+          "san": "Qxd5",
+          "note": {
+            "tr": "Siyah vezir fili alarak taş öne geçer.",
+            "en": "Black recaptures the bishop with the queen to take the extra piece."
+          },
+          "timestampSec": 461
+        },
+        {
+          "san": "Nc3",
+          "note": {
+            "tr": "Beyaz hem vezire hem açmazdaki e4 atına saldırır.",
+            "en": "White attacks the queen on d5 and doubles pressure on the pinned knight."
+          },
+          "timestampSec": 462
+        },
+        {
+          "san": "Qh5",
+          "note": {
+            "tr": "Vezir aktif bir kareye çekilir ve d4 piyonunu savunmaya yakın kalır.",
+            "en": "The queen sidesteps to an active square while keeping the kingside safe."
+          },
+          "timestampSec": 485,
+          "acceptAlso": ["Qa5", "Qd7"]
+        },
+        {
+          "san": "Nxe4",
+          "note": {
+            "tr": "Beyaz atını merkezdeki atla değiştirerek taşını geri alır.",
+            "en": "White takes back the knight on e4 to regain material."
+          },
+          "timestampSec": 486
+        },
+        {
+          "san": "Be6",
+          "note": {
+            "tr": "Siyah filini geliştirerek e dikeyini kapatmaya ve rok atmaya hazırlanır.",
+            "en": "Black develops the bishop to shield the e-file and prepare castling."
+          },
+          "timestampSec": 492,
+          "acceptAlso": ["Be7"]
+        }
+      ]
+    },
+    {
+      "id": "line-3",
+      "title": {
+        "tr": "Sakin 4. d3 Varyantı ve Rok Geciktirme",
+        "en": "Quiet 4. d3 Line and Delayed Castling"
+      },
+      "moves": [
+        {
+          "san": "d3",
+          "note": {
+            "tr": "Beyaz sakin bir oyun tercih ederek merkezini sağlamlaştırır.",
+            "en": "White plays quietly to protect e4 without opening the center."
+          },
+          "timestampSec": 633
+        },
+        {
+          "san": "Bc5",
+          "note": {
+            "tr": "Siyah filini geliştirip f2 karesine bakar.",
+            "en": "Black develops the bishop naturally aiming at f2."
+          },
+          "timestampSec": 637,
+          "acceptAlso": ["Be7", "h6"]
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Beyaz şahını güvene alır.",
+            "en": "White castles early to tuck the king away."
+          },
+          "timestampSec": 638
+        },
+        {
+          "san": "d6",
+          "note": {
+            "tr": "Siyah rok atmayı geciktirir ve c8 filinin yolunu açar.",
+            "en": "Black delays castling and opens the diagonal for the light-squared bishop."
+          },
+          "timestampSec": 660,
+          "acceptAlso": ["a5", "a6"]
+        },
+        {
+          "san": "Nc3",
+          "note": {
+            "tr": "Beyaz diğer atını oyuna sokar.",
+            "en": "White develops the queenside knight toward the center."
+          },
+          "timestampSec": 661
+        },
+        {
+          "san": "Bg4",
+          "note": {
+            "tr": "Siyah fil f3 atını d1 vezirine açmaza alır.",
+            "en": "Black pins the knight on f3 against the White queen on d1."
+          },
+          "timestampSec": 662,
+          "acceptAlso": ["Na5", "a5", "a6"]
+        },
+        {
+          "san": "h3",
+          "note": {
+            "tr": "Beyaz açmazdaki fili geri itmeye çalışır.",
+            "en": "White tries to kick the annoying bishop away."
+          },
+          "timestampSec": 676
+        },
+        {
+          "san": "Bh5",
+          "note": {
+            "tr": "Siyah fil açmazı koruyarak h5 karesine çekilir.",
+            "en": "Black retreats the bishop while keeping the pin alive."
+          },
+          "timestampSec": 679,
+          "acceptAlso": ["Bxf3", "Bd7"]
+        },
+        {
+          "san": "g4",
+          "note": {
+            "tr": "Beyaz fili kovmak için şahının önündeki piyonları zayıflatır.",
+            "en": "White weakens the kingside pawn shield to chase the bishop away."
+          },
+          "timestampSec": 682
+        },
+        {
+          "san": "Nxg4",
+          "note": {
+            "tr": "Siyah atını feda ederek Beyaz şahı tamamen açar.",
+            "en": "Black surprises White by sacrificing the knight to crack open the king."
+          },
+          "timestampSec": 684,
+          "acceptAlso": ["Bg6"]
+        },
+        {
+          "san": "hxg4",
+          "note": {
+            "tr": "Beyaz piyon atı alır ama şah kanadı savunmasız kalır.",
+            "en": "White captures the knight, leaving huge holes around the king."
+          },
+          "timestampSec": 685
+        },
+        {
+          "san": "Bxg4",
+          "note": {
+            "tr": "Siyah fil f3 atını açmazda tutarak tehdit yaratır.",
+            "en": "Black retakes with the bishop and keeps the dangerous pin on f3."
+          },
+          "timestampSec": 686
+        },
+        {
+          "san": "Be3",
+          "note": {
+            "tr": "Beyaz c5 filini etkisiz hale getirmeye çalışır.",
+            "en": "White challenges Black's active bishop on c5."
+          },
+          "timestampSec": 688
+        },
+        {
+          "san": "Qf6",
+          "note": {
+            "tr": "Vezir de saldırıya katılarak açmazdaki ata baskıyı artırır.",
+            "en": "The Black queen joins the attack, piling up pressure on the pinned knight."
+          },
+          "timestampSec": 695,
+          "acceptAlso": ["Nd4", "h5"]
+        }
+      ]
+    }
+  ],
+  "next": [
+    {
+      "tr": "Traxler varyantında 10... Rf8 sonrası d5 sürerek filin bağını kesmeyi veya Bg4 ile baskıyı artırmayı düşünün.",
+      "en": "After 10... Rf8 in the Traxler line, push d5 to cut off the White bishop or bring out Bg4 to increase pressure."
+    },
+    {
+      "tr": "4. d4 varyantında vezirleri değişebiliyorsanız oyun sonuna gitmek Siyah için güvenli ve rahattır; yoksa taşlarınızı geliştirip uzun rok atabilirsiniz.",
+      "en": "Against 4. d4, trading queens into an endgame is safe for Black, or develop your pieces and consider castling queenside."
+    },
+    {
+      "tr": "Sakin 4. d3 oyunlarında rok atmadan önce taşlarınızı geliştirin; eğer Beyaz g4 ile piyon sürerse Nxg4 fedasına hazır olun.",
+      "en": "In quiet 4. d3 games, finish piece development before castling and watch for Nxg4 if White weakens the kingside with g4."
+    },
+    {
+      "tr": "Eğer Beyaz 4. d3 sonrası h3 ile Bg4 hamlesini engellerse Be6 oynayın, rok atın ve merkezi koruyun.",
+      "en": "If White stops Bg4 with h3 in the 4. d3 line, develop to e6, castle, and prepare a solid middlegame plan."
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 4,
+    "checkedAt": "2027-01-02",
+    "contentHash": "21d85ba54e04e816"
+  }
+}
