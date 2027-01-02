@@ -45,6 +45,16 @@ describe('a lesson', () => {
     expect(s.items[2]).toMatchObject({ first: false, done: true })
   })
 
+  it('counts only the pieces to take as the choices of a capture', () => {
+    const queens = stopOf('queen-king')!
+    let s = startSession(queens, 'learn')
+    for (let i = 0; i < 3; i++) s = answerRight(queens, s)
+    s = answerWrong(queens, s)
+    expect(currentItem(s)?.task).toBe('2.4')
+    // A queen has many moves, but only three pieces to take: one lucky guess is not enough.
+    expect(s.need).toBe(2)
+  })
+
   it('starts the row over after another mistake', () => {
     let s = solve(startSession(stop, 'learn'), 2)
     s = answerRight(stop, answerWrong(stop, s))

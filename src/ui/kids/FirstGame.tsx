@@ -227,7 +227,8 @@ export function FirstGame({ id, all, progress, update }: GameProps) {
               small
               waits={!mine || match.lit}
               onClick={() => {
-                journal.light()
+                // With none left the button only says so.
+                if (match.lights > 0) journal.light()
                 go(light(match))
               }}
             >

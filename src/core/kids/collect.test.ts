@@ -51,6 +51,16 @@ describe('collecting pieces', () => {
     expect(guarded.result).toBe('white')
   })
 
+  it('weighs the last exchange on its square alone, not what is left hanging elsewhere', () => {
+    const last = { turn: 'b', left: 1 } as const
+    // White's queen on a1 is loose too, but nothing but taking back on d5 can be played.
+    const open = collect.play(at('Rd1 Qa1 Rd5', 'Ra8 Rd8', last), { from: 'd8', to: 'd5' })
+    expect(collect.moves(open)).toEqual([{ from: 'd1', to: 'd5' }])
+    // Taking back costs the queen for a pawn; the loose queen on a8 does not make up for it.
+    const shut = collect.play(at('Pd4 Qd1 Ra1', 'Pe5 Bg7 Qa8', last), { from: 'e5', to: 'd4' })
+    expect(shut.result).not.toBeNull()
+  })
+
   it('is over when one side has nothing left, and skips a side that cannot move', () => {
     expect(collect.play(at('Ra1', 'Pa7'), { from: 'a1', to: 'a7' }).result).toBe('white')
     const stuck = collect.play(at('Ra1 Pd4', 'Pd5'), { from: 'a1', to: 'a2' })

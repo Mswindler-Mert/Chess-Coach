@@ -1,5 +1,5 @@
 import { wayMoves } from './attack'
-import { colorAt, legalMoves } from './board'
+import { colorAt, legalMoves, type KidMove } from './board'
 import { questionCount, questionOf, type Question } from './question'
 import { shrink } from './shrink'
 import type { KidStop, KidTask } from './types'
@@ -114,11 +114,12 @@ const keepsBoard = (task: KidTask) => task.kind === 'reach' && !task.changes
 function choicesOf(question: Question): number {
   if (question.kind !== 'capture' && question.kind !== 'move') return 0
   if (question.good.length !== 1) return 0
-  if (question.kind === 'capture') return legalMoves(question.board).length
+  const takes = (m: KidMove) => colorAt(question.board, m.to) === 'b'
+  if (question.kind === 'capture') return legalMoves(question.board).filter(takes).length
   const moves = wayMoves(question.board, 'w').filter((m) => !question.asleep?.includes(m.from))
   // Moves that take nothing are free to try here, so they do not make guessing harder.
   return question.aim === 'take' || question.aim === 'kingTake'
-    ? moves.filter((m) => colorAt(question.board, m.to) === 'b').length
+    ? moves.filter(takes).length
     : moves.length
 }
 

@@ -411,7 +411,7 @@ function judgeCastle(state: PlayState, move: KidMove): Verdict {
   // Castling is a move of the king, two squares; not of the rook, and not onto the rook.
   if (typeAt(board, move.from) !== 'k') return { kind: 'neutral', say: 'kids.castle.useKing' }
   const way = castleWays(board).find(({ move: { to } }) => to === move.to)
-  if (way && !board[move.to]) {
+  if (way) {
     if (way.bar) return { kind: 'wrong', say: BAR_LINES[way.bar] }
     return { kind: 'right', state: { ...state, board: play(board, move), used: 1 } }
   }

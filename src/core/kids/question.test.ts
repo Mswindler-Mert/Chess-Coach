@@ -279,3 +279,19 @@ describe('mate and ways out', () => {
     expect(staleWays(q.board, 'f4')).toContain('c7')
   })
 })
+
+describe('castling onto a piece of one’s own', () => {
+  it('says that something is in the way', () => {
+    const q: Question = {
+      kind: 'castle',
+      board: place('Ke1 Rh1 Ng1', 'Kg8'),
+      good: [],
+      spoiler: 'g1',
+      find: true,
+    }
+    expect(judgeMove(q, startPlay(q), { from: 'e1', to: 'g1' })).toEqual({
+      kind: 'wrong',
+      say: 'kids.castle.between',
+    })
+  })
+})

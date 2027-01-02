@@ -59,7 +59,12 @@ const openCache = async (): Promise<Cache | null> => {
 }
 
 /** A sound from this device, or else from the server. */
-async function soundOf(file: string, signal?: AbortSignal): Promise<Blob | null> {
+async function soundOf(
+  file: string,
+  signal?: AbortSignal,
+  /** Told when the device would not keep the sound. */
+  notKept?: () => void,
+): Promise<Blob | null> {
   const url = folder() + file
   const cache = await openCache()
   const known = await cache?.match(url)
@@ -68,11 +73,12 @@ async function soundOf(file: string, signal?: AbortSignal): Promise<Blob | null>
   // A server for single-page apps answers a missing file with the page itself.
   if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return null
   // A full disk is no reason to stay silent.
-  await cache?.put(url, response.clone()).catch(() => undefined)
+  await cache?.put(url, response.clone()).catch(() => notKept?.())
   return response.blob()
 }
 
-let source: string | null = null
+/** An address for every sound that was played. It stays: an old one may still be on its way. */
+const sources = new Map<string, string>()
 let player: VoicePlayer | null = null
 
 const getPlayer = (): VoicePlayer =>
@@ -80,10 +86,13 @@ const getPlayer = (): VoicePlayer =>
     new Audio(),
     async (line) => {
       const file = state.files.get(t(line))
-      const sound = file && (await soundOf(file))
+      if (!file) return null
+      const known = sources.get(folder() + file)
+      if (known) return known
+      const sound = await soundOf(file)
       if (!sound) return null
-      if (source) URL.revokeObjectURL(source)
-      source = URL.createObjectURL(sound)
+      const source = URL.createObjectURL(sound)
+      sources.set(folder() + file, source)
       return source
     },
     duckSounds,
@@ -151,7 +160,8 @@ async function loadIndex(signal: AbortSignal): Promise<unknown> {
   const cache = await openCache()
   try {
     const response = await fetch(url, { cache: 'no-cache', signal })
-    if (!response.ok) return null
+    // A server that is down is the same as no network: the last list still holds.
+    if (!response.ok) throw new Error(`no list: ${response.status}`)
     const copy = response.clone()
     const index: unknown = await response.json()
     await cache?.put(url, copy).catch(() => undefined)
@@ -186,7 +196,10 @@ async function fetchAhead(files: readonly string[], signal: AbortSignal): Promis
     if (kept.has(new URL(folder() + file, window.location.href).href)) continue
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
     if (signal.aborted) return
-    await soundOf(file, signal)
+    let full = false
+    await soundOf(file, signal, () => (full = true))
+    // No room: fetching the rest would only use up data, today and on every visit.
+    if (full) return
   }
 }
 
@@ -204,9 +217,10 @@ export function useVoiceFiles(ahead: boolean): void {
     void (async () => {
       const found = recordingsOf(await loadIndex(leave.signal))
       if (leave.signal.aborted || found.size === 0) return
+      const first = state.files.size === 0
       setState({ files: found })
-      // A task was open before the list arrived.
-      if (heard) sayAll(heard.shown)
+      // A task was open before the list arrived. Later visits have the list from the start.
+      if (first && heard) sayAll(heard.shown)
     })()
     return () => leave.abort()
   }, [])

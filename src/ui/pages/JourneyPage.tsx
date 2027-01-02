@@ -20,7 +20,7 @@ import {
 import { keepStorage } from '../kids/keep'
 import { MiniBoard } from '../MiniBoard'
 import { hasRecordings } from '../kids/voice'
-import { fullAddress, navigate, routeHref, type Route } from '../router'
+import { canGoBack, fullAddress, navigate, routeHref, type Route } from '../router'
 import { ShareButton } from '../ShareButton'
 
 // Calm for what went well: the themes turn emerald into their own colour, some of them into red.
@@ -60,9 +60,8 @@ export function JourneyPage() {
         <button
           type="button"
           aria-label={t('phone.back')}
-          onClick={() =>
-            window.history.length > 1 ? window.history.back() : navigate({ name: 'home' })
-          }
+          // Opened from a bookmark, "back" would leave the app.
+          onClick={() => (canGoBack() ? window.history.back() : navigate({ name: 'home' }))}
           className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-700 text-xl text-slate-200 hover:border-slate-500"
         >
           <span aria-hidden="true">←</span>

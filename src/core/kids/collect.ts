@@ -32,7 +32,8 @@ const start = (): Collect => ({
 function movesOf({ board, left, taken }: Collect, color: Color): KidMove[] {
   const all = wayMoves(board, color)
   if (left > 0) return all
-  return all.filter((move) => move.to === taken && worthOf(board, move) > 0)
+  // Only that exchange goes on, so a piece left hanging elsewhere does not count.
+  return taken ? all.filter((m) => m.to === taken && worthOf(board, m, undefined, taken) > 0) : []
 }
 
 const moves = (state: Collect): KidMove[] => movesOf(state, state.turn)

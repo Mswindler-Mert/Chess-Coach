@@ -118,6 +118,15 @@ describe('the voice of the fox', () => {
     expect(speaker.playing).toBe(true)
   })
 
+  it('does not push a sentence out that is just beginning', async () => {
+    // The browser has not yet said that it plays.
+    speaker.play = () => new Promise<void>(() => undefined)
+    player.say([A])
+    await settle()
+    player.tapped()
+    expect(speaker.src).toBe(A)
+  })
+
   it('forgets what was waiting once the screen has moved on', async () => {
     speaker.allowed = false
     player.say([A])

@@ -23,6 +23,7 @@ import { boardSize, useKidLayout } from './layout'
 import { KidButton, PlayFrame } from './parts'
 import { PieceIcon } from './PieceIcon'
 import { playAnswer } from './sounds'
+import { useReady } from './useReady'
 
 /** How long the wrong pieces, or a pair put right, stay in view. */
 const SETTLE_MS = 1800
@@ -30,6 +31,16 @@ const SETTLE_MS = 1800
 const DRAG_PX = 8
 
 const FIRST_RANK = [...'abcdefgh'].map((file) => `${file}1` as Square)
+
+/** It stands where "Next" stood in the round before, so it does not work at once. */
+function SkipButton({ onClick }: { onClick: () => void }) {
+  const ready = useReady()
+  return (
+    <KidButton small waits={!ready} onClick={onClick}>
+      {t('kids.continue')}
+    </KidButton>
+  )
+}
 
 /** "Set up your army": with the fox, from memory, and finding what the lynx has swapped. */
 export function SetupPhase({
@@ -125,11 +136,7 @@ export function SetupPhase({
       shelf={round < 2 && !done && <Shelf state={state} onState={setState} />}
       foot={
         <>
-          {canSkip && !done && (
-            <KidButton small onClick={onDone}>
-              {t('kids.continue')}
-            </KidButton>
-          )}
+          {canSkip && !done && <SkipButton key={round} onClick={onDone} />}
           {done ? (
             <KidButton main onClick={goOn}>
               {t('kids.continue')}

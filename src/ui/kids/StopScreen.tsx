@@ -80,26 +80,33 @@ export function StopScreen({
    * A quiz uses up its one try of the day with the wrong answer, not when it opens: the questions
    * stay the same all day, so leaving in the middle (or a reload) gains nothing.
    */
+  /** The stars are the child's with the last right answer, whether or not "Next" is pressed. */
+  const award = (done: Session) => {
+    update(stop.id, (p) =>
+      done.mode === 'star'
+        ? withStarTry(p, true, today())
+        : withFinish(p, done.mode === 'skip' || earnsSecondStar(done), today()),
+    )
+    journal.done()
+  }
+
   const store = (next: Session) => {
     if (next.failed) {
       update(stop.id, (p) => (star ? withStarTry(p, false, today()) : withSkipTry(p, today())))
-    } else if (phase === 'tasks' && !isFinished(next)) {
+    } else if (isFinished(next)) {
+      award(next)
+    } else if (phase === 'tasks') {
       update(stop.id, (p) => withSave(p, { phase, session: next }, today()))
     }
   }
 
+  /** A lost quiz leads to the lesson, a lost star to an end screen without it. */
   const end = (done: Session) => {
-    if (done.mode === 'star') {
-      if (isFinished(done)) update(stop.id, (p) => withStarTry(p, true, today()))
-    } else if (done.mode === 'learn') {
-      update(stop.id, (p) => withFinish(p, earnsSecondStar(done), today()))
-    } else if (isFinished(done)) {
-      update(stop.id, (p) => withFinish(p, true, today()))
-    } else {
+    if (done.mode === 'skip' && !isFinished(done)) {
       learn()
       return
     }
-    journal.done()
+    if (!isFinished(done)) journal.done()
     setView({ phase: 'end', session: done })
   }
 

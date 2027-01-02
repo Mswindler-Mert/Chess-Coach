@@ -315,14 +315,28 @@ export function desktopRoute(route: Route): Route {
   }
 }
 
+let moved = false
+
+/** Whether the address has changed since the app was opened, so that "back" stays inside it. */
+export const canGoBack = (): boolean => moved
+
 export function navigate(route: Route): void {
   window.location.hash = routeHref(route)
+}
+
+/**
+ * Sends on from a page that cannot be shown. It takes that page's place in the history, so "back"
+ * does not run into it again and again.
+ */
+export function redirect(route: Route): void {
+  window.location.replace(routeHref(route))
 }
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
   useEffect(() => {
     const onChange = () => {
+      moved = true
       setRoute(parseRoute(window.location.hash))
       window.scrollTo(0, 0)
     }

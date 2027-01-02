@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState, type ReactNode } from 'react'
-import { attacks, checkArrows, inCheck, wayMoves } from '../../core/kids/attack'
+import { attacks, checkArrows, inCheck, kingOf, wayMoves } from '../../core/kids/attack'
 import { colorAt, type KidMove } from '../../core/kids/board'
 import type { GameState, KidGame } from '../../core/kids/game'
 import { withRound, type KidProgress, type KidProgressMap } from '../../core/kids/progress'
@@ -113,8 +113,10 @@ export function GameScreen<S extends GameState>({
       apply(m)
       return true
     }
-    // The piece goes that way, but the king would stay in danger.
-    if (wayMoves(board, 'w').some((way) => way.from === m.from && way.to === m.to)) {
+    // The piece goes that way, but the king would stay in danger. Without a king the move is only
+    // not allowed any more, as after the last move of "collect".
+    const goes = wayMoves(board, 'w').some((way) => way.from === m.from && way.to === m.to)
+    if (goes && kingOf(board, 'w')) {
       setRefused(inCheck(board, 'w') ? 'kids.wrong.stillCheck' : 'kids.wrong.exposed')
       setSelected(null)
     }

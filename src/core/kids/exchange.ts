@@ -1,4 +1,4 @@
-import type { Color, PieceSymbol } from 'chess.js'
+import type { Color, PieceSymbol, Square } from 'chess.js'
 import { other, safeMoves } from './attack'
 import { play, typeAt, type KidMove, type Placement } from './board'
 
@@ -20,22 +20,27 @@ export interface Capture {
 
 /**
  * The capture that pays best for `color`, or null when none wins anything. `depth` limits how many
- * captures in a row are looked at.
+ * captures in a row are looked at, and `on` keeps both sides to the exchange on one square.
  */
-export function bestCapture(board: Placement, color: Color, depth = 12): Capture | null {
+export function bestCapture(
+  board: Placement,
+  color: Color,
+  depth = 12,
+  on?: Square,
+): Capture | null {
   if (depth === 0) return null
   let best: Capture | null = null
   for (const move of safeMoves(board, color)) {
-    if (!board[move.to]) continue
-    const net = worthOf(board, move, depth)
+    if (!board[move.to] || (on && move.to !== on)) continue
+    const net = worthOf(board, move, depth, on)
     if (net > (best?.net ?? 0)) best = { move, net }
   }
   return best
 }
 
 /** What a move is worth: what it wins, less what the other side can then win by taking. */
-export function worthOf(board: Placement, move: KidMove, depth = 12): number {
+export function worthOf(board: Placement, move: KidMove, depth = 12, on?: Square): number {
   const color = board[move.from]![0] as Color
-  const reply = bestCapture(play(board, move), other(color), depth - 1)
+  const reply = bestCapture(play(board, move), other(color), depth - 1, on)
   return gainOf(board, move) - (reply?.net ?? 0)
 }

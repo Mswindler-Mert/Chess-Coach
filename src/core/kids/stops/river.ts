@@ -224,7 +224,7 @@ const freeOrTrap: KidStop = {
       praise: 'kids.praise.guardSeen',
       boards: [
         moves(place('Qd2 Ne4', 'Pd6 Pc7 Na5 Pb6 Bg3'), 'e4g3'),
-        moves(place('Qd2 Ne4', 'Pd6 Pc7 Qa5 Nf6 Pa7'), 'd2a5'),
+        moves(place('Qd2 Ne4', 'Pd6 Pc7 Qa5 Nf6 Pa7 Pg7'), 'd2a5'),
       ],
     },
     {
@@ -237,13 +237,13 @@ const freeOrTrap: KidStop = {
       sight: true,
       boards: [
         {
-          board: place('Bb7 Nf3 Pa5 Pd2 Pc4 Ra4', 'Rb3 Bf4 Pf6'),
+          board: place('Bb7 Nf3 Pa5 Pd2 Pc4 Ra4 Ra1', 'Rb3 Bf4 Pf6'),
           options: ['b7', 'f3', 'd2'],
           answers: ['b7'],
           viewers: ['b3', 'f4'],
         },
         {
-          board: place('Ne5 Pb4 Pa3 Bd3 Pc2', 'Re8 Bb5 Nc6'),
+          board: place('Ne5 Pb4 Pa3 Bd3 Pc2 Rb3', 'Re8 Bb5 Nc6'),
           options: ['e5', 'b4', 'd3'],
           answers: ['e5'],
           viewers: ['e8', 'b5', 'c6'],

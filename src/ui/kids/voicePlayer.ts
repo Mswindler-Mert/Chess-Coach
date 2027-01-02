@@ -84,7 +84,8 @@ export class VoicePlayer {
 
   /** To be called inside a tap or key press. */
   tapped(): void {
-    if (this.trusted) return
+    // While a sentence is on its way the element is taken; the silence would push it out.
+    if (this.trusted || this.finish) return
     this.speaker.src = silence()
     void this.speaker.play().then(
       () => {

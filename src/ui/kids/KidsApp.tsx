@@ -11,7 +11,7 @@ import {
 } from '../../core/kids/progress'
 import { nodeOf } from '../../core/kids/path'
 import { isBuilt, stopOf } from '../../core/kids/stops'
-import { navigate, type Route } from '../router'
+import { navigate, redirect, type Route } from '../router'
 import { PlaySceneContext } from './art'
 import { IntroScreen } from './IntroScreen'
 import { ChallengeLink, ChallengeScreen } from './ChallengeScreen'
@@ -79,12 +79,14 @@ function Journey({ route }: { route: Exclude<KidsRoute, { view: 'look' }> }) {
   const { all, update } = useKidProgress()
   // A challenge may also be opened by the grown-up who sends it; that phone stays as it is.
   const [sent] = useState(route.view === 'challenge' && route.id !== undefined)
+  // A look at the title screen does not make this a child's device yet; going on does.
+  const playing = route.view !== undefined
   useEffect(() => {
     if (isTrial() || sent) return
-    rememberKids(true)
+    if (playing) rememberKids(true)
     // Weeks of play are in here; the grown-up's page tells when the browser does not promise.
     void keepStorage()
-  }, [sent])
+  }, [sent, playing])
   return all && <Screen route={route} all={all} update={update} />
 }
 
@@ -145,7 +147,7 @@ function Place({
     return !star || (stopOf(id) !== undefined && thirdStar(all[id], day) === 'open')
   })
   useEffect(() => {
-    if (!allowed) navigate({ name: 'kids', view: 'map' })
+    if (!allowed) redirect({ name: 'kids', view: 'map' })
   }, [allowed])
   if (!allowed) return null
   return <Visit id={id} star={star} all={all} update={update} />

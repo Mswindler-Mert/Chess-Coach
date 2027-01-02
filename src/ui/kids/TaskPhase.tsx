@@ -47,11 +47,11 @@ import { t } from '../../i18n'
 import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame, Steps } from './parts'
+import { useReady } from './useReady'
 import { playAnswer } from './sounds'
 
 /** Time between the moves that explain a tapped answer. */
 const SHOW_MS = 650
-const HINT_DELAY_MS = 1500
 /** The child sees its own move before the lynx answers it. */
 const REPLY_MS = 800
 /** An answer this soon after the question came without looking. To be tuned with real children. */
@@ -420,19 +420,6 @@ export function TaskPhase({
       <Words question={question} view={view} lines={lines} />
     </PlayFrame>
   )
-}
-
-/**
- * These buttons stand where "Next" stood a moment ago, so they work a little later: a quick second
- * tap must not use up the hint or answer the question.
- */
-function useReady(): boolean {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setReady(true), HINT_DELAY_MS)
-    return () => window.clearTimeout(timer)
-  }, [])
-  return ready
 }
 
 /** "Mate!" or "Stalemate!": there is no way out. */

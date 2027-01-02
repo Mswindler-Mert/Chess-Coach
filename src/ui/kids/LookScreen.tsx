@@ -3,7 +3,7 @@ import { nodeOf } from '../../core/kids/path'
 import { pickedSession, readCode } from '../../core/kids/pick'
 import { stopOf } from '../../core/kids/stops'
 import { t } from '../../i18n'
-import { navigate, type Route } from '../router'
+import { navigate, redirect, type Route } from '../router'
 import { PlaySceneContext } from './art'
 import { Closing } from './Closing'
 import { useKidLayout } from './layout'
@@ -25,7 +25,7 @@ export function LookScreen({ code }: { code: string }) {
   const [over, setOver] = useState(false)
   const known = picked !== null
   useEffect(() => {
-    if (!known) navigate(HOME)
+    if (!known) redirect(HOME)
   }, [known])
   if (!picked) return null
 

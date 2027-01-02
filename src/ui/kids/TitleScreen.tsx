@@ -5,7 +5,7 @@ import { FOX } from './art'
 import { useKidLayout } from './layout'
 import { KidButton, SceneImage } from './parts'
 import { rememberKids } from './profile'
-import { playKid, setKidSounds, useKidSounds } from './sounds'
+import { setKidSounds, useKidSounds } from './sounds'
 import { u } from './units'
 import { setVoice, useVoice } from './voice'
 
@@ -49,10 +49,7 @@ export function TitleScreen({ introDone }: { introDone: boolean }) {
         <button
           type="button"
           aria-pressed={sounds}
-          onClick={() => {
-            setKidSounds(!sounds)
-            playKid('move')
-          }}
+          onClick={() => setKidSounds(!sounds)}
           className="kid-pill"
           style={pill}
         >

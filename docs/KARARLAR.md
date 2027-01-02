@@ -1213,3 +1213,14 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   yazıyla kalır.
 - Daha iyi bir kayıt gelince aynı adla bir klasöre konup `npm run voice -- <klasör>` çalıştırılır; değişen dosyanın özeti
   adresinde olduğu için cihazlardaki eski kayıt kendiliğinden yenilenir.
+
+### Çocuk modu: hata avı düzeltmeleri (2027-01-02)
+
+- **Cihaz ne zaman çocuk modunda açılır:** yalnız başlık ekranından ileri gidilince hatırlanır; kendi oyunlarının bir
+  sayfası açılınca unutulur. Başlığa bakıp geri dönmek cihazı bağlamaz.
+- **Gösterilemeyen sayfadan yönlendirme** `redirect` ile yapılır (geçmişte o sayfanın yerini alır); `navigate` ile
+  yapılırsa geri tuşu döngüye girer.
+- **Yıldız son doğru cevapta kaydedilir,** "Devam" beklenmez.
+- **Sorunun sözüne uyan her cevap kabul edilir:** `stops/answers.test.ts` bunu bütün konumlarda chess.js ile denetler.
+  Yeni bir "dokun" sorusu eklenince sözünün anlamı oraya yazılır.
+- **Taş toplamada son hamleden sonra** takasın değeri yalnız o karedeki alışlarla ölçülür.

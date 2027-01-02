@@ -37,6 +37,7 @@ import {
   type NavBadgeCounts,
 } from './navGroups'
 import { Onboarding } from './Onboarding'
+import { rememberKids } from './kids/profile'
 import { HomePage } from './pages/HomePage'
 import { usePhoneLayout } from './phone/phoneLayout'
 import { desktopRoute, useRoute } from './router'
@@ -162,6 +163,8 @@ export default function App() {
       }
     }
     if (route.name === 'import' || route.name === 'kids') return
+    // Somebody is at their own games: the next plain start is not for the child.
+    if (routeUsername) rememberKids(false)
     startBackgroundWork(routeUsername)
     // Runs once per app start (guarded inside), with the user on screen at that moment.
   }, [route.name, routeUsername])

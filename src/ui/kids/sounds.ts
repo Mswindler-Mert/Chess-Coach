@@ -47,6 +47,8 @@ export function setKidSounds(next: boolean): void {
     // Not remembered; still applies until the page is closed.
   }
   listeners.forEach((listener) => listener())
+  // Inside a tap: this wakes the sounds up and lets one be heard, to show that it worked.
+  if (next) makeSound('move')
 }
 
 /** `delay` in seconds. Nothing is kept for later: a sound that cannot be heard now is dropped. */

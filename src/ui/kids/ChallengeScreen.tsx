@@ -6,7 +6,7 @@ import { questionOf } from '../../core/kids/question'
 import { taskOf } from '../../core/kids/session'
 import { stopOf } from '../../core/kids/stops'
 import { t } from '../../i18n'
-import { navigate, type Route } from '../router'
+import { navigate, redirect, type Route } from '../router'
 import { PlaySceneContext } from './art'
 import { setChallenge, useChallenge } from './challenge'
 import { Closing } from './Closing'
@@ -25,7 +25,7 @@ export function ChallengeLink({ code, all }: { code: string; all: KidProgressMap
   useEffect(() => {
     const picked = readChallenge(all, code)
     if (picked) setChallenge(picked)
-    navigate(MAP)
+    redirect(MAP)
   }, [all, code])
   return null
 }
@@ -38,7 +38,7 @@ export function ChallengeScreen({ all }: { all: KidProgressMap }) {
   const [phase, setPhase] = useState<'offer' | 'play' | 'end'>('offer')
   const known = picked !== null
   useEffect(() => {
-    if (!known) navigate(MAP)
+    if (!known) redirect(MAP)
   }, [known])
   if (!picked) return null
 
