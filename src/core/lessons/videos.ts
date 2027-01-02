@@ -2,7 +2,8 @@ import { isVideoId } from './schema'
 import type { LessonVideo } from './types'
 
 export interface CurationConfig {
-  maxVideosPerRun: number
+  /** How many videos the look at the channels may read in a day; pasted links come on top. */
+  maxVideosPerDay: number
   maxAgeDays: number
   /** Only this much of a video is read; keeps one long video from using up the quota. */
   maxVideoSeconds: number
@@ -23,7 +24,7 @@ export function readCurationConfig(input: unknown): CurationConfig {
   const c = input as CurationConfig
   const count = (n: unknown, max: number) =>
     typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= max
-  if (!count(c.maxVideosPerRun, 10)) throw new Error('config: maxVideosPerRun must be 1–10')
+  if (!count(c.maxVideosPerDay, 10)) throw new Error('config: maxVideosPerDay must be 1–10')
   if (!count(c.maxAgeDays, 365)) throw new Error('config: maxAgeDays must be 1–365')
   if (!count(c.maxVideoSeconds, 3600)) throw new Error('config: maxVideoSeconds must be 1–3600')
   if (c.readers?.length !== 2 || !c.readers.every((m) => /^[\w.-]+$/.test(m))) {
@@ -98,6 +99,7 @@ export function selectVideos(
   config: CurationConfig,
   known: ReadonlySet<string>,
   now: number,
+  limit = config.maxVideosPerDay,
 ): LessonVideo[] {
   const keywords = config.openings.flatMap((o) => o.keywords.map(fold))
   const skip = config.skip.map(fold)
@@ -117,7 +119,7 @@ export function selectVideos(
       (a, b) =>
         Number(b.trap) - Number(a.trap) || b.video.publishedAt!.localeCompare(a.video.publishedAt!),
     )
-    .slice(0, config.maxVideosPerRun)
+    .slice(0, Math.max(0, limit))
     .map(({ video }) => video)
 }
 

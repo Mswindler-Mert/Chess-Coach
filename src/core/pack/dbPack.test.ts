@@ -244,4 +244,55 @@ describe('db/pack', () => {
     expect(progressRows.get('pack:p1010')?.box).toBe(2)
     expect(recordCategoryActivityMock).toHaveBeenCalledTimes(2)
   })
+
+  const solvable = async () => {
+    const next = await nextPackPuzzle('alice', {
+      rating: 1010,
+      theme: null,
+      exclude: new Set(),
+      now: 1000,
+      random: () => 0,
+    })
+    return next!.puzzle
+  }
+
+  it('does not count a puzzle solved with a hint, but brings it back the next day', async () => {
+    const before = { rating: 1000, solved: 4, attempts: 9, streak: 2, best: 3 }
+    await savePackStats('alice', before)
+    const after = await savePackResult('alice', await solvable(), true, before, {
+      review: false,
+      hinted: true,
+      now: 1000,
+    })
+    expect(after).toEqual(before)
+    expect(await loadPackStats('alice')).toEqual(before)
+    expect(progressRows.get('pack:p1010')).toMatchObject({ box: 1, dueAt: 1000 + DAY_MS })
+    expect(recordCategoryActivityMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('still counts a wrong answer after a hint', async () => {
+    const after = await savePackResult('alice', await solvable(), false, NEW_STATS, {
+      review: false,
+      hinted: true,
+      now: 1000,
+    })
+    expect(after.attempts).toBe(1)
+    expect(after.rating).toBeLessThan(NEW_STATS.rating)
+  })
+
+  it('keeps endgame stats apart, starting from the puzzle rating', async () => {
+    const puzzles = { rating: 1140, solved: 6, attempts: 8, streak: 2, best: 4 }
+    await savePackStats('alice', puzzles)
+    const start = await loadPackStats('alice', 'endgame')
+    expect(start).toEqual({ ...NEW_STATS, rating: 1140 })
+
+    const after = await savePackResult('alice', await solvable(), true, start, {
+      review: false,
+      track: 'endgame',
+      now: 1000,
+    })
+    expect(after.solved).toBe(1)
+    expect(await loadPackStats('alice', 'endgame')).toEqual(after)
+    expect(await loadPackStats('alice')).toEqual(puzzles)
+  })
 })

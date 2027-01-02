@@ -303,13 +303,13 @@ describe('choosing videos', () => {
       'I Lost To My Boyfriend in Chess...',
     ]
     const videos = [...lessons, ...others].map((title, i) => video(`v${i}`, title))
-    const picked = selectVideos(videos, { ...real, maxVideosPerRun: 10 }, new Set(), NOW)
+    const picked = selectVideos(videos, { ...real, maxVideosPerDay: 10 }, new Set(), NOW)
     expect(picked.map((v) => v.title).sort()).toEqual(lessons.sort())
   })
 
   it('never takes more than the limit', () => {
     const many = Array.from({ length: 9 }, (_, i) => video(`v${i}`, 'Caro-Kann trap'))
-    expect(selectVideos(many, real, new Set(), NOW)).toHaveLength(real.maxVideosPerRun)
+    expect(selectVideos(many, real, new Set(), NOW)).toHaveLength(real.maxVideosPerDay)
   })
 
   it('reads feeds defensively', () => {

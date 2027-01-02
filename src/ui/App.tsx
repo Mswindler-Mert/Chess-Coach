@@ -28,12 +28,7 @@ import {
   VisionPage,
 } from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
-import {
-  hasCompletedOnboarding,
-  markOnboardingCompleted,
-  rememberGroupSection,
-  type NavBadgeCounts,
-} from './navGroups'
+import { rememberGroupSection, type NavBadgeCounts } from './navGroups'
 import { Onboarding } from './Onboarding'
 import { HomePage } from './pages/HomePage'
 import { usePhoneLayout } from './phone/phoneLayout'
@@ -126,11 +121,8 @@ export default function App() {
   const section = activeSection(route)
   const counts = useNavCounts(phone ? null : routeUsername)
 
-  // Auto-open once for a first-time user; afterwards only via the "show tour again" link.
-  const [onboardingState, setOnboardingState] = useState<'auto' | 'open' | 'closed'>('auto')
-  const onboardingOpen =
-    onboardingState === 'open' ||
-    (onboardingState === 'auto' && routeUsername !== null && !hasCompletedOnboarding())
+  // The tour opens from the menu only: a first visit starts with a puzzle, not with reading.
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   useEffect(() => preloadAllPagesIdle(), [])
 
@@ -138,11 +130,8 @@ export default function App() {
     if (section) rememberGroupSection(section)
   }, [section])
 
-  const openOnboarding = useCallback(() => setOnboardingState('open'), [])
-  const closeOnboarding = useCallback(() => {
-    markOnboardingCompleted()
-    setOnboardingState('closed')
-  }, [])
+  const openOnboarding = useCallback(() => setOnboardingOpen(true), [])
+  const closeOnboarding = useCallback(() => setOnboardingOpen(false), [])
 
   useEffect(() => {
     // Allow deep links arriving via `?gameId=...` / `?pgn=...` search params to route to `#/import`.
@@ -212,11 +201,7 @@ export default function App() {
         />
       )}
       {route.name === 'pack' && (
-        <PackPage
-          key={`${route.username}/${route.theme ?? ''}`}
-          username={route.username}
-          initialTheme={route.theme}
-        />
+        <PackPage key={route.username} username={route.username} theme={route.theme} />
       )}
       {route.name === 'endgames' && (
         <EndgamesPage

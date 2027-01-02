@@ -56,6 +56,7 @@ const REASONS: readonly [RegExp, string][] = [
     'Videoyu okuyan servis cevap vermedi. Biraz sonra yeniden gönder.',
   ],
   [/already has a lesson/, 'Bu videonun dersi zaten var.'],
+  [/already waits in/, 'Bu videonun dersi hazır, GitHub’da onayını bekliyor.'],
   [/is not public/, 'Video herkese açık değil ya da silinmiş.'],
   [/not a link/, 'Bu bir YouTube video linki değil.'],
   [

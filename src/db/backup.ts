@@ -21,8 +21,13 @@ import { getEndgameProgress } from './endgames'
 import { invalidateGames } from './games'
 import { getAllReflexBests, reflexKey } from './hanging'
 import { LESSON_PROGRESS_KEY } from './lessons'
-import { getGuideProgress, OPENING_PROGRESS_KEY, TACTIC_PROGRESS_KEY } from './openings'
-import { getAllPackStats, PACK_STATS_KEY } from './pack'
+import {
+  getGuideProgress,
+  OPENING_KNOWN_KEY,
+  OPENING_PROGRESS_KEY,
+  TACTIC_PROGRESS_KEY,
+} from './openings'
+import { ENDGAME_STATS_KEY, getAllPackStats, PACK_STATS_KEY } from './pack'
 import { db, type SettingRecord } from './schema'
 import { getAllVisionBests, visionBestKey } from './vision'
 
@@ -35,6 +40,8 @@ async function readPractice(): Promise<PracticeProgress> {
     reflexBest,
     dailyBreakdown,
     packStats,
+    endgameStats,
+    openingKnown,
   ] = await Promise.all([
     getGuideProgress(OPENING_PROGRESS_KEY),
     getGuideProgress(TACTIC_PROGRESS_KEY),
@@ -43,6 +50,8 @@ async function readPractice(): Promise<PracticeProgress> {
     getAllReflexBests(),
     getDailyBreakdown(),
     getAllPackStats(),
+    getAllPackStats('endgame'),
+    getGuideProgress(OPENING_KNOWN_KEY),
   ])
   return {
     openingProgress,
@@ -52,6 +61,8 @@ async function readPractice(): Promise<PracticeProgress> {
     reflexBest,
     dailyBreakdown,
     packStats,
+    endgameStats,
+    openingKnown,
   }
 }
 
@@ -68,6 +79,8 @@ function mergedPractice(here: PracticeProgress, file: PracticeProgress): Setting
     { key: LESSON_PROGRESS_KEY, value: mergeDone(here.lessonProgress, file.lessonProgress) },
     { key: BREAKDOWN_KEY, value: mergeDailyBreakdown(here.dailyBreakdown, file.dailyBreakdown) },
     { key: PACK_STATS_KEY, value: mergePackStats(here.packStats, file.packStats) },
+    { key: ENDGAME_STATS_KEY, value: mergePackStats(here.endgameStats, file.endgameStats) },
+    { key: OPENING_KNOWN_KEY, value: mergeDone(here.openingKnown, file.openingKnown) },
     ...VISION_MODES.filter((mode) => vision[mode]).map((mode) => ({
       key: visionBestKey(mode),
       value: vision[mode],

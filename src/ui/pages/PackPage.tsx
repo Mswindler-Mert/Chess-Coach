@@ -2,11 +2,13 @@ import { Chess, type Square } from 'chess.js'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Board } from '../Board'
 import { normalizeUsername } from '../../core/api/username'
+import { levelOf, targetPuzzleRating, type PuzzleTrack } from '../../core/levels/levels'
 import { judgeStep, NEW_STATS, type PackStats } from '../../core/pack/session'
 import { PACK_THEMES, type PackPuzzle, type PackTheme } from '../../core/pack/types'
 import { loadPackStats, nextPackPuzzle, savePackResult } from '../../db/pack'
 import { t, type MessageKey } from '../../i18n'
-import { routeHref } from '../router'
+import { LevelBadge } from '../Levels'
+import { redirect } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
 
@@ -14,6 +16,7 @@ const INTRO_DELAY_MS = 350
 const REPLY_DELAY_MS = 320
 const SOLUTION_STEP_MS = 550
 
+const HINT_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 5px rgba(56, 189, 248, 0.95)' }
 const SELECTED_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.55)' }
 const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.4)' }
 const TARGET_STYLE: CSSProperties = {
@@ -88,34 +91,45 @@ function needsUnderpromotionPicker(expectedUci: string | undefined): boolean {
   return promo === 'r' || promo === 'b' || promo === 'n'
 }
 
-export function PackPage({
-  username: rawUsername,
-  initialTheme,
-}: {
-  username: string
-  initialTheme?: string
-}) {
+export function PackPage({ username: rawUsername, theme }: { username: string; theme?: string }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <PackTrainer key={username} username={username} initialTheme={initialTheme} />
+  return <PackTrainer key={username} username={username} theme={parsePackTheme(theme)} />
+}
+
+/** Endgame puzzles have their own level and rating; every other theme belongs to the puzzles. */
+const trackOf = (theme: PackTheme | null): PuzzleTrack =>
+  theme === 'endgame' ? 'endgame' : 'puzzles'
+
+interface PackAttempt {
+  correct: boolean
+  /** A hint was used: solving it does not count. */
+  hinted: boolean
 }
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'empty' }
-  | { kind: 'ready'; puzzle: PackPuzzle; review: boolean; instanceId: number }
+  | { kind: 'error'; theme: PackTheme | null }
+  | { kind: 'empty'; theme: PackTheme | null }
+  | {
+      kind: 'ready'
+      puzzle: PackPuzzle
+      review: boolean
+      instanceId: number
+      theme: PackTheme | null
+    }
 
-function PackTrainer({ username, initialTheme }: { username: string; initialTheme?: string }) {
-  const [theme, setTheme] = useState<PackTheme | null>(() => parsePackTheme(initialTheme))
+function PackTrainer({ username, theme }: { username: string; theme: PackTheme | null }) {
   const [stats, setStats] = useState<PackStats>(NEW_STATS)
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
 
   const mountedRef = useRef(true)
   const statsRef = useRef<PackStats>(NEW_STATS)
   const excludeRef = useRef<Set<string>>(new Set())
+  const trackRef = useRef<PuzzleTrack>(trackOf(theme))
   const fetchSeqRef = useRef(0)
   const instanceSeqRef = useRef(0)
+  const pendingSaveRef = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     mountedRef.current = true
@@ -125,26 +139,28 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
   }, [])
 
   const fetchNext = useCallback(
-    async (targetTheme: PackTheme | null, ratingForQuery?: number) => {
+    async (targetTheme: PackTheme | null, loadStats: boolean) => {
       const seq = ++fetchSeqRef.current
       try {
-        let rating = ratingForQuery
-        if (rating === undefined) {
-          const loaded = await loadPackStats(username)
+        await pendingSaveRef.current
+        if (!mountedRef.current || seq !== fetchSeqRef.current) return
+        let rating = statsRef.current.rating
+        if (loadStats) {
+          const loaded = await loadPackStats(username, trackOf(targetTheme))
           if (!mountedRef.current || seq !== fetchSeqRef.current) return
           statsRef.current = loaded
           setStats(loaded)
           rating = loaded.rating
         }
         const next = await nextPackPuzzle(username, {
-          rating,
+          rating: targetPuzzleRating(rating),
           theme: targetTheme,
           exclude: excludeRef.current,
           now: Date.now(),
         })
         if (!mountedRef.current || seq !== fetchSeqRef.current) return
         if (!next) {
-          setLoadState({ kind: 'empty' })
+          setLoadState({ kind: 'empty', theme: targetTheme })
           return
         }
         excludeRef.current.add(next.puzzle.id)
@@ -154,58 +170,71 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
           puzzle: next.puzzle,
           review: next.review,
           instanceId,
+          theme: targetTheme,
         })
       } catch {
         if (!mountedRef.current || seq !== fetchSeqRef.current) return
-        setLoadState({ kind: 'error' })
+        setLoadState({ kind: 'error', theme: targetTheme })
       }
     },
     [username],
   )
 
   useEffect(() => {
-    const id = window.setTimeout(() => void fetchNext(theme), 0)
+    trackRef.current = trackOf(theme)
+    fetchSeqRef.current++
+    const id = window.setTimeout(() => void fetchNext(theme, true), 0)
     return () => window.clearTimeout(id)
   }, [theme, fetchNext])
 
   const loadNext = useCallback(() => {
     setLoadState({ kind: 'loading' })
-    void fetchNext(theme, statsRef.current.rating)
+    void fetchNext(theme, false)
   }, [fetchNext, theme])
 
   function onThemeChange(nextTheme: PackTheme | null) {
     if (nextTheme === theme) return
     setLoadState({ kind: 'loading' })
-    setTheme(nextTheme)
-    const href = routeHref({
+    trackRef.current = trackOf(nextTheme)
+    redirect({
       name: 'pack',
       username,
       ...(nextTheme ? { theme: nextTheme } : {}),
     })
-    window.history.replaceState(null, '', href)
   }
 
   const handleRecordResult = useCallback(
-    (puzzle: PackPuzzle, review: boolean, correct: boolean) => {
-      void savePackResult(username, puzzle, correct, statsRef.current, {
+    (puzzle: PackPuzzle, review: boolean, { correct, hinted }: PackAttempt) => {
+      const track = trackOf(theme)
+      const prev = pendingSaveRef.current
+      const save = savePackResult(username, puzzle, correct, statsRef.current, {
         review,
+        hinted,
+        track,
         now: Date.now(),
-      }).then((updated) => {
-        if (!mountedRef.current) return
-        statsRef.current = updated
-        setStats(updated)
       })
+        .then((updated) => {
+          // A theme picked meanwhile may belong to the other section, which has its own numbers.
+          if (!mountedRef.current || track !== trackRef.current) return
+          statsRef.current = updated
+          setStats(updated)
+        })
+        .catch(() => undefined)
+      pendingSaveRef.current = prev.then(() => save)
     },
-    [username],
+    [username, theme],
   )
+
+  const shownState: LoadState =
+    loadState.kind !== 'loading' && loadState.theme !== theme ? { kind: 'loading' } : loadState
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {loadState.kind === 'ready' ? (
+      {shownState.kind === 'ready' ? (
         <PackBoard
-          key={loadState.instanceId}
-          puzzle={loadState.puzzle}
-          review={loadState.review}
+          key={shownState.instanceId}
+          puzzle={shownState.puzzle}
+          review={shownState.review}
           stats={stats}
           theme={theme}
           onThemeChange={onThemeChange}
@@ -218,13 +247,13 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
             <StatsAndThemeBar stats={stats} theme={theme} onThemeChange={onThemeChange} />
           </div>
 
-          {loadState.kind === 'loading' && (
+          {shownState.kind === 'loading' && (
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-300">
               {t('pack.loading')}
             </div>
           )}
 
-          {loadState.kind === 'error' && (
+          {shownState.kind === 'error' && (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-rose-800/60 bg-rose-950/25 p-5 text-sm text-rose-200">
               <p>{t('pack.error')}</p>
               <button
@@ -237,7 +266,7 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
             </div>
           )}
 
-          {loadState.kind === 'empty' && (
+          {shownState.kind === 'empty' && (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-300">
               <p>{t('pack.empty')}</p>
               <div className="flex flex-wrap gap-2">
@@ -279,11 +308,8 @@ function StatsAndThemeBar({
 }) {
   return (
     <div className="flex min-w-0 w-full flex-wrap items-center justify-between gap-2.5">
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-950/70 px-2.5 py-1 text-xs">
-          <span className="text-slate-400">{t('pack.rating')}</span>
-          <span className="font-mono font-bold text-slate-100 tabular-nums">{stats.rating}</span>
-        </span>
+      <div className="flex items-center gap-4">
+        <LevelBadge stats={stats} />
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-950/70 px-2.5 py-1 text-xs">
           <span className="text-slate-400">{t('pack.streak')}</span>
           <span className="font-mono font-bold text-emerald-400 tabular-nums">{stats.streak}</span>
@@ -327,7 +353,7 @@ function PackBoard({
   stats: PackStats
   theme: PackTheme | null
   onThemeChange: (next: PackTheme | null) => void
-  onRecordResult: (puzzle: PackPuzzle, review: boolean, correct: boolean) => void
+  onRecordResult: (puzzle: PackPuzzle, review: boolean, attempt: PackAttempt) => void
   onNext: () => void
 }) {
   const boardColors = useBoardColors()
@@ -339,6 +365,11 @@ function PackBoard({
   const [pendingPromotion, setPendingPromotion] = useState<{ from: string; to: string } | null>(
     null,
   )
+
+  const [startLevel] = useState(() => levelOf(stats.solved).level)
+  /** Any hint in this puzzle, and the step whose piece is marked now. */
+  const [hinted, setHinted] = useState(false)
+  const [hintStep, setHintStep] = useState<number | null>(null)
 
   const recordedRef = useRef(false)
   const timersRef = useRef<Set<number>>(new Set())
@@ -411,9 +442,9 @@ function PackBoard({
     (correct: boolean) => {
       if (recordedRef.current) return
       recordedRef.current = true
-      onRecordResult(puzzle, review, correct)
+      onRecordResult(puzzle, review, { correct, hinted })
     },
-    [onRecordResult, puzzle, review],
+    [onRecordResult, puzzle, review, hinted],
   )
 
   const legalTargets = useMemo(() => {
@@ -501,6 +532,13 @@ function PackBoard({
     setSelected(pieceType?.startsWith(myPrefix) ? (square as Square) : null)
   }
 
+  function onHint() {
+    if (!interactive) return
+    setSelected(null)
+    setHinted(true)
+    setHintStep(stepIndex)
+  }
+
   function onShowSolution() {
     if (!interactive) return
     setSelected(null)
@@ -539,6 +577,10 @@ function PackBoard({
     squareStyles[lastMove.from] = LAST_MOVE_STYLE
     squareStyles[lastMove.to] = LAST_MOVE_STYLE
   }
+  const hintSquare = hintStep === stepIndex ? puzzle.solution[stepIndex]?.slice(0, 2) : undefined
+  if (interactive && hintSquare) {
+    squareStyles[hintSquare] = { ...squareStyles[hintSquare], ...HINT_STYLE }
+  }
   if (interactive && selected) {
     squareStyles[selected] = SELECTED_STYLE
     for (const [sq, isCapture] of legalTargets) {
@@ -556,8 +598,11 @@ function PackBoard({
         return t('pack.status.replying')
       case 'wrong':
         return t('pack.status.wrong')
-      case 'solved':
-        return t('pack.status.solved')
+      case 'solved': {
+        const { level } = levelOf(stats.solved)
+        if (level > startLevel) return t('pack.status.levelUp', { level })
+        return hinted ? t('pack.status.solvedHinted') : t('pack.status.solved')
+      }
       case 'showing':
         return t('pack.status.showing')
       case 'revealed':
@@ -647,6 +692,17 @@ function PackBoard({
           {interactive && (
             <button
               type="button"
+              onClick={onHint}
+              disabled={hintSquare !== undefined}
+              className="min-h-10 rounded-lg border border-sky-600/70 bg-sky-950/30 px-3.5 font-medium text-sky-200 transition-colors hover:border-sky-400 disabled:opacity-40"
+            >
+              💡 {t('pack.hint')}
+            </button>
+          )}
+
+          {interactive && (
+            <button
+              type="button"
               onClick={onShowSolution}
               className="min-h-10 rounded-lg border border-slate-600 bg-slate-900 px-3.5 font-medium text-slate-200 transition-colors hover:border-slate-400 hover:text-white"
             >
@@ -664,14 +720,16 @@ function PackBoard({
             </button>
           )}
 
-          <a
-            href={`https://lichess.org/training/${puzzle.lichessId}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900/70 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-          >
-            {t('pack.openLichess')} ↗
-          </a>
+          {finished && (
+            <a
+              href={`https://lichess.org/training/${puzzle.lichessId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900/70 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+            >
+              {t('pack.openLichess')} ↗
+            </a>
+          )}
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">

@@ -293,6 +293,11 @@ export function navigate(route: Route): void {
   window.location.hash = routeHref(route)
 }
 
+/** Goes to another page in this one's place in the history, so "back" skips this one. */
+export function redirect(route: Route): void {
+  window.location.replace(routeHref(route))
+}
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
   useEffect(() => {

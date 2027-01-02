@@ -1066,6 +1066,12 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
 
+### Seri koruması (2027-01-02)
+
+- Kaçan tek bir gün seriyi bozmaz, ama seriye gün olarak da eklenmez. Yeni mola hakkı son moladan 7 gün sonra gelir.
+- Ayrı bir kayıt tutulmaz; `streakOf` bunu etkinlik günlüğünden hesaplar. Bu yüzden eski günler de yeni kurala göre sayılır
+  ve yedek biçimi değişmez.
+
 ### Video okuma ölçümü (2027-01-02)
 
 Adı belli 8 tuzak videosu iş akışıyla tek tek okundu (`gemini-helium` + `gemini-4-hydrogen`). Doğru hamleler model çıktısından
@@ -1101,6 +1107,13 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
 - **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
 
+### İlk dakika: tanıtım yerine bulmaca (2027-01-02)
+
+- İlk girişte 5 adımlık tanıtım kendiliğinden açılmaz; menüdeki "Tanıtımı tekrar göster" ile açılır.
+- Kişisel bulmacalar hazırlanırken (ölçüm: ilki yaklaşık 30 sn) Bugün ekranı paketten bulmaca önerir (`needsWarmup`).
+  İlk kişisel bulmaca çıkınca normal plana döner.
+- Bulmaca yokken gösterilen boş ekranlar da bulmaca paketine götürür.
+
 ### Video okuma zaman aşımı (2027-01-02)
 
 - **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).
@@ -1110,9 +1123,40 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
 - Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.
 
+### Bölüm seviyeleri (2027-01-02)
+
+- **Seviye ile puan ayrı.** Seviye emeği gösterir, hiç düşmez: ipucusuz çözülen 5 yeni bulmaca = 1 seviye (`core/levels`). Puan gücü
+  gösterir, yanlışta düşer. İkisi yan yana yazar. Kilit yok.
+- **Sayılmayanlar:** tekrar gelen bulmaca ve ipucuyla çözülen bulmaca (ertesi gün tekrar gelir). İpucu aldıktan sonra yapılan yanlış yine
+  yanlıştır. Oyun sonu dersi ipucuyla kazanılırsa "çözüldü" olmaz.
+- **Bulmaca ve oyun sonu ayrı ilerler** (`packStats`, `endgameStats`). Paketteki "Oyun sonu" teması oyun sonu bölümüne, öteki temalar
+  bulmacaya yazar. Oyun sonu ilk kez açılınca bulmaca puanından başlar. 7 temel ders "ara sınav" olarak sayılır, seviyeyi değiştirmez.
+- **Açılışta seviye yok**, çünkü 18 varyasyon var: "Aklında 5/18". Yalnız "Kendin dene"de hatasız ve ipucusuz biten sayılır
+  (`openingKnown`); eski "tamamlandı" işaretleri durur ama sayılmaz, çünkü rehberli öğrenmeyi de içeriyorlardı.
+- **Sorular kolaylaştı:** yeni bulmaca puanın 190 altından seçilir (`EASIER_BY`). Elo hesabına göre beklenen doğru oranı %50 yerine %75.
+  Gerçek oran kullanıcıyla ölçülmedi.
+- **Yedek:** iki yeni alan, `packStats` gibi sürüm 2 içinde isteğe bağlı; eski dosyalar okunur. Birleştirmede seviye düşmez.
+
 ### Video okumada eksik alanlar (2027-01-02)
 
 - **Neden:** yanıt şemasında yalnız `found` zorunluydu. Model başlık, açılış, fikir ve kural metinlerini atlayabiliyordu; ders
   hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
+
+### Günlük video taraması (2027-01-02)
+
+- **Ne değişti:** kanallara haftada bir değil her gün 05:17 UTC'de bakılır. Neden: yeni video en çok bir gün bekler ve günlük
+  ücretsiz kota (model başına 20 istek) boşa gitmez. Yeni video yoksa yalnız `find` çalışır; anahtarı gören `read` işi hiç başlamaz.
+- **Günlük sınır 3 video** (`maxVideosPerDay`, eski adı `maxVideosPerRun`). Aynı gün ikinci kez çalışırsa o gün okunanlar düşülür.
+  Linkle istenen video sınıra takılmaz ama sayılır. 3 video en az 6 istek demektir, yeniden denemelerle birlikte kotanın altında kalır.
+- **Aynı video iki kez okunmaz:** ders çıkmayan video iz bırakmıyordu; günlük taramada 14 gün boyunca her gün yeniden okunurdu.
+  Okunanlar `read-log.json`'da tutulur (`scripts/lib/readLog.ts`) ve Actions önbelleğiyle bir çalışmadan ötekine geçer. Okunamayan
+  video (servis meşgul, zaman aşımı) bir kez daha denenir; kota dolduysa (429) hak harcanmaz.
+  - Neden önbellek: dosyayı repoya yazmak `main`'e yazma yetkisi ya da her gün bir PR isterdi. Önbellek 7 gün kullanılmazsa
+    silinir, günlük çalışma onu canlı tutar. Silinirse en kötü ihtimalle son 14 günün videoları bir kez daha okunur; yayındaki ve
+    PR'ı açılmış videolar yine atlanır.
+- **Aynı ders için ikinci PR açılmaz:** tarama bütün `video-ders/` dallarını atlar. Linkle istekte yalnız açık PR'a bakılır
+  (`find` işine `pull-requests: read` eklendi), böylece kapatılmış bir ders yeniden istenebilir.
+- Zamanlanmış iş akışını GitHub, repoda 60 gün hareket olmazsa kendiliğinden kapatır; Actions sayfasından yeniden açılır.
+- Canlıda denenmedi: iş akışı yalnız `main`'de çalışır.

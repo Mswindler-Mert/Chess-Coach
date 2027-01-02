@@ -9,6 +9,7 @@ import { HistoryScreen } from './HistoryScreen'
 import { MoreScreen } from './MoreScreen'
 import { BackButton, Notice, TabBar, type Tab } from './parts'
 import { SettingsScreen } from './SettingsScreen'
+import { gameFromFocus } from '../puzzleFocus'
 import { puzzleFromFocus } from './solveText'
 import { SolveScreen } from './SolveScreen'
 import { TodayScreen } from './TodayScreen'
@@ -96,7 +97,8 @@ function PhoneScreens({
       return screen(<MoreScreen username={username} />, null)
     case 'settings':
       return screen(<SettingsScreen username={username} />, null)
-    case 'puzzles':
+    case 'puzzles': {
+      const gameId = gameFromFocus(route.focus)
       return (
         <div className="ph ph-font">
           <div className="ph-col flex flex-1 flex-col">
@@ -104,11 +106,13 @@ function PhoneScreens({
               key={route.focus ?? ''}
               username={username}
               puzzleId={puzzleFromFocus(route.focus)}
-              backHref={hubHref}
+              gameId={gameId}
+              backHref={gameId ? routeHref({ name: 'game', username, id: gameId }) : hubHref}
             />
           </div>
         </div>
       )
+    }
     default:
       return (
         <div className="ph">

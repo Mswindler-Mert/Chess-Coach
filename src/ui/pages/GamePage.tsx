@@ -40,6 +40,7 @@ import { isImportedGameId } from '../../core/games/importPgn'
 import type { Color, Game, PlayerInfo } from '../../core/games/model'
 import { buildReplay, formatClock, type Replay } from '../../core/games/replay'
 import { isSparringGameId } from '../../core/rivals/saveSparring'
+import { generatePuzzles } from '../../core/training/puzzles'
 import { getAnalysis } from '../../db/analyses'
 import { getGame, getGameFilter } from '../../db/games'
 import type { AnalysisRecord } from '../../db/schema'
@@ -66,6 +67,7 @@ import {
   formatMoveBadge,
   formatPlayedReason,
 } from '../moveText'
+import { focusOfGame } from '../puzzleFocus'
 import { routeHref } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
@@ -254,6 +256,10 @@ function ReplayView({
   const moments = useMemo(
     () => (analysis ? keyMoments(analysis.moves, game.userColor) : []),
     [analysis, game.userColor],
+  )
+  const puzzleCount = useMemo(
+    () => (analysis && review ? generatePuzzles(game, replay, analysis, review.motifs).length : 0),
+    [analysis, game, replay, review],
   )
   const prevCritical = useMemo(() => prevCriticalPly(moments, ply), [moments, ply])
   const nextCritical = useMemo(() => nextCriticalPly(moments, ply), [moments, ply])
@@ -983,6 +989,18 @@ function ReplayView({
                     }}
                     onClose={exitPv}
                   />
+                )}
+                {puzzleCount > 0 && (
+                  <a
+                    href={routeHref({
+                      name: 'puzzles',
+                      username: game.username,
+                      focus: focusOfGame(game.id),
+                    })}
+                    className="grid min-h-12 place-items-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white transition-colors hover:bg-emerald-500"
+                  >
+                    {t('viewer.solveMistakes', { count: puzzleCount })}
+                  </a>
                 )}
                 <MoveInsight
                   game={game}
