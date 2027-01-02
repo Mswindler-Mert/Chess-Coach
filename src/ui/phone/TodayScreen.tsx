@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PlanItem } from '../../core/training/daily'
+import { needsWarmup, type PlanItem } from '../../core/training/daily'
 import { isAbortError } from '../../core/util/chunked'
 import { loadToday, type TodayData } from '../../db/phone'
 import { analysisRunner } from '../../engine/runner'
@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { useAnalysisRunner } from '../analysisStyles'
 import { routeHref, type Route } from '../router'
 import { LessonCard } from './LessonCard'
+import { LevelsRow } from './LevelsRow'
 import { Icon, Notice, PieceIcon, ScreenHeader } from './parts'
 import { pathLine, pathPoints } from './pathLayout'
 import type { GameSync } from './useGameSync'
@@ -78,10 +79,15 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
   const now = path.findIndex((step) => !step.done)
   const next = path[now]
   const hasPuzzles = path.some((step) => step.item.kind === 'puzzles')
+  const analyzing = runner.status === 'running' && runner.username === username
+  const warmup = needsWarmup(
+    path.map((step) => step.item),
+    sync.status === 'running' || analyzing,
+  )
   const status = !hasPuzzles
     ? sync.status === 'running'
       ? t('phone.today.syncing')
-      : runner.status === 'running' && runner.username === username
+      : analyzing
         ? t('phone.today.analyzing')
         : sync.error
           ? t(sync.error, { username })
@@ -96,7 +102,14 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
         {streak.current > 0 && (
           <span className="flex shrink-0 items-center gap-1.5 text-xl font-extrabold text-(--ph-main)">
             <Icon name="flame" />
-            {t('phone.today.streak', { days: streak.current })}
+            <span className="flex flex-col leading-tight">
+              {t('phone.today.streak', { days: streak.current })}
+              {streak.rested && (
+                <span className="text-sm font-bold text-(--ph-muted)">
+                  {t('phone.today.rested')}
+                </span>
+              )}
+            </span>
           </span>
         )}
         <a
@@ -109,10 +122,11 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
       </ScreenHeader>
 
       <main className="flex flex-1 flex-col gap-4 px-5 pb-6">
+        <LevelsRow username={username} />
         <LessonCard username={username} />
         <div
           className="ph-path"
-          style={{ minHeight: path.length * 68, maxHeight: path.length * 112 }}
+          style={{ minHeight: path.length * 76, maxHeight: path.length * 112 }}
         >
           <div className="ph-path-steps">
             <svg
@@ -181,10 +195,16 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
             </p>
           )}
           <a
-            href={routeHref(next ? routeOf(next.item, username) : { name: 'puzzles', username })}
+            href={routeHref(
+              warmup
+                ? { name: 'pack', username }
+                : next
+                  ? routeOf(next.item, username)
+                  : { name: 'puzzles', username },
+            )}
             className="ph-btn ph-btn-main"
           >
-            {next ? t('phone.today.start') : t('phone.today.again')}
+            {warmup ? t('warmup.phoneCta') : next ? t('phone.today.start') : t('phone.today.again')}
           </a>
         </div>
       </main>

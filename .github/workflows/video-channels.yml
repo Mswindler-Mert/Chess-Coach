@@ -68,7 +68,7 @@ jobs:
           git commit -m 'chore(lessons): change the followed channels'
           git push origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" --title 'Video kanalları: takip listesi' \
-            --body "$(printf 'Uygulamadan istenen değişiklik. Birleştirince haftalık tarama yeni listeyle çalışır.\n\nCloses #%s' "$ISSUE")"
+            --body "$(printf 'Uygulamadan istenen değişiklik. Birleştirince günlük tarama yeni listeyle çalışır.\n\nCloses #%s' "$ISSUE")"
 
   answer:
     needs: [resolve, propose]

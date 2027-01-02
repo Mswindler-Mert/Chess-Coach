@@ -150,6 +150,10 @@ export function SettingsScreen({ username }: { username: string }) {
           </Group>
         )}
 
+        <a href={routeHref({ name: 'journey' })} className="ph-btn min-h-14!">
+          {t('journey.title')}
+        </a>
+
         <BackupPanel onImported={() => window.location.reload()} />
 
         <a href={routeHref({ name: 'home' })} className="ph-btn min-h-14!">

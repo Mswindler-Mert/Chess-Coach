@@ -15,6 +15,8 @@ import {
   GamesPage,
   HangingPage,
   ImportPage,
+  JourneyPage,
+  KidsApp,
   MatesPage,
   OpeningsPage,
   OverviewPage,
@@ -28,13 +30,9 @@ import {
   VisionPage,
 } from './lazyPages'
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
-import {
-  hasCompletedOnboarding,
-  markOnboardingCompleted,
-  rememberGroupSection,
-  type NavBadgeCounts,
-} from './navGroups'
+import { rememberGroupSection, type NavBadgeCounts } from './navGroups'
 import { Onboarding } from './Onboarding'
+import { rememberKids } from './kids/profile'
 import { HomePage } from './pages/HomePage'
 import { usePhoneLayout } from './phone/phoneLayout'
 import { desktopRoute, useRoute } from './router'
@@ -127,23 +125,18 @@ export default function App() {
   const section = activeSection(route)
   const counts = useNavCounts(phone ? null : routeUsername)
 
-  // Auto-open once for a first-time user; afterwards only via the "show tour again" link.
-  const [onboardingState, setOnboardingState] = useState<'auto' | 'open' | 'closed'>('auto')
-  const onboardingOpen =
-    onboardingState === 'open' ||
-    (onboardingState === 'auto' && routeUsername !== null && !hasCompletedOnboarding())
+  // The tour opens from the menu only: a first visit starts with a puzzle, not with reading.
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
 
-  useEffect(() => preloadAllPagesIdle(), [])
+  const kids = route.name === 'kids'
+  useEffect(() => (kids ? undefined : preloadAllPagesIdle()), [kids])
 
   useEffect(() => {
     if (section) rememberGroupSection(section)
   }, [section])
 
-  const openOnboarding = useCallback(() => setOnboardingState('open'), [])
-  const closeOnboarding = useCallback(() => {
-    markOnboardingCompleted()
-    setOnboardingState('closed')
-  }, [])
+  const openOnboarding = useCallback(() => setOnboardingOpen(true), [])
+  const closeOnboarding = useCallback(() => setOnboardingOpen(false), [])
 
   useEffect(() => {
     // Allow deep links arriving via `?gameId=...` / `?pgn=...` search params to route to `#/import`.
@@ -159,10 +152,20 @@ export default function App() {
         return
       }
     }
-    if (route.name === 'import') return
+    if (route.name === 'import' || route.name === 'kids') return
+    // Somebody is at their own games: the next plain start is not for the child.
+    if (routeUsername) rememberKids(false)
     startBackgroundWork(routeUsername)
     // Runs once per app start (guarded inside), with the user on screen at that moment.
   }, [route.name, routeUsername])
+
+  if (route.name === 'kids') {
+    return (
+      <Suspense fallback={<p className="p-5 text-slate-300">{t('app.loading')}</p>}>
+        <KidsApp route={route} />
+      </Suspense>
+    )
+  }
 
   if (!routeUsername) {
     return (
@@ -180,6 +183,10 @@ export default function App() {
                 timestamps={route.timestamps}
                 analyze={route.analyze}
               />
+            </Suspense>
+          ) : route.name === 'journey' ? (
+            <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
+              <JourneyPage />
             </Suspense>
           ) : (
             <HomePage />
@@ -213,11 +220,7 @@ export default function App() {
         />
       )}
       {route.name === 'pack' && (
-        <PackPage
-          key={`${route.username}/${route.theme ?? ''}`}
-          username={route.username}
-          initialTheme={route.theme}
-        />
+        <PackPage key={route.username} username={route.username} theme={route.theme} />
       )}
       {route.name === 'endgames' && (
         <EndgamesPage

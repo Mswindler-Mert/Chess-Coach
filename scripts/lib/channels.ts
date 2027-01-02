@@ -25,7 +25,7 @@ export async function changeChannels(
   const id = 'id' in channel ? channel.id : channelIdFromPage(await get(handleUrl(channel.handle)))
   if (!id) throw new Error('the channel page has no id')
   if (action === 'remove') return removeChannel(config, id)
-  // The feed is what the weekly run reads, so a channel without one is of no use.
+  // The feed is what the daily run reads, so a channel without one is of no use.
   const name = channelNameFromFeed(
     await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`),
   )

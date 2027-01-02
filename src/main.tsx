@@ -10,11 +10,13 @@ import App from './ui/App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { initNativeApp } from './ui/nativeApp'
 import { SceneBackdrop } from './ui/SceneBackdrop'
+import { openLastProfile } from './ui/kids/profile'
 import { initPhoneLayout } from './ui/phone/phoneLayout'
 import { openSharedVideo } from './ui/sharedVideo'
 import { applyTheme } from './ui/theme'
 
 document.documentElement.lang = getLanguage()
+openLastProfile()
 initPhoneLayout()
 applyTheme()
 void initNativeApp()

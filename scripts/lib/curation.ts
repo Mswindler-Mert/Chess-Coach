@@ -16,6 +16,17 @@ import {
 import { explainRejection } from '../../src/core/lessons/requests'
 import { PROMPT_VERSION, readVideo } from './gemini'
 import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
+import {
+  addTry,
+  exhaustedReader,
+  finishedIds,
+  loadQuotaDays,
+  loadReadLog,
+  markQuotaDay,
+  readToday,
+  saveReadLog,
+  utcDay,
+} from './readLog'
 
 // The steps of the pipeline. Each one only reads what the step before left in `work`, so they can
 // run as separate jobs with separate rights: find → read (key) → check → open the PR (write).
@@ -30,6 +41,8 @@ export const writeAnswer = async (work: string, errors: readonly string[]): Prom
 }
 
 const VIDEOS = 'videos.json'
+/** Kept between runs by the workflow; see `readLog.ts`. */
+export const READ_LOG = 'read-log.json'
 const readsFile = (id: string) => `reads-${id}.json`
 
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'))
@@ -65,8 +78,10 @@ export interface FindOptions {
   lessonsDir?: string
   /** A pasted link: read just this video instead of looking at the channels. */
   link?: string
-  /** Output of `git ls-remote --heads`: videos already waiting in a PR. */
+  /** Output of `git ls-remote --heads`: videos that already had a PR, merged or not. */
   branches?: string
+  /** Branches of the open PRs: a video waiting there is not read again, not even on request. */
+  openBranches?: string
 }
 
 /** Step 1: decides which videos to read. Needs no key and no rights. */
@@ -79,6 +94,9 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     const id = videoIdFromLink(link)
     if (!id) throw new Error('that is not a link to a YouTube video')
     if (published.has(id)) throw new Error(`video ${id} already has a lesson`)
+    if (idsInBranches(options.openBranches ?? '').has(id)) {
+      throw new Error(`video ${id} already waits in a pull request`)
+    }
     const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)
     const response = await options.fetch(`https://www.youtube.com/oembed?format=json&url=${watch}`)
     if (!response.ok) throw new Error(`video ${id} is not public (HTTP ${response.status})`)
@@ -96,9 +114,24 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     for (const channel of config.channels.filter((c) => c.enabled)) {
       found.push(...(await channelVideos(channel, options.fetch, log)))
     }
-    const known = new Set([...published, ...idsInBranches(options.branches ?? '')])
-    videos = selectVideos(found, config, known, options.now)
-    log(`${found.length} videos in the feeds, ${videos.length} to read`)
+    const readLogPath = join(work, READ_LOG)
+    const [readLog, quota] = await Promise.all([
+      loadReadLog(readLogPath),
+      loadQuotaDays(readLogPath),
+    ])
+    const blocked = exhaustedReader(quota, config.readers, options.now)
+    if (blocked) {
+      videos = []
+      log(`quota already exhausted today for ${blocked}; skipping channel scan`)
+    } else {
+      const waiting = [options.branches, options.openBranches].flatMap((text) => [
+        ...idsInBranches(text ?? ''),
+      ])
+      const known = new Set([...published, ...waiting, ...finishedIds(readLog)])
+      const left = config.maxVideosPerDay - readToday(readLog, options.now)
+      videos = selectVideos(found, config, known, options.now, left)
+      log(`${found.length} videos in the feeds, ${videos.length} to read`)
+    }
   }
   await mkdir(work, { recursive: true })
   await writeFile(join(work, VIDEOS), JSON.stringify(videos, null, 2))
@@ -115,6 +148,8 @@ export interface ReadOptions {
   apiKey: string
   sleep: (ms: number) => Promise<void>
   log: Log
+  /** For the day written into the log; tests set it. */
+  clock?: () => number
 }
 
 /**
@@ -125,28 +160,64 @@ export async function readTwice(options: ReadOptions): Promise<number> {
   let done = 0
   const failures: string[] = []
   const { work, config, log } = options
+  const now = () => (options.clock ?? Date.now)()
   const end = Date.now() + READ_BUDGET_MS
+  const readLogPath = join(work, READ_LOG)
+  // Saved after every video, so a run that is cut off still remembers what it did.
+  let [readLog, quota] = await Promise.all([loadReadLog(readLogPath), loadQuotaDays(readLogPath)])
+  const remember = async (id: string, read: boolean) => {
+    const timestamp = now()
+    readLog = addTry(readLog, id, read, timestamp)
+    const today = utcDay(timestamp)
+    const active = Object.fromEntries(Object.entries(quota).filter(([, d]) => d === today))
+    await saveReadLog(readLogPath, readLog, active)
+  }
   const videos = await readVideos(work)
+  const blocked = exhaustedReader(quota, config.readers, now())
+  if (blocked) {
+    const message = `Gemini answered HTTP 429 for ${blocked}: quota already exhausted today`
+    for (const { id } of videos) {
+      await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
+    }
+    failures.push(message)
+    log(`stopped: ${message}`)
+    await writeAnswer(work, failures)
+    return 0
+  }
   for (const [i, { id }] of videos.entries()) {
     // An even share of the time that is left, so one slow video cannot use up the others' turn.
     const deadline = Date.now() + Math.floor((end - Date.now()) / (videos.length - i))
+    let activeModel: string = config.readers[0]
     try {
       const reads: unknown[] = []
       for (const model of config.readers) {
+        activeModel = model
         const started = Date.now()
         const request = { videoId: id, model, maxSeconds: config.maxVideoSeconds }
         reads.push(await readVideo(request, { ...options, deadline }))
         log(`${id}: ${model} took ${Math.round((Date.now() - started) / 1000)} s`)
       }
       await writeFile(join(work, readsFile(id)), JSON.stringify({ reads }, null, 2))
+      await remember(id, true)
       log(`${id}: read twice`)
       done++
     } catch (error) {
-      // One bad video must not stop the others.
+      // One bad video must not stop the others, except when the daily quota is used up.
       const message = error instanceof Error ? error.message : 'unknown problem'
       await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
       failures.push(message)
       log(`${id}: ${message}`)
+      if (message.includes('HTTP 429')) {
+        // Stop before burning quota on more videos, and leave every skipped video with a reads file
+        // (and no logged try) so downstream steps still work cleanly.
+        for (const rest of videos.slice(i + 1)) {
+          await writeFile(join(work, readsFile(rest.id)), JSON.stringify({ error: message }))
+        }
+        quota = markQuotaDay(quota, activeModel, now())
+        await saveReadLog(readLogPath, readLog, quota)
+        break
+      }
+      await remember(id, false)
     }
   }
   if (done === 0) await writeAnswer(work, failures)

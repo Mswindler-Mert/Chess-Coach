@@ -53,7 +53,7 @@ const GROUP_DESCRIPTIONS: Record<NavGroupId, MessageKey> = {
   lessons: 'onboarding.step3.lessons',
 }
 
-/** 5-step welcome modal shown on a device's first visit, and reopenable from the menu. */
+/** 5-step tour of the app, opened from the menu. */
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const [stepIndex, setStepIndex] = useState(0)
   const total = STEPS.length

@@ -41,6 +41,7 @@ async function find() {
     log,
     link: env.VIDEO_LINK?.trim() || undefined,
     branches: env.KNOWN_BRANCHES,
+    openBranches: env.OPEN_BRANCHES,
   })
   await output({ count: String(videos.length) })
 }

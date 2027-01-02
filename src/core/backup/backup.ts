@@ -1,12 +1,17 @@
 import type { GameAnalysis } from '../analysis/types'
 import { MAX_RATING, MIN_RATING, type PackStats } from '../pack/session'
+import { mergeKidProgress, readKidProgress, type KidProgress } from '../kids/progress'
+import { mergeVisits, readVisit, type Visit } from '../kids/visits'
 import type { ActivityLog, DailyBreakdownLog, DailyCounts } from '../training/daily'
 import type { PuzzleProgress } from '../training/leitner'
 import { VISION_MODES, type VisionMode } from '../training/vision'
 
 export const BACKUP_FORMAT = 'chess-coach-backup'
-/** Version 2 added everything in `PracticeProgress`; version 1 files are still read. */
-export const BACKUP_VERSION = 2
+/**
+ * Version 2 added everything in `PracticeProgress`, version 3 the progress of the kids mode, version 4
+ * how its visits went. Older files are still read.
+ */
+export const BACKUP_VERSION = 4
 
 /** One stored analysis, as in the database. */
 export interface BackupAnalysis extends GameAnalysis {
@@ -43,6 +48,10 @@ export interface PracticeProgress {
   dailyBreakdown: DailyBreakdownLog
   /** Puzzle pack rating and counters, by username. */
   packStats: Record<string, PackStats>
+  /** The same for endgame puzzles, which have their own rating and level. */
+  endgameStats: Record<string, PackStats>
+  /** Opening lines played from memory without a mistake or a hint. */
+  openingKnown: Record<string, boolean>
 }
 
 /**
@@ -59,6 +68,10 @@ export interface Backup extends PracticeProgress {
   puzzleProgress: PuzzleProgress[]
   endgameProgress: Record<string, EndgameProgress>
   activityLog: ActivityLog
+  /** Kids mode, one record per stop (since version 3). */
+  kidProgress: KidProgress[]
+  /** Kids mode, one record per visit (since version 4). */
+  kidVisits: Visit[]
 }
 
 export type BackupCheck =
@@ -156,11 +169,10 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
   const visionBest = read(data.visionBest, isScore)
   const reflexBest = read(data.reflexBest, isReflexBest)
   const days = read(data.dailyBreakdown, isDailyCounts)
-  // Added after version 2 shipped: missing `packStats` in older v1/v2 files reads as empty.
-  const packStats =
-    data.packStats === undefined
-      ? (Object.create(null) as Record<string, PackStats>)
-      : read(data.packStats, isPackStats)
+  // Added after version 2 shipped: missing in older files, which then read as empty.
+  const packStats = read(data.packStats === undefined ? {} : data.packStats, isPackStats)
+  const endgameStats = read(data.endgameStats === undefined ? {} : data.endgameStats, isPackStats)
+  const openingKnown = read(data.openingKnown === undefined ? {} : data.openingKnown, isBoolean)
   if (
     !openingProgress ||
     !tacticProgress ||
@@ -168,7 +180,9 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
     !visionBest ||
     !reflexBest ||
     !days ||
-    !packStats
+    !packStats ||
+    !endgameStats ||
+    !openingKnown
   ) {
     return null
   }
@@ -180,6 +194,8 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
     reflexBest,
     dailyBreakdown: mergeDailyBreakdown({}, days),
     packStats,
+    endgameStats,
+    openingKnown,
   }
 }
 
@@ -191,6 +207,28 @@ const NO_PRACTICE: Record<keyof PracticeProgress, object> = {
   reflexBest: {},
   dailyBreakdown: {},
   packStats: {},
+  endgameStats: {},
+  openingKnown: {},
+}
+
+/** Reads the kids' stops; null when any record is damaged. A stop listed twice is combined. */
+function readKids(value: unknown): KidProgress[] | null {
+  if (!Array.isArray(value)) return null
+  const stops = new Map<string, KidProgress>()
+  for (const entry of value) {
+    const record = readKidProgress(entry)
+    if (!record) return null
+    const known = stops.get(record.stopId)
+    stops.set(record.stopId, known ? mergeKidProgress(known, record) : record)
+  }
+  return [...stops.values()]
+}
+
+/** Reads the kids' visits; null when any record is damaged. */
+function readVisits(value: unknown): Visit[] | null {
+  if (!Array.isArray(value)) return null
+  const visits = value.map(readVisit)
+  return visits.every((v) => v !== null) ? mergeVisits([], visits) : null
 }
 
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
@@ -202,7 +240,10 @@ export function readBackup(text: string): BackupCheck {
     return { ok: false, error: 'not-json' }
   }
   if (!isObject(data) || data.format !== BACKUP_FORMAT) return { ok: false, error: 'format' }
-  if (data.version !== 1 && data.version !== BACKUP_VERSION) return { ok: false, error: 'version' }
+  const { version } = data
+  if (version !== 1 && version !== 2 && version !== 3 && version !== BACKUP_VERSION) {
+    return { ok: false, error: 'version' }
+  }
   const { analyses, puzzleProgress, endgameProgress, activityLog, usernames } = data
   if (
     !Array.isArray(analyses) ||
@@ -218,8 +259,12 @@ export function readBackup(text: string): BackupCheck {
   }
   const endgames = cleanRecord(endgameProgress, isEndgameProgress)
   const activity = cleanRecord(activityLog, isFiniteNumber)
-  const practice = readPractice(data.version === 1 ? NO_PRACTICE : data)
-  if (!endgames || !activity || !practice) return { ok: false, error: 'shape' }
+  const practice = readPractice(version === 1 ? NO_PRACTICE : data)
+  const kidProgress = version >= 3 ? readKids(data.kidProgress) : []
+  const kidVisits = version >= 4 ? readVisits(data.kidVisits) : []
+  if (!endgames || !activity || !practice || !kidProgress || !kidVisits) {
+    return { ok: false, error: 'shape' }
+  }
   return {
     ok: true,
     backup: {
@@ -228,6 +273,8 @@ export function readBackup(text: string): BackupCheck {
       endgameProgress: endgames,
       activityLog: activity,
       ...practice,
+      kidProgress,
+      kidVisits,
     },
   }
 }
@@ -339,10 +386,17 @@ export function mergeDailyBreakdown(
   return merged
 }
 
-/** Puzzle pack stats per user: the device with more attempts wins. */
+/**
+ * Puzzle stats per user: the device with more attempts wins. Solved puzzles and the best streak keep
+ * the higher number, so a level never goes down.
+ */
 export function mergePackStats(
   a: Record<string, PackStats>,
   b: Record<string, PackStats>,
 ): Record<string, PackStats> {
-  return mergeRecords(a, b, (x, y) => (y.attempts > x.attempts ? y : x))
+  return mergeRecords(a, b, (x, y) => ({
+    ...(y.attempts > x.attempts ? y : x),
+    solved: Math.max(x.solved, y.solved),
+    best: Math.max(x.best, y.best),
+  }))
 }

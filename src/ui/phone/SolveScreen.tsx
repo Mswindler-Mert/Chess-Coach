@@ -31,11 +31,14 @@ const ARROW_BAD = '#ff4d6a'
 export function SolveScreen({
   username,
   puzzleId,
+  gameId,
   backHref,
 }: {
   username: string
   /** Solve only this one ("solve this mistake"). */
   puzzleId?: string
+  /** Solve only this game's mistakes. */
+  gameId?: string
   /** Where the user came from. */
   backHref: string
 }) {
@@ -46,6 +49,7 @@ export function SolveScreen({
       key={attempt}
       username={username}
       puzzleId={puzzleId}
+      gameId={gameId}
       backHref={backHref}
       onReload={() => setAttempt((n) => n + 1)}
     />
@@ -55,15 +59,17 @@ export function SolveScreen({
 function SolveVisit({
   username,
   puzzleId,
+  gameId,
   backHref,
   onReload,
 }: {
   username: string
   puzzleId?: string
+  gameId?: string
   backHref: string
   onReload: () => void
 }) {
-  const visit = usePuzzleSession(username, ALL_PUZZLES, puzzleId)
+  const visit = usePuzzleSession(username, ALL_PUZZLES, puzzleId, gameId)
   const { set, plan, progress, current } = visit
   if (!set || !plan || !progress) return <Notice title={t('phone.loading')} />
   if (!current) {
@@ -82,8 +88,8 @@ function SolveVisit({
       current={current}
       backHref={backHref}
       round={
-        puzzleId
-          ? { start: 0, goal: 1 }
+        puzzleId || gameId
+          ? { start: 0, goal: puzzleId ? 1 : set.puzzles.length }
           : roundOf(
               countDoneToday(progress.values(), new Date(visit.now)).puzzles,
               plan.due + plan.fresh,
@@ -124,9 +130,14 @@ function NoPuzzles({
               : t('phone.solve.noGames')
       }
       action={
-        <a href={routeHref({ name: 'overview', username })} className="ph-btn">
-          {t('phone.solve.toToday')}
-        </a>
+        <div className="flex flex-col gap-4">
+          <a href={routeHref({ name: 'pack', username })} className="ph-btn ph-btn-main">
+            {t('warmup.pack')}
+          </a>
+          <a href={routeHref({ name: 'overview', username })} className="ph-btn">
+            {t('phone.solve.toToday')}
+          </a>
+        </div>
       }
     />
   )

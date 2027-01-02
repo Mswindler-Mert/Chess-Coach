@@ -36,6 +36,7 @@ import {
 } from '../moveText'
 import { recurringClusterForPuzzle } from '../../core/training/recurringMistakes'
 import { formatRecurringClusterSignature } from '../gameViewModel'
+import { gameFromFocus } from '../puzzleFocus'
 import { usePuzzleAttempt, usePuzzleSession, type Answer, type OnAnswered } from '../puzzleSession'
 import { routeHref } from '../router'
 import { playMoveSan } from '../sound'
@@ -72,12 +73,18 @@ export function PuzzlePage({
   focus,
 }: {
   username: string
-  /** A phase to preselect, e.g. from the dashboard's weekly focus. */
+  /** What to practise: a phase, a motif, a rival or one game's mistakes. */
   focus?: string
 }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <PuzzleTrainer username={username} initialFilter={filterFromFocus(focus)} />
+  return (
+    <PuzzleTrainer
+      username={username}
+      initialFilter={filterFromFocus(focus)}
+      gameId={gameFromFocus(focus)}
+    />
+  )
 }
 
 function filterFromFocus(focus: string | undefined): PuzzleFilter {
@@ -89,9 +96,12 @@ function filterFromFocus(focus: string | undefined): PuzzleFilter {
 function PuzzleTrainer({
   username,
   initialFilter,
+  gameId,
 }: {
   username: string
   initialFilter: PuzzleFilter
+  /** Only this game's mistakes; the filters and statistics stay hidden then. */
+  gameId?: string
 }) {
   const [filter, setFilter] = useState<PuzzleFilter>(initialFilter)
   const {
@@ -110,13 +120,13 @@ function PuzzleTrainer({
     onPrev,
     onNext,
     resetHistory,
-  } = usePuzzleSession(username, filter)
+  } = usePuzzleSession(username, filter, undefined, gameId)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [srOpen, setSrOpen] = useState(false)
   const [patterns, setPatterns] = useState<ErrorPattern[]>([])
 
   useEffect(() => {
-    if (!set) return
+    if (!set || gameId) return
     const controller = new AbortController()
     loadErrorPatterns(set.puzzles, now, { signal: controller.signal })
       .then((found) => {
@@ -126,7 +136,7 @@ function PuzzleTrainer({
         if (!isAbortError(error)) throw error
       })
     return () => controller.abort()
-  }, [set, now])
+  }, [set, now, gameId])
 
   const srSummary = useMemo(
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
@@ -141,22 +151,20 @@ function PuzzleTrainer({
     () => (current && recurringReport ? recurringClusterForPuzzle(current, recurringReport) : null),
     [current, recurringReport],
   )
-  const activeRecurringRank =
-    activeRecurring && recurringReport
-      ? (recurringReport.rankByKey.get(activeRecurring.key) ?? 1)
-      : null
+  const recurring = activeRecurring ?? topRecurring
 
   function onFilter(next: PuzzleFilter) {
     setFilter(next)
     resetHistory()
   }
 
+  const gameHref = gameId ? routeHref({ name: 'game', username, id: gameId }) : undefined
   const back = (
     <a
-      href={routeHref({ name: 'games', username })}
+      href={gameHref ?? routeHref({ name: 'games', username })}
       className="self-start text-sm text-emerald-400 hover:underline"
     >
-      ← {t('nav.backToGames')}
+      ← {gameHref ? t('puzzles.game.back') : t('nav.backToGames')}
     </a>
   )
 
@@ -186,7 +194,13 @@ function PuzzleTrainer({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <header className="flex min-w-0 flex-col gap-2">
+      {gameId && (
+        <header className="flex flex-col gap-1">
+          {back}
+          <h1 className="text-2xl font-bold">{t('puzzles.game.title')}</h1>
+        </header>
+      )}
+      <header className="flex min-w-0 flex-col gap-2" hidden={Boolean(gameId)}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="min-w-0 break-words text-2xl font-bold">{t('puzzles.title')}</h1>
@@ -266,40 +280,17 @@ function PuzzleTrainer({
         </div>
       )}
 
-      {topRecurring && (
-        <section className="flex flex-col gap-1.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono font-bold tracking-wider text-amber-300 uppercase">
-                🎯 {t('puzzles.recurring.title')}
-              </span>
-              <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono font-semibold text-amber-100">
-                {t('puzzles.recurring.badge', { rank: 1, count: topRecurring.count })}
-              </span>
-              <span className="font-semibold text-slate-100">
-                {formatRecurringClusterSignature(topRecurring)}
-              </span>
-            </div>
-            {activeRecurring && activeRecurringRank !== null && (
-              <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-200">
-                {t('puzzles.recurring.badge', {
-                  rank: activeRecurringRank,
-                  count: activeRecurring.count,
-                })}
-              </span>
-            )}
-          </div>
-          <p className="text-slate-300">
-            {activeRecurring
-              ? t('puzzles.recurring.activeHint', {
-                  count: activeRecurring.count,
-                  signature: formatRecurringClusterSignature(activeRecurring),
-                })
-              : t('puzzles.recurring.summary', {
-                  loss: Math.round(topRecurring.avgWinLoss),
-                })}
-          </p>
-        </section>
+      {recurring && !gameId && (
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg border-l-[3px] border-amber-400/80 bg-amber-950/20 px-3 py-1.5 text-sm text-slate-300">
+          <span>
+            {t(activeRecurring ? 'puzzles.recurring.active' : 'puzzles.recurring.top', {
+              count: recurring.count,
+            })}
+          </span>
+          <strong className="font-semibold text-slate-100">
+            {formatRecurringClusterSignature(recurring)}
+          </strong>
+        </p>
       )}
 
       {current ? (
@@ -314,7 +305,9 @@ function PuzzleTrainer({
           canPrev={canPrev}
           canNext={canNext}
           session={session}
-          pattern={patternOf(current.id, patterns)}
+          goal={gameId ? filtered : SESSION_GOAL}
+          gameHref={gameHref}
+          pattern={gameId ? null : patternOf(current.id, patterns)}
           onPracticePattern={(motif) => onFilter({ ...filter, motif })}
           onAnswered={onAnswered}
           onPrev={onPrev}
@@ -331,12 +324,20 @@ function PuzzleTrainer({
                   ? t('puzzles.empty.filtered')
                   : t('puzzles.empty.done', { waiting: plan.waiting })}
           </p>
-          <a
-            href={routeHref({ name: 'games', username })}
-            className="self-start text-emerald-400 hover:underline"
-          >
-            {t('puzzles.goToGames')}
-          </a>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a
+              href={routeHref({ name: 'pack', username })}
+              className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 font-semibold text-white transition-colors hover:bg-emerald-500"
+            >
+              {t('warmup.pack')}
+            </a>
+            <a
+              href={routeHref({ name: 'games', username })}
+              className="text-emerald-400 hover:underline"
+            >
+              {t('puzzles.goToGames')}
+            </a>
+          </div>
         </div>
       )}
 
@@ -433,6 +434,8 @@ function PuzzleBoard({
   canPrev,
   canNext,
   session,
+  goal,
+  gameHref,
   pattern,
   onPracticePattern,
   onAnswered,
@@ -449,6 +452,10 @@ function PuzzleBoard({
   canPrev: boolean
   canNext: boolean
   session: { correct: number; total: number; streak: number }
+  /** Puzzles in this round. */
+  goal: number
+  /** When solving one game's mistakes: back to that game after the last one. */
+  gameHref?: string
   /** The repeating mistake this puzzle belongs to, if any. */
   pattern: ErrorPattern | null
   onPracticePattern: (motif: Motif) => void
@@ -733,31 +740,12 @@ function PuzzleBoard({
   }
 
   const moveNumber = Math.ceil(puzzle.ply / 2)
-  const goalReached = session.total >= SESSION_GOAL
-  const progressPct = Math.min(100, (session.total / SESSION_GOAL) * 100)
+  const goalReached = session.total >= goal
+  const progressPct = Math.min(100, (session.total / goal) * 100)
 
   return (
     <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
-      <div className="flex w-full min-w-[min(100%,300px)] max-w-[560px] flex-col gap-2.5 self-center xl:max-w-[min(680px,calc(100dvh-170px))] xl:self-start">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
-          <button
-            type="button"
-            disabled={!canPrev}
-            onClick={onPrev}
-            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ← {t('puzzles.prev')}
-          </button>
-          <button
-            type="button"
-            disabled={!canNext}
-            onClick={onNext}
-            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {t('puzzles.nextShort')} →
-          </button>
-        </div>
-
+      <div className="flex w-full min-w-[min(100%,300px)] max-w-[560px] flex-col gap-2.5 self-center xl:max-w-[min(680px,max(320px,calc(100dvh-225px)))] xl:self-start">
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
             <Board
@@ -1040,11 +1028,13 @@ function PuzzleBoard({
         <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
             <span className={`font-semibold ${goalReached ? 'text-amber-300' : 'text-slate-200'}`}>
-              {session.total < SESSION_GOAL
-                ? t('puzzles.sessionProgress', { done: session.total, goal: SESSION_GOAL })
-                : session.total === SESSION_GOAL
-                  ? t('puzzles.sessionGoalDone')
-                  : `${t('puzzles.sessionGoalDone')} · ${t('puzzles.sessionCount', { count: session.total })}`}
+              {session.total < goal
+                ? t('puzzles.sessionProgress', { done: session.total, goal })
+                : gameHref
+                  ? t('puzzles.game.done', { correct: session.correct, count: goal })
+                  : session.total === goal
+                    ? t('puzzles.sessionGoalDone')
+                    : `${t('puzzles.sessionGoalDone')} · ${t('puzzles.sessionCount', { count: session.total })}`}
             </span>
             {session.streak >= 2 && (
               <span className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
@@ -1151,8 +1141,17 @@ function PuzzleBoard({
           onWatch={watchLine}
         />
 
-        <div className="flex flex-wrap gap-2">
-          {(done || answer.status === 'error') && (
+        {/* Stays on screen while the explanation scrolls, so the next puzzle is always one click away. */}
+        <div className="sticky bottom-16 z-10 flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-2.5 shadow-lg shadow-black/40 lg:bottom-0">
+          {done && gameHref && !canNext && (
+            <a
+              href={gameHref}
+              className="grid min-h-12 w-full place-items-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white transition-colors hover:bg-emerald-500 sm:w-auto sm:flex-1"
+            >
+              {t('puzzles.game.back')}
+            </a>
+          )}
+          {(done || answer.status === 'error') && (!gameHref || canNext) && (
             <button
               type="button"
               disabled={!canNext}
@@ -1178,6 +1177,15 @@ function PuzzleBoard({
               className="min-h-11 rounded-lg border border-slate-600 px-4 font-medium hover:border-slate-400"
             >
               {t('puzzles.reveal')}
+            </button>
+          )}
+          {solving && canNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              className="min-h-11 rounded-lg border border-slate-700 px-4 font-medium text-slate-200 hover:border-slate-500"
+            >
+              {t('puzzles.skip')} →
             </button>
           )}
           {canPrev && (

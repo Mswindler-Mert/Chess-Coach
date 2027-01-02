@@ -1066,6 +1066,12 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
 
+### Seri koruması (2027-01-02)
+
+- Kaçan tek bir gün seriyi bozmaz, ama seriye gün olarak da eklenmez. Yeni mola hakkı son moladan 7 gün sonra gelir.
+- Ayrı bir kayıt tutulmaz; `streakOf` bunu etkinlik günlüğünden hesaplar. Bu yüzden eski günler de yeni kurala göre sayılır
+  ve yedek biçimi değişmez.
+
 ### Video okuma ölçümü (2027-01-02)
 
 Adı belli 8 tuzak videosu iş akışıyla tek tek okundu (`gemini-helium` + `gemini-4-hydrogen`). Doğru hamleler model çıktısından
@@ -1101,6 +1107,13 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
 - **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
 
+### İlk dakika: tanıtım yerine bulmaca (2027-01-02)
+
+- İlk girişte 5 adımlık tanıtım kendiliğinden açılmaz; menüdeki "Tanıtımı tekrar göster" ile açılır.
+- Kişisel bulmacalar hazırlanırken (ölçüm: ilki yaklaşık 30 sn) Bugün ekranı paketten bulmaca önerir (`needsWarmup`).
+  İlk kişisel bulmaca çıkınca normal plana döner.
+- Bulmaca yokken gösterilen boş ekranlar da bulmaca paketine götürür.
+
 ### Video okuma zaman aşımı (2027-01-02)
 
 - **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).
@@ -1109,6 +1122,20 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   model düşünürken ilk parçanın 300 saniyeden önce geleceği belli değil.
 - **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
 - Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.
+
+### Bölüm seviyeleri (2027-01-02)
+
+- **Seviye ile puan ayrı.** Seviye emeği gösterir, hiç düşmez: ipucusuz çözülen 5 yeni bulmaca = 1 seviye (`core/levels`). Puan gücü
+  gösterir, yanlışta düşer. İkisi yan yana yazar. Kilit yok.
+- **Sayılmayanlar:** tekrar gelen bulmaca ve ipucuyla çözülen bulmaca (ertesi gün tekrar gelir). İpucu aldıktan sonra yapılan yanlış yine
+  yanlıştır. Oyun sonu dersi ipucuyla kazanılırsa "çözüldü" olmaz.
+- **Bulmaca ve oyun sonu ayrı ilerler** (`packStats`, `endgameStats`). Paketteki "Oyun sonu" teması oyun sonu bölümüne, öteki temalar
+  bulmacaya yazar. Oyun sonu ilk kez açılınca bulmaca puanından başlar. 7 temel ders "ara sınav" olarak sayılır, seviyeyi değiştirmez.
+- **Açılışta seviye yok**, çünkü 18 varyasyon var: "Aklında 5/18". Yalnız "Kendin dene"de hatasız ve ipucusuz biten sayılır
+  (`openingKnown`); eski "tamamlandı" işaretleri durur ama sayılmaz, çünkü rehberli öğrenmeyi de içeriyorlardı.
+- **Sorular kolaylaştı:** yeni bulmaca puanın 190 altından seçilir (`EASIER_BY`). Elo hesabına göre beklenen doğru oranı %50 yerine %75.
+  Gerçek oran kullanıcıyla ölçülmedi.
+- **Yedek:** iki yeni alan, `packStats` gibi sürüm 2 içinde isteğe bağlı; eski dosyalar okunur. Birleştirmede seviye düşmez.
 
 ### Video okumada eksik alanlar (2027-01-02)
 
@@ -1126,3 +1153,198 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   görünmüyordu. Uygulama dersleri siteden, kanal listesini `main`'deki `config/video-lessons.json`'dan okur
   (`db/siteData.ts`); internet yoksa son kopyayı, o da yoksa paketteki dosyayı kullanır. Bilmediği bir biçim gelirse eskisi
   kalır. Site derlemesinde bu kod yoktur. Bulmaca paketleri pakettekiyle kalır.
+
+### Çocuk modu (2027-01-02)
+
+- **Ayrı profil, aynı uygulama:** `#/kids` altında, kullanıcı adı istemez. İlerleme Dexie v6 `kidProgress` tablosundadır,
+  yetişkin kayıtlarına dokunmaz; yedek biçimi v3 (eski yedekler okunur). Birleştirmede iki cihazda kazanılanların hepsi
+  kalır. Son profil hatırlanır: boş adresle açılınca çocuk modu gelir, çıkış başlık ekranından onayla yapılır.
+- **Çekirdek (`src/core/kids`):** durak = `gör / kurcala / görevler`; görevler, doğru cevaplar ve süzgeçler veri, akış
+  (`session.ts`, `question.ts`) saf fonksiyon. Her konumun çözümü, hamle sayısı ve tek cevaplılığı testlidir.
+- **Tahmin düşünmekten kolay olmasın, ceza da olmasın:** Çayır'da taşa dokununca kareler parlamaz; ipucuyla ya da
+  2. hatadan sonra parlar. Gidilemeyen kareye hamle yanlış sayılır, alış yapmayan geçerli hamle sayılmaz (taş geri döner).
+  Seçim görevlerinde yanlıştan sonra taşların yeri değişir ve art arda iki doğru istenir; yol görevleri aynı tahtayla
+  yeniden başlar. 3. hatada cevap gösterilir, çocuk oynar, soru sonda aynalanmış olarak döner.
+- **"Biliyorum, atla":** 3 soru, hepsi ilk denemede; günde bir hak. Atlanan durak da günlük 3 yeni durağa sayılır.
+  Üçüncü yıldız sonraki bir günde 2 soruyla; günde bir hak. Hak yalnız yanlış yapınca yanar, sayfa yenilemekle değil.
+- **Piyon savaşı:** Vaşak hamlelerin yarısını rastgele, yarısını bir cevap ileriye bakarak oynar. Berabere kazanmak sayılmaz;
+  ikinci turda fener yanar ve sonuç ne olursa olsun yol açılır.
+- **Ekran:** ölçüler `--u` biriminden hesaplanır (`layout.ts`); tahtanın çevresinde `transform: scale` yoktur, yoksa sürüklenen
+  taş parmaktan kayar. `squareRenderer` verilince `squareStyles` uygulanmaz; renkler `KidBoard` içinde çizilir.
+- **Ses yok:** `ui/kids/voice.ts` cümle anahtarıyla ses dosyası bağlanacak yerdir; boş olduğu sürece dinle düğmesi görünmez.
+
+### Çocuk modu, Nehir (2027-01-02)
+
+- **`move` görevi:** tek hamle istenir, doğruluğu sonucundan gelir: `take` en çok kazandıran alış, `save` hiçbir şey
+  kaybettirmeyen hamle. Yanlış hamle tahtada oynanır, Vaşak cezasını gösterir, sebep cümlesi o cevaptan hesaplanır. Alış
+  istenen soruda taş almayan hamle ve gidilemeyen kare sayılmaz.
+- **Değiş tokuş hesabı (`exchange.ts`):** değerler 1, 3, 3, 5, 9; iki taraf kârlı oldukça almayı sürdürür. Kendi hamle
+  üreticisi (`attack.ts`) chess.js ile rastgele konumlarda karşılaştırılır.
+- **Kimin nereye baktığı görünür:** kendi taşına dokununca gidebileceği kareler, Vaşak'ın taşına dokununca baktığı kareler
+  yanar. Yalnız seçme sorularında varış taşı işaretlenmez. 2. hatadan sonra taşın kaybedileceği kareler kırmızıdır.
+- **Çok hızlı yanlış:** art arda iki kez 2,5 saniyeden önce yanlış yapan, sonraki soruda önce tehlikeli taşı gösterir.
+  Süre tahmindir, gerçek çocukla ayarlanacak.
+- **Benzer sorular:** her görevin en az iki konumu var; alış sorularında doğru taşın türü de değişir.
+- **Küçük oyunlar ortak:** `KidGame` arayüzü ve tek `GameScreen`; ikinci tur ve fener kuralı hepsinde aynı.
+- **Taş toplama:** şah yok, 10'ar hamle, vezir olan piyon 8 puan. Son hamledeki alışveriş kârlı oldukça sürer.
+
+### Çocuk modu, Orman (2027-01-02)
+
+- **Şahlı görevler** `move` görevinin yeni amaçlarıdır: `check`, `checkTake`, `king`, `kingTake`, `escape`, `best`. Doğru
+  hamleler testte chess.js'in yasal hamleleri ve şah bilgisiyle yeniden hesaplanır.
+- **Şahını tehlikede bırakan hamle yanlış sayılır,** geri alınmaz; yoksa rastgele sürükleyerek geçilir. Taşın hiç
+  gidemediği kare yine sayılmaz. Yarısı doğru hamle bunu söyler: "Şah çektin ama…", "Kurtuldun ama…".
+- **Kırmızı ok her şahta görünür:** şah çeken her taştan şaha. "Gör"de, görevlerde ve küçük oyunlarda aynı hesap.
+- **Şah avı:** bayrağı şah çeken taş kazanır (açarak şahta hamle yapan değil, şaha bakan). Son hamledeki şaha cevap
+  beklenir. Vaşak hamlelerinin yarısını düşünür: bilgisayar denemesinde dikkatli %85 (85 oyun), bakmadan şah çeken %25
+  (764), rastgele %3 (196) kazandı.
+
+### Çocuk modu, Dağ (2027-01-02)
+
+- **"Vaşak nasıl kurtulur?" ayrı bir görev türüdür (`rescue`):** çocuk kaçış karesine ya da yardım edebilecek taşa dokunur,
+  kurtuluş yoksa "Mat!" / "Pat!" düğmesine basar. Her görevin iki konumu ters sonuçludur; hep aynı düğmeye basmak çözmez.
+  Düğme, "Devam"ın yerinde durduğu için biraz geç çalışır.
+- **İki hamlede mat (`then`):** ilk doğru hamleden sonra Vaşak oynar, soru sürer. Testte ilk hamlenin tek zorlayan hamle
+  olduğu chess.js ile hesaplanır.
+- **İpucunda kırmızı kare** mat görevlerinde pat olacak kareleri de gösterir.
+- **Son kovalamaca:** 30 hamle, yalnız mat kazandırır. Bir taş gidince oyun sürer. Tekrar eden konum beraberlik değildir;
+  tilki öbür taşı ya da şahı getirmeyi söyler. Vaşak alabildiğini alır, yoksa rastgele kaçar: bilgisayar denemesinde
+  dikkatli %80 (104 oyun), bakmadan şah çeken %10 (4776), rastgele %2 (6129) mat etti.
+
+### Çocuk modu, Kale (2027-01-02)
+
+- **Orduyu dizme (`setup.ts`)** görevlerden önce gelen ayrı bir bölümdür: tilkiyle, aklından, Vaşak'ın karıştırdığı iki taşı
+  bulma. Taşlar raftan dokunarak ya da sürükleyerek konur; kalınan tur kaydedilir.
+- **Rok görevi (`castle`):** çocuk ya şahıyla rok yapar ya da roku bozan taşa dokunur. Aynı soruda iki cevap da çıkabildiği
+  için hep rok denemek çözmez. Kendi taşına dokunmak yalnız "rok yap" denen görevlerde sayılmaz. Rok konumları aynalanmaz
+  (kısa ve uzun taraf yer değiştirir). Rokun olup olmadığı testte chess.js'in rok haklarıyla hesaplanır.
+- **İlk maç (`match.ts`):** tam kurallı oyun chess.js'ten gelir, geçerken alma iki tarafta da yok, piyon hep vezir olur.
+  Kayıt hamle listesidir; her hamleden sonra yazılır, yarıda kalan maç sürer.
+- **Vaşak ilk maçta Stockfish kullanmaz:** hamlelerinin %40'ını düşünür (öndeyken %15), kalanını rastgele oynar; ilk 10
+  hamlede mat etmez. Bilgisayar denemesinde hamlelerinin %70'ini düşünen çocuk %77 (35 maç), yarısını düşünen %50 (30), rastgele
+  oynayan %0 (33) mat etti.
+- **Yardım sayılı:** 5 fener (Vaşak'ın baktığı kareler), 3 geri alma; kaybedilen maç da geri alınabilir. 30. hamleden sonra 10
+  puan geride kalan Vaşak teslim olmayı önerir, kabul etmek zorunlu değildir.
+- **Yıldızlar:** bitirmek 1., kazanmak 2., bir daha kazanmak 3. yıldız. Kaybetmek de yolculuğu bitirir.
+
+### Çocuk modu, deneme adresi (2027-01-02)
+
+- **`?deneme`** yalnız geliştirme sunucusunda çalışır (`npx vite --host`, sonra `/Chess-Coach/?deneme#/kids`): bütün yerler açık
+  gelir, kayıt okunmaz ve yazılmaz. Yayındaki sitede bu kapı yoktur.
+- Her yeri açan bir yedek dosyası gerçek kayda yüklenmemeli: geri yükleme birleştirir, biten durak bitmemiş olmaz.
+
+### Çocuk modu, "Çocuğun yolculuğu" (2027-01-02)
+
+- **Büyükler için ekran (`#/journey`):** çocuğun ne kadar oynadığı, nerede takıldığı, nerede sıkılmış olabileceği. Ana
+  sayfadan ve telefonda Ayarlar'dan açılır. Çocuk modundaki hiçbir ekran buraya bağlanmaz, bu işaretleri ya da kayıt
+  tutulduğunu göstermez. Kayıt yalnız bu cihazdadır; dışarı ancak "Özeti paylaş" ya da yedek dosyasıyla çıkar.
+- **Kayıt (`visits.ts`, tablo `kidVisits`, Dexie 7):** her ziyaret bir satırdır. Ne kazanıldığı `progress.ts`'te kalır, burada
+  yalnız nasıl geçtiği durur. En çok 400 ziyaret, soru başına en çok 3 yanlış hamle tutulur. Yanlış hamle konumuyla yazılır ki
+  dersler değişse de okunabilsin. Yalnız bakıp çıkmak ziyaret sayılmaz.
+- **Oynanan süre:** dokunuşların arası toplanır, bir dakikadan uzun aralığın yalnız ilk dakikası sayılır. Uygulama arkadayken
+  saat durur.
+- **İşaretler (`signals.ts`, eşikler `SIGNALS`'ta):** en çok bir işaret. "Takıldı" ölçülür (yavaş yanlış, ipucu, kazanılamayan iki
+  tur), "Sıkılmış olabilir" tahmindir (yarıda bırakma, art arda bakmadan yanlış, uzun dalmalar) ve adında hep "olabilir" durur.
+  İkisi de varsa "Takıldı" yazılır. Az veride işaret yoktur. Eğlence için tekrar ve üçüncü yıldız süreye girer, işarete girmez.
+  Eşikler tahminidir; gerçek kullanımla ayarlanacak.
+- **Yedek sürümü 4:** ziyaretler de taşınır. Aynı ziyaret iki cihazda varsa uzun olanı kalır.
+
+### Çocuk modu, ses altyapısı (2027-01-02)
+
+- **Ses dosyası henüz yok; yeri hazır.** `npm run kids:lines -- <dosya.json>` okunacak cümleleri listeler, `npm run voice --
+  <klasör>` oradaki mp3'leri `public/voice/tr`'ye koyar ve `index.json`'u yazar. Dosya adı cümlenin kimliğidir
+  (`task.takeFree.mp3`). Kaydı olmayan cümle yalnız yazıyla kalır; hiç kayıt yokken dinle düğmesi ve ses ayarı görünmez.
+- **Kayıt metniyle eşleşir:** `index.json` her dosyanın hangi metni okuduğunu tutar. Cümle sonradan değişirse eski kayıt çalmaz;
+  aynı metinli cümleler tek kaydı paylaşır. İçinde değişken olan iki cümle okunmaz.
+- **Ne zaman okunur (`spoken.ts`):** yeni görevde başlık ve tilkinin cümlesi, sonra yalnız değişen cümle. Yeni cümle eskisini
+  keser. Her hamlede gelen "Vaşak düşünüyor" ve "Sıra sende" kendiliğinden okunmaz; rakibin taşına bakıp dönünce soru yeniden
+  okunmaz. "Gör" bölümünde sonraki cümle okunanın bitmesini bekler.
+- **İlk yükleme ağırlaşmaz:** sesler ön önbelleğe girmez. Liste çocuk modu açılınca gelir, kalan sesler arkada tek tek
+  `kid-voice` önbelleğine iner; sonra internetsiz de çalar. Mobil bağlantıda ve veri tasarrufunda yalnız gereken ses iner.
+- **Dokunmadan ses vermeyen tarayıcılar:** tek bir ses öğesi kullanılır, ilk dokunuşta sessiz bir parça çalıp izin alır,
+  bekleyen cümleyi ardından okur.
+
+### Çocuk modu, oyun hissi (2027-01-02)
+
+- **Kalıcı kayıt (`keep.ts`):** çocuk modu açılınca tarayıcıdan kaydı silmemesi istenir. Söz vermezse yalnız büyüklerin ekranı
+  "ara sıra yedek al" der; çocuğa bir şey yazılmaz. Yedek kutusu bu ekranda hep durur, çünkü Chess.com adı girilmemiş bir
+  tablette yedeğe giden başka yol yoktur.
+- **Yalnız gerçek hamle kayar:** tahta, aynı cins taşı yeni yerinde görünce kaydırır. Hamleyle gelmeyen her yeni konum bu
+  yüzden `KidBoard`'a yeni bir `key` verir.
+- **Oyun sesleri (`kids/sounds.ts`, `boardSound.ts`):** taş, alma, şah, doğru, yanlış, yıldız ve durak sonu. Yanlışın sesi tek ve
+  yumuşaktır. Tilki konuşurken sesler kısılır. Tilkinin sesi ve oyun sesleri ayrı ayrı kapanır; ikisi de ana uygulamanın ses
+  ayarından bağımsızdır. Dokunmadan önce çalınamayan ses sonraya bırakılmaz, atılır.
+- **Ordu rafı (`army.ts`):** hikâyenin yerine geçer, ayrı slayt yoktur. Haritadaki altı yuva baştan boş görünür; ilk dört durak
+  taşlarını getirir, 16. durakta aynı ordu dizilir. Raf kayda yazılmaz, biten duraklardan hesaplanır.
+- **"Kaleye vardın" ekranı:** ilk maç ilk kez bitince, sonra yalnız yeni bir yıldız gelince açılır. Kaybeden de yolu bitirmiş
+  sayılır; cümle kazandığını söylemez. Ana düğme haritada yıldızı eksik ilk durağa götürür.
+
+### Çocuk modu, küçülen soru ve büyüklere not (2027-01-02)
+
+- **Küçülen soru (`shrink.ts`):** cevabı gösterilen soru sona gidip dönünce önce küçük hâli gelir: iki hamlelik matta yalnız son
+  hamle, tek cevaplı hamle sorularında ilgisiz taşlar çıkmış konum. Kalan her hamle önceki sözle ve aynı karşılıkla yanlış
+  kalmalıdır; şahlar, çözümün taşları ve cezalandıran taşlar çıkmaz. En az iki taş çıkmalı, ya da bir
+  taş çıkınca en çok beş taş kalmalıdır; yoksa soru eskisi gibi döner. Dokunarak cevaplanan sorular, yürüyüşler ve rok küçültülmez.
+- Küçük soru en çok iki kez gelir, sonra bütünü gelir. İçindeki yanlış sayılmaz; yıldız ve ipucu hesabı değişmez. Her küçük
+  sorunun cevabı testte yalnız chess.js ile yeniden bulunur.
+- **Büyüklere not (`advice.ts`):** yalnız "Takıldı" işaretli durakta, aynı türden en az iki yavaş yanlış varsa: ne görmüyor
+  olabileceği, sorulacak tek soru, kurulacak tek konum. Hızlı yanlıştan sonuç çıkmaz, söz hep "olabilir" der. Bunun için
+  ziyaret kaydındaki her yanlışa tilkinin sözü, konum numarası ve hızlı olup olmadığı eklendi (isteğe bağlı alanlar, yedek
+  sürümü aynı).
+- **Soru kodu (`pick.ts`):** "6-52" = durak, görev, konum. Bağlantılara başka bir şey girmez; olmayan soru sessizce atılır.
+  `#/kids/look/<kod>` soruyu çocuğun gördüğü gibi açar, hiçbir kayıt okumaz ve yazmaz, cihazı çocuk moduna çevirmez.
+- Ses kaydı varsa büyüklerin ekranı tilkinin sesinin yapay zekâ ile üretildiğini yazar.
+
+### Çocuk modu, meydan okuma (2027-01-02)
+
+- Büyükler "Çocuğun yolculuğu" ekranında çocuğun açtığı bir durağı seçer; en çok üç soru bir bağlantı ve kısa kod olur
+  (`#/kids/challenge/6-52-31`, biçim `pick.ts`'teki soru kodu). Serbest yazı yoktur; olmayan, fazla ya da çocuğun açmadığı
+  duraktan gelen sorular sessizce atılır.
+- Çocuğun haritasında yalnız küçük bir bayrak çıkar, oyunu bölmez. Aynı anda tek meydan okuma bekler, yenisi eskisinin yerine
+  geçer. Çocuk istemezse kapatır; yıldız vermez, ziyaret kaydına ve takip ekranına girmez.
+- Bekleyen kod `localStorage`'da durur (`chess-coach:kid-challenge`), yedeğe girmez. Bağlantıyı açan telefon çocuk moduna
+  çevrilmez.
+
+### Çocuk modu, tilkinin sesi (2027-01-02)
+
+- Kayıtlar VoxCPM2 (`openbmb/VoxCPM2`, Apache-2.0) ile üretildi; yapay zekâ sesidir, gerçek bir kişinin sesi değildir. Bu,
+  README'de ve kayıt varken büyüklerin ekranında yazar.
+- Yalnız Türkçe vardır; İngilizcede ses düğmesi görünmez. "Pat tuzağı" durağının adı anlaşılır çıkmadığı için kaydı yoktur,
+  yazıyla kalır.
+- Daha iyi bir kayıt gelince aynı adla bir klasöre konup `npm run voice -- <klasör>` çalıştırılır; değişen dosyanın özeti
+  adresinde olduğu için cihazlardaki eski kayıt kendiliğinden yenilenir.
+
+### Çocuk modu: hata avı düzeltmeleri (2027-01-02)
+
+- **Cihaz ne zaman çocuk modunda açılır:** yalnız başlık ekranından ileri gidilince hatırlanır; kendi oyunlarının bir
+  sayfası açılınca unutulur. Başlığa bakıp geri dönmek cihazı bağlamaz.
+- **Gösterilemeyen sayfadan yönlendirme** `redirect` ile yapılır (geçmişte o sayfanın yerini alır); `navigate` ile
+  yapılırsa geri tuşu döngüye girer.
+- **Yıldız son doğru cevapta kaydedilir,** "Devam" beklenmez.
+- **Sorunun sözüne uyan her cevap kabul edilir:** `stops/answers.test.ts` bunu bütün konumlarda chess.js ile denetler.
+  Yeni bir "dokun" sorusu eklenince sözünün anlamı oraya yazılır.
+- **Taş toplamada son hamleden sonra** takasın değeri yalnız o karedeki alışlarla ölçülür.
+
+### Çocuk modu: benzer uygulamalardan alınanlar (2027-01-02)
+
+- **Eski soruları tekrar** yalnız çocuk isteyince: yıldız, kayıt, bildirim ve yanıp sönen düğme yok (`core/kids/review.ts`).
+- **Taş kartı** dersin kendi sahnelerinden kesilir (`core/kids/cards.ts`); yeni cümle ve ses istemez.
+- **"Bir büyüğüne göster"** cümlesi yalnız yeni taş gelmeyen durakların sonunda.
+- Seri, can, günlük kota, süreli yarış ve sıralama alınmadı.
+
+### Günlük video taraması (2027-01-02)
+
+- **Ne değişti:** kanallara haftada bir değil her gün 05:17 UTC'de bakılır. Neden: yeni video en çok bir gün bekler ve günlük
+  ücretsiz kota (model başına 20 istek) boşa gitmez. Yeni video yoksa yalnız `find` çalışır; anahtarı gören `read` işi hiç başlamaz.
+- **Günlük sınır 3 video** (`maxVideosPerDay`, eski adı `maxVideosPerRun`). Aynı gün ikinci kez çalışırsa o gün okunanlar düşülür.
+  Linkle istenen video sınıra takılmaz ama sayılır. 3 video en az 6 istek demektir, yeniden denemelerle birlikte kotanın altında kalır.
+- **Aynı video iki kez okunmaz:** ders çıkmayan video iz bırakmıyordu; günlük taramada 14 gün boyunca her gün yeniden okunurdu.
+  Okunanlar `read-log.json`'da tutulur (`scripts/lib/readLog.ts`) ve Actions önbelleğiyle bir çalışmadan ötekine geçer. Okunamayan
+  video (servis meşgul, zaman aşımı) bir kez daha denenir; kota dolduysa (429) hak harcanmaz.
+  - Neden önbellek: dosyayı repoya yazmak `main`'e yazma yetkisi ya da her gün bir PR isterdi. Önbellek 7 gün kullanılmazsa
+    silinir, günlük çalışma onu canlı tutar. Silinirse en kötü ihtimalle son 14 günün videoları bir kez daha okunur; yayındaki ve
+    PR'ı açılmış videolar yine atlanır.
+- **Aynı ders için ikinci PR açılmaz:** tarama bütün `video-ders/` dallarını atlar. Linkle istekte yalnız açık PR'a bakılır
+  (`find` işine `pull-requests: read` eklendi), böylece kapatılmış bir ders yeniden istenebilir.
+- Zamanlanmış iş akışını GitHub, repoda 60 gün hareket olmazsa kendiliğinden kapatır; Actions sayfasından yeniden açılır.
+- Canlıda denenmedi: iş akışı yalnız `main`'de çalışır.

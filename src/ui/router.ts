@@ -50,6 +50,17 @@ export type Route =
   | { name: 'settings'; username: string }
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
+  /** Kids mode, without a user name. No `view`: its title screen. */
+  | { name: 'kids'; view?: 'start' | 'map' | 'review' }
+  | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
+  /** The card of a piece on the table: how it moves. */
+  | { name: 'kids'; view: 'piece'; id: string }
+  /** One question from the grown-up's page, by its code; nothing is recorded there. */
+  | { name: 'kids'; view: 'look'; id: string }
+  /** Questions somebody picked for the child: the ones that wait, or new ones by their code. */
+  | { name: 'kids'; view: 'challenge'; id?: string }
+  /** How the kids mode is going, for the grown-up. */
+  | { name: 'journey' }
 
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#\/?/, '')
@@ -87,6 +98,18 @@ export function parseRoute(hash: string): Route {
       ...(timestamps ? { timestamps } : {}),
       analyze,
     }
+  }
+  if (parts[0] === 'journey') return { name: 'journey' }
+  if (parts[0] === 'kids') {
+    const [, view, id] = parts
+    if (view === 'start' || view === 'map' || view === 'review') return { name: 'kids', view }
+    const named = ['stop', 'star', 'game', 'look', 'piece'] as const
+    const known = named.find((name) => name === view)
+    if (known && id) {
+      return { name: 'kids', view: known, id }
+    }
+    if (view === 'challenge') return { name: 'kids', view, ...(id ? { id } : {}) }
+    return { name: 'kids' }
   }
   if (parts[0] === 'u' && parts[1]) {
     if (parts[2] === 'game' && parts[3]) {
@@ -271,8 +294,18 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}/endgames${
         route.lesson ? `/${encodeURIComponent(route.lesson)}` : ''
       }`
+    case 'journey':
+      return '#/journey'
+    case 'kids':
+      return ['#/kids', route.view, 'id' in route && route.id && encodeURIComponent(route.id)]
+        .filter(Boolean)
+        .join('/')
   }
 }
+
+/** The whole address, for a message to another phone. */
+export const fullAddress = (route: Route): string =>
+  new URL(import.meta.env.BASE_URL + routeHref(route), window.location.origin).href
 
 /** The route a wide screen shows instead of a screen that only the phone view has. */
 export function desktopRoute(route: Route): Route {
@@ -289,12 +322,39 @@ export function desktopRoute(route: Route): Route {
   }
 }
 
+let marked = false
+
+/** Marks the page the app was opened on; the mark stays with that place in the history. */
+function markEntry(): void {
+  if (marked) return
+  marked = true
+  window.history.replaceState({ entry: true }, '')
+}
+
+/** Whether "back" stays inside the app: it does not on the page the app was opened on. */
+export const canGoBack = (): boolean =>
+  (window.history.state as { entry?: boolean } | null)?.entry !== true
+
 export function navigate(route: Route): void {
   window.location.hash = routeHref(route)
 }
 
+/**
+ * Sends on from a page that cannot be shown. It takes that page's place in the history, so "back"
+ * does not run into it again and again.
+ */
+export function redirect(route: Route): void {
+  const { state } = window.history
+  window.location.replace(routeHref(route))
+  // The new page takes over the old one's place, and with it the mark of the first page.
+  window.history.replaceState(state, '')
+}
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.hash))
+  const [route, setRoute] = useState(() => {
+    markEntry()
+    return parseRoute(window.location.hash)
+  })
   useEffect(() => {
     const onChange = () => {
       setRoute(parseRoute(window.location.hash))
