@@ -555,13 +555,25 @@
   background: #ffcf3f;
 }
 
-/* The fox, a sentence and buttons in the middle of the screen */
-.kid-alone {
+/* A short last screen: two halves, or from top to bottom */
+.kid-closing {
+  text-align: center;
+}
+
+.kid-tall .kid-closing {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kid-wide .kid-closing > div {
+  flex: 1 1 0;
+}
+
+.kid-closing > div:has(h1) {
+  display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: calc(22 * var(--u));
-  text-align: center;
+  gap: calc(20 * var(--u));
 }
 
 /* The first game */

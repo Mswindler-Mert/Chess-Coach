@@ -7,11 +7,12 @@ import { taskOf } from '../../core/kids/session'
 import { stopOf } from '../../core/kids/stops'
 import { t } from '../../i18n'
 import { navigate, type Route } from '../router'
-import { FOX, PlaySceneContext } from './art'
+import { PlaySceneContext } from './art'
 import { setChallenge, useChallenge } from './challenge'
+import { Closing } from './Closing'
 import { KidBoard } from './KidBoard'
 import { useKidLayout } from './layout'
-import { KidButton, ListenButton, PlayFrame, SceneImage } from './parts'
+import { KidButton, ListenButton, PlayFrame } from './parts'
 import { playKid } from './sounds'
 import { TaskPhase } from './TaskPhase'
 import { u } from './units'
@@ -111,23 +112,24 @@ function Done() {
   useReading({ title: 'kids.dare.done', turn: 'end', lines: ['kids.dare.praise'] })
   useEffect(() => playKid('finish'), [])
   return (
-    <>
-      <SceneImage scene="end" />
-      <div className="kid-play kid-alone">
-        <img src={FOX.jump} alt="" style={{ width: u(wide ? 270 : 210) }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: u(12) }}>
-          <h1 style={{ fontSize: u(wide ? 52 : 32), lineHeight: 1.15 }}>{t('kids.dare.done')}</h1>
-          <ListenButton lines={['kids.dare.done', 'kids.dare.praise']} />
-        </div>
-        <p className="kid-good" style={{ fontSize: u(wide ? 28 : 21) }}>
-          {t('kids.dare.praise')}
-        </p>
-        <div className="kid-foot" style={{ width: '100%', maxWidth: u(wide ? 440 : 358) }}>
-          <KidButton main onClick={() => navigate(MAP)}>
-            {t('kids.close')}
-          </KidButton>
-        </div>
-      </div>
-    </>
+    <Closing
+      pose="jump"
+      words={
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: u(12) }}>
+            <h1 style={{ fontSize: u(wide ? 46 : 30), lineHeight: 1.15 }}>{t('kids.dare.done')}</h1>
+            <ListenButton lines={['kids.dare.done', 'kids.dare.praise']} />
+          </div>
+          <p className="kid-good" style={{ fontSize: u(wide ? 28 : 21) }}>
+            {t('kids.dare.praise')}
+          </p>
+        </>
+      }
+      buttons={
+        <KidButton main onClick={() => navigate(MAP)}>
+          {t('kids.close')}
+        </KidButton>
+      }
+    />
   )
 }

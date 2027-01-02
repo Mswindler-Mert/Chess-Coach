@@ -4,9 +4,10 @@ import { pickedSession, readCode } from '../../core/kids/pick'
 import { stopOf } from '../../core/kids/stops'
 import { t } from '../../i18n'
 import { navigate, type Route } from '../router'
-import { FOX, PlaySceneContext } from './art'
+import { PlaySceneContext } from './art'
+import { Closing } from './Closing'
 import { useKidLayout } from './layout'
-import { KidButton, SceneImage } from './parts'
+import { KidButton } from './parts'
 import { CloseContext } from './places'
 import { TaskPhase } from './TaskPhase'
 import { u } from './units'
@@ -44,13 +45,16 @@ export function LookScreen({ code }: { code: string }) {
     )
   }
   return (
-    <>
-      <SceneImage scene="end" />
-      <div className="kid-play kid-alone">
-        <img src={FOX.stand} alt="" style={{ width: u(wide ? 240 : 180) }} />
-        <h1 style={{ fontSize: u(wide ? 52 : 34) }}>{t('journey.look.done')}</h1>
-        <p style={{ fontSize: u(wide ? 26 : 19), lineHeight: 1.35 }}>{t('journey.look.note')}</p>
-        <div className="kid-foot" style={{ width: '100%', maxWidth: u(560) }}>
+    <Closing
+      pose="stand"
+      words={
+        <>
+          <h1 style={{ fontSize: u(wide ? 52 : 34) }}>{t('journey.look.done')}</h1>
+          <p style={{ fontSize: u(wide ? 26 : 19), lineHeight: 1.35 }}>{t('journey.look.note')}</p>
+        </>
+      }
+      buttons={
+        <>
           <KidButton
             onClick={() => {
               setRound(round + 1)
@@ -62,8 +66,8 @@ export function LookScreen({ code }: { code: string }) {
           <KidButton main onClick={() => navigate(HOME)}>
             {t('journey.look.close')}
           </KidButton>
-        </div>
-      </div>
-    </>
+        </>
+      }
+    />
   )
 }
