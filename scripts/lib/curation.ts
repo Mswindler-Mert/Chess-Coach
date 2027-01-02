@@ -237,7 +237,7 @@ function report(
   const link = (video: LessonVideo) =>
     `[${safeMarkdown(video.title)}](https://www.youtube.com/watch?v=${video.id}) · ${safeMarkdown(video.channel)}`
   const list = (items: readonly string[]) => items.map((i) => `  - ${safeMarkdown(i)}`).join('\n')
-  const sections = accepted.map(({ lesson, moves, dropped, replaced }) => {
+  const sections = accepted.map(({ lesson, moves, dropped, leftOut, replaced }) => {
     const rows = moves.map(
       (m) =>
         `| ${m.path.replace(/[[\]]/g, ' ').trim()} | ${m.san} | ${m.side} | ${m.loss.toFixed(0)} | ${m.trapWin.toFixed(0)} |`,
@@ -249,6 +249,9 @@ function report(
       `- **Kural:** ${safeMarkdown(lesson.takeaway.tr)}`,
       isPlan(lesson)
         ? `- **Sonra ne yapacaksın:**\n${list(lesson.next.map((step) => step.tr))}`
+        : '',
+      leftOut.length > 0
+        ? `- **Derste olmayan hatlar** (fikir, kural ya da sonraki adımlar bunları anlatıyorsa düzelt):\n${list(leftOut)}`
         : '',
       dropped.length > 0 ? `- **Atılan hatlar:**\n${list(dropped)}` : '',
       replaced.length > 0
@@ -263,7 +266,7 @@ function report(
       '',
       '</details>',
     ]
-      .filter((l, i) => l !== '' || i > 6)
+      .filter((l, i) => l !== '' || i > 7)
       .join('\n')
   })
   return [

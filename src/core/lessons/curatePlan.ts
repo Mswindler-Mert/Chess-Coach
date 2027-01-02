@@ -26,8 +26,12 @@ export interface FullLine {
   moves: LessonMove[]
 }
 
+type PlanTexts = Pick<PlanDraft, 'idea' | 'takeaway' | 'next'>
+
 export interface PlanAgreement {
   draft: PlanDraft
+  /** The second reading's words, for when the first ones do not fit the finished lesson. */
+  spare: PlanTexts
   lines: FullLine[]
   dropped: string[]
 }
@@ -57,13 +61,16 @@ function readLines(input: unknown): Outcome<PlanAgreement> {
     if (problem) dropped.push(`${id}: ${problem} (only the moves before this count)`)
     return [{ id, title, moves: played }]
   })
-  return { ok: true, value: { draft: { ...draft, setup: setup.played }, lines, dropped } }
+  return {
+    ok: true,
+    value: { draft: { ...draft, setup: setup.played }, spare: draft, lines, dropped },
+  }
 }
 
 /**
  * Combines two independent readings of a plan. Lines are compared from move 1, so it does not
  * matter where each reading ends the setup; of each line only the moves both readings saw stay.
- * Texts come from the first reading.
+ * Texts come from the first reading (see `fitTexts`).
  */
 export function agreePlans(first: unknown, second: unknown): Outcome<PlanAgreement> {
   const reads = [first, second].map((input, i): Outcome<PlanAgreement> => {
@@ -85,7 +92,7 @@ export function agreePlans(first: unknown, second: unknown): Outcome<PlanAgreeme
     return []
   })
   return shared.length > 0
-    ? { ok: true, value: { draft, lines: shared, dropped } }
+    ? { ok: true, value: { draft, spare: b.value.draft, lines: shared, dropped } }
     : { ok: false, errors: ['the readings share no whole line of the plan', ...dropped] }
 }
 
@@ -133,6 +140,33 @@ export function buildPlan(
     })),
   }
   return { plan, dropped }
+}
+
+const NUMBERED_MOVE =
+  /(\d{1,2})\s?(\.{3}|…|\.)\s?(O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)(?![\p{L}\d])/gu
+
+/**
+ * A reading describes every line of the video, also those that did not get into the lesson. Words
+ * that name a numbered move ("4. Ng5") no line here plays are about such a line, and nobody checked
+ * it: they give way to the second reading's. Without those either, the first ones stay.
+ */
+export function fitTexts(plan: PlanDraft, spare: PlanTexts): PlanDraft {
+  const bare = (moves: readonly LessonMove[]) => moves.map((m) => m.san.replace(/[+#]$/, ''))
+  const setup = bare(plan.setup)
+  const lines = plan.lines.map((l) => [...setup.slice(0, l.fromPly), ...bare(l.moves)])
+  const fits = ({ tr, en }: BilingualText) =>
+    [...`${tr}\n${en}`.matchAll(NUMBERED_MOVE)].every(([, number, dots, san]) => {
+      const ply = Number(number) * 2 - (dots === '.' ? 2 : 1)
+      return lines.some((line) => line[ply] === san)
+    })
+  const pick = (name: 'idea' | 'takeaway') => [plan[name], spare[name]].find(fits) ?? plan[name]
+  const next = [plan.next, spare.next].map((steps) => steps.filter(fits))
+  return {
+    ...plan,
+    idea: pick('idea'),
+    takeaway: pick('takeaway'),
+    next: next.find((steps) => steps.length > 0) ?? plan.next,
+  }
 }
 
 /** The plan as a lesson would show it, next to what the engine says about it. */
@@ -187,7 +221,7 @@ export async function curatePlan(
 ): Promise<Outcome<CuratedLesson>> {
   const agreed = agreePlans(reads[0], reads[1])
   if (!agreed.ok) return agreed
-  const { draft, lines, dropped } = agreed.value
+  const { draft, spare, lines, dropped } = agreed.value
   const memory = rememberAnswers(engine)
 
   const sound: FullLine[] = []
@@ -210,7 +244,7 @@ export async function curatePlan(
   const { check } = checked.value
   const errors = engineErrors(check)
   if (errors.length > 0) return { ok: false, errors }
-  const noted = fixNotes(checked.value.plan)
+  const noted = fixNotes(fitTexts(checked.value.plan, spare))
   if (!noted.ok) return noted
   const { draft: plan, replaced } = noted.value
   await addAlternatives(plan, memory)
@@ -226,5 +260,11 @@ export async function curatePlan(
   })
   if (!lesson.ok) return lesson
   dropped.push(...checked.value.dropped)
-  return { ok: true, value: { lesson: lesson.value, dropped, replaced, moves: check.moves } }
+  const leftOut = draft.lines
+    .filter(({ id }) => !plan.lines.some((line) => line.id === id))
+    .map(({ title }) => title.tr)
+  return {
+    ok: true,
+    value: { lesson: lesson.value, dropped, leftOut, replaced, moves: check.moves },
+  }
 }

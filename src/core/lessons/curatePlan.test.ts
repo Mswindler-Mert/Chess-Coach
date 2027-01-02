@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { agreePlans, curatePlan } from './curatePlan'
+import { agreePlans, curatePlan, fitTexts } from './curatePlan'
 import type { CurationEngine } from './draft'
+import { readPlanDraft } from './schema'
 import { isPlan, type LessonVideo } from './types'
 
 const text = { tr: 'metin', en: 'text' }
@@ -65,6 +66,36 @@ describe('agreePlans (double reading)', () => {
   it('uses a line up to its first impossible move', () => {
     const misread = answer({ lines: [line(3, 'Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Qxa1')] })
     expect(agreed(misread, answer())).toEqual([`${SETUP} ${MAIN}`])
+  })
+})
+
+describe('fitTexts', () => {
+  const both = (words: string) => ({ tr: words, en: words })
+  const read = readPlanDraft(
+    answer({
+      idea: both('After 3... Nf6 play 4. d3.'),
+      takeaway: both('Meet 3... h6 with 4. d4.'),
+      next: [both('After 3...Be7 take space.'), both('Play 4.c3 and then d4.')],
+    }),
+  )
+  if (!read.ok) throw new Error(read.errors.join())
+  const plan = read.value
+
+  it('takes the second reading’s words for moves of a line that was left out', () => {
+    const fitted = fitTexts(plan, { idea: both('b'), takeaway: both('b'), next: [both('b')] })
+    expect(fitted.idea).toEqual(plan.idea)
+    expect(fitted.takeaway).toEqual(both('b'))
+    expect(fitted.next).toEqual([plan.next[1]])
+  })
+
+  it('looks at both languages, and keeps the first words when none fit', () => {
+    const stray = { tr: 'İyi.', en: 'Answer 3... Be7.' }
+    const fitted = fitTexts({ ...plan, next: [stray] }, { ...plan, next: [plan.next[0]!] })
+    expect(fitted.takeaway).toEqual(plan.takeaway)
+    expect(fitted.next).toEqual([stray])
+    expect(fitTexts({ ...plan, next: [stray] }, { ...plan, next: [both('b')] }).next).toEqual([
+      both('b'),
+    ])
   })
 })
 

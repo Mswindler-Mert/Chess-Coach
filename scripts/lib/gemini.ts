@@ -2,7 +2,7 @@ import { PLAN_PLIES } from '../../src/core/lessons/expand'
 import { LIMITS } from '../../src/core/lessons/schema'
 
 /** Raise this when the prompt or the answer's shape changes; lessons carry it in their stamp. */
-export const PROMPT_VERSION = 4
+export const PROMPT_VERSION = 5
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models'
 const RETRY_WAITS_MS = [15_000, 45_000]
@@ -116,9 +116,11 @@ Fields for a plan (leave attack and refute empty):
 - Every line that has the same fromMove starts with a different move.
 - next: 1-${LIMITS.nextSteps} short sentences on what that side does after these moves, as the video explains it: where the
   pieces go, which pawn to push, what to attack.
+- idea and takeaway are about the opening as a whole. Name no single line and no numbered move in them, and in next
+  no line that is not in lines: a line may still be left out of the lesson.
 
 Every text in Turkish (tr) and English (en), in your own words, without links or markup.
-In Turkish say "boşa koymak", never "asmak".`
+In Turkish say "boşa koymak", never "asmak", and write moves with the English letters of san ("Nf6", not "Af6").`
 
 export interface ReadRequest {
   videoId: string

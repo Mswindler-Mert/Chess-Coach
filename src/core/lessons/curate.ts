@@ -278,6 +278,9 @@ async function checkDraft(
     verification: stampOf(engine, options),
   })
   return lesson.ok
-    ? { ok: true, value: { lesson: lesson.value, dropped, replaced, moves: check.moves } }
+    ? {
+        ok: true,
+        value: { lesson: lesson.value, dropped, leftOut: [], replaced, moves: check.moves },
+      }
     : lesson
 }
