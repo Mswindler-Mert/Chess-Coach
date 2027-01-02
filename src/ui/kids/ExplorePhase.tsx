@@ -56,6 +56,7 @@ export function ExplorePhase({
   return (
     <PlayFrame
       title={title}
+      says={[say]}
       pose={done ? 'jump' : 'stand'}
       board={
         <KidBoard

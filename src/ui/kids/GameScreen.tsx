@@ -53,6 +53,7 @@ export function GameScreen<S extends GameState>({
   const { game } = look
   const [state, setState] = useState(game.start)
   const [lantern, setLantern] = useState(() => (progress?.lostRounds ?? 0) > 0)
+  const [round, setRound] = useState(0)
   const [selected, setSelected] = useState<Square | null>(null)
   /** A piece of the lynx that shows where it looks. */
   const [looking, setLooking] = useState<Square | null>(null)
@@ -132,6 +133,7 @@ export function GameScreen<S extends GameState>({
 
   const again = (withLantern: boolean) => {
     setState(game.start())
+    setRound(round + 1)
     setLantern(withLantern)
     setSelected(null)
     setLooking(null)
@@ -161,9 +163,12 @@ export function GameScreen<S extends GameState>({
                       ? (look.lantern ?? 'kids.game.lantern')
                       : look.rules))
 
+  const passed = result !== null && open && result !== 'white'
   return (
     <PlayFrame
       title={look.title}
+      turn={round}
+      says={passed ? [line, 'kids.game.passed'] : [line]}
       pose={result === 'white' ? 'jump' : result ? 'think' : 'stand'}
       rival={turn === 'b' && result === null ? 'speaks' : 'quiet'}
       steps={look.status?.(state)}
@@ -213,9 +218,7 @@ export function GameScreen<S extends GameState>({
       }
     >
       <p className={result === 'white' ? 'kid-good' : undefined}>{t(line)}</p>
-      {result && open && result !== 'white' && (
-        <p className="kid-bubble-sub">{t('kids.game.passed')}</p>
-      )}
+      {passed && <p className="kid-bubble-sub">{t('kids.game.passed')}</p>}
     </PlayFrame>
   )
 }

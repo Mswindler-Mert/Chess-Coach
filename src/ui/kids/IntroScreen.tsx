@@ -30,6 +30,7 @@ export function IntroScreen({ onDone }: { onDone: () => void }) {
   return (
     <PlayFrame
       title="kids.intro.title"
+      says={[say]}
       pose={won ? 'jump' : 'show'}
       board={
         <KidBoard

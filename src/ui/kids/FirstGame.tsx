@@ -149,9 +149,13 @@ export function FirstGame({ id, progress, update }: GameProps) {
 
   const worried = match.end ? !won : WORRIED.includes(match.say)
   const say = refused ?? (looking ? 'kids.ask.looks' : match.say)
+  const says: KidLine[] = [say]
+  if (say === match.say && match.sub) says.push(match.sub)
+  if (match.end && firstTime) says.push('kids.match.journey')
   return (
     <PlayFrame
       title="kids.stop.first-game"
+      says={says}
       pose={won ? 'jump' : worried || refused ? 'think' : 'stand'}
       rival={thinking ? 'speaks' : 'quiet'}
       steps={<Taken match={match} />}
@@ -222,9 +226,11 @@ export function FirstGame({ id, progress, update }: GameProps) {
         )
       }
     >
-      <p className={won ? 'kid-good' : undefined}>{t(say)}</p>
-      {say === match.say && match.sub && <p className="kid-bubble-sub">{t(match.sub)}</p>}
-      {match.end && firstTime && <p className="kid-bubble-sub">{t('kids.match.journey')}</p>}
+      {says.map((line, i) => (
+        <p key={line} className={i > 0 ? 'kid-bubble-sub' : won ? 'kid-good' : undefined}>
+          {t(line)}
+        </p>
+      ))}
     </PlayFrame>
   )
 }

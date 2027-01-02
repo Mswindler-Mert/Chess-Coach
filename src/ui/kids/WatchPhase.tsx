@@ -6,9 +6,12 @@ import type { KidLine, WatchStep } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
+import { whenQuiet } from './voice'
 
 /** Time to read the sentence before the piece moves. */
 const READ_MS = 900
+/** A sentence that takes longer than this is cut off. */
+const LONGEST_MS = 8000
 
 interface Frame {
   say: KidLine
@@ -52,16 +55,26 @@ export function WatchPhase({
   const [at, setAt] = useState(0)
   const frame = frames[at]!
   const over = at === frames.length - 1
+  const next = frames[at + 1]?.say
 
   useEffect(() => {
     if (over) return
-    const timer = window.setTimeout(() => setAt(at + 1), frame.ms)
-    return () => window.clearTimeout(timer)
-  }, [at, over, frame.ms])
+    let current = true
+    const timer = window.setTimeout(() => {
+      // The piece may move while the fox speaks, but the next sentence waits for this one.
+      if (next === frame.say) setAt(at + 1)
+      else void whenQuiet(LONGEST_MS).then(() => current && setAt(at + 1))
+    }, frame.ms)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [at, over, frame.ms, frame.say, next])
 
   return (
     <PlayFrame
       title={title}
+      says={[frame.say]}
       pose="show"
       board={
         <KidBoard

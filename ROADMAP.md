@@ -89,4 +89,5 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Dağ bölgesi ve Son kovalamaca.
 - [x] Kale bölgesi: orduyu dizme ve ilk maç.
 - [x] Büyükler için "Çocuğun yolculuğu": süre, takılınan ve sıkılmış olabilecek yerler.
-- [ ] Seslendirme (lisansı uygun bir ses seçilince).
+- [x] Ses altyapısı: `npm run voice` ile eklenen kayıtlar çalar, internetsiz de.
+- [ ] Seslendirme kayıtları (lisansı uygun bir ses seçilince).

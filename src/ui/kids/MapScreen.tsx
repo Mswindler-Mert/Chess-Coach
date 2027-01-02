@@ -18,7 +18,7 @@ import { navigate, routeHref } from '../router'
 import { FOX, SCENES } from './art'
 import { useKidLayout } from './layout'
 import { NODE_SPOTS, REGION_VIEW, roadPath, type Point } from './mapLayout'
-import { KidButton, SceneImage, StarIcon, StarRow } from './parts'
+import { KidButton, SceneImage, StarIcon, StarRow, Reading } from './parts'
 import { PieceIcon } from './PieceIcon'
 import { placeRoute } from './places'
 import { u } from './units'
@@ -406,6 +406,7 @@ function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBac
           {node.no === null ? t('kids.map.game', { name }) : `${node.no}. ${name}`}
         </p>
         <p style={{ color: '#dbe7f7', fontSize: u(wide ? 21 : 18), lineHeight: 1.3 }}>{text}</p>
+        {camping && <Reading title={node.name} line="kids.map.camp" />}
       </div>
       {(open || (id !== before?.id && before)) && (
         <div

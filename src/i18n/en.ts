@@ -2107,6 +2107,8 @@ export const en: Record<MessageKey, string> = {
   'kids.match.again': 'Once more',
   'kids.match.youTook': 'You took',
   'kids.match.lynxTook': 'The lynx took',
+  'kids.sound.on': 'Voice: on',
+  'kids.sound.off': 'Voice: off',
   // End of kids mode
 
   // The kids mode, for the grown-up

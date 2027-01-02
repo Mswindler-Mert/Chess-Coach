@@ -8,7 +8,7 @@ import { FOX, FOX_FACE, LYNX, PlaySceneContext, SCENES, type FoxPose, type Scene
 import { useKidLayout } from './layout'
 import { STAR_PATH } from './star'
 import { u } from './units'
-import { hasVoice, speak } from './voice'
+import { canRead, repeat, useReading, useVoice } from './voice'
 
 export function SceneImage({ scene }: { scene: Scene }) {
   const { wide } = useKidLayout()
@@ -81,15 +81,11 @@ export function CloseLink() {
 }
 
 /** Plays the recording of a sentence; nothing is drawn while there is none. */
-export function ListenButton({ line }: { line: KidLine }) {
-  if (!hasVoice(line)) return null
+/** Reads the screen once more. Only there when something on it has been recorded. */
+export function ListenButton({ lines }: { lines: readonly KidLine[] }) {
+  if (!canRead(useVoice(), lines)) return null
   return (
-    <button
-      type="button"
-      className="kid-square-btn"
-      aria-label={t('kids.listen')}
-      onClick={() => speak(line)}
-    >
+    <button type="button" className="kid-square-btn" aria-label={t('kids.listen')} onClick={repeat}>
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -103,6 +99,12 @@ export function ListenButton({ line }: { line: KidLine }) {
       </svg>
     </button>
   )
+}
+
+/** Has something read that is not in a `PlayFrame`. */
+export function Reading({ title, line }: { title: KidLine; line: KidLine }) {
+  useReading({ title, turn: '', lines: [line] })
+  return null
 }
 
 /** One bar per question: done, waiting, or coming back. `filled` is the one just solved. */
@@ -137,7 +139,10 @@ export interface PlayFrameProps {
   board: ReactNode
   /** Next to the close button. */
   steps?: ReactNode
-  /** What the fox says. */
+  /** Goes up with every new question. */
+  turn?: number
+  /** What the fox says, to be read aloud; `children` shows it. */
+  says: readonly KidLine[]
   children: ReactNode
   pose: FoxPose
   /** The lynx plays too; `speaks` while it is its turn. */
@@ -151,6 +156,8 @@ export interface PlayFrameProps {
 /** Board, sentence, fox and buttons: side by side on a tablet, in one column on a phone. */
 export function PlayFrame({
   title,
+  turn = 0,
+  says,
   board,
   steps,
   children,
@@ -161,6 +168,7 @@ export function PlayFrame({
 }: PlayFrameProps) {
   const { wide } = useKidLayout()
   const scene = useContext(PlaySceneContext)
+  useReading({ title, turn: String(turn), lines: says })
   const bar = (
     <div className="kid-bar">
       <CloseLink />
@@ -170,7 +178,7 @@ export function PlayFrame({
   const heading = (
     <div className="kid-title">
       <h1 style={{ fontSize: u(wide ? 44 : 28) }}>{t(title)}</h1>
-      <ListenButton line={title} />
+      <ListenButton lines={[title, ...says]} />
     </div>
   )
   const bubble = (

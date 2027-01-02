@@ -310,6 +310,7 @@ export function TaskPhase({
 
   const solved = view.next?.items[session.queue[0]!]?.done ? session.queue[0]! : null
   const sameAgain = task.kind === 'reach' && !task.changes
+  const lines = linesFor(question, view, help, quiz, stop.values ?? false)
   const ways = asking ? dotsFor(question, view, help) : []
   const found =
     question.kind === 'tap' ? question.answers.filter((a) => !view.play.left.includes(a)) : []
@@ -317,6 +318,8 @@ export function TaskPhase({
   return (
     <PlayFrame
       title={task.say}
+      turn={view.serial}
+      says={lines}
       pose={phase === 'right' ? 'jump' : phase === 'wrong' || help > 0 ? 'think' : 'stand'}
       steps={<Steps session={session} filled={phase === 'right' ? solved : null} />}
       board={
@@ -397,13 +400,7 @@ export function TaskPhase({
         )
       }
     >
-      <Words
-        question={question}
-        view={view}
-        help={help}
-        quiz={quiz}
-        values={stop.values ?? false}
-      />
+      <Words question={question} view={view} lines={lines} />
     </PlayFrame>
   )
 }
@@ -614,41 +611,38 @@ function askLine(question: Question, values: boolean): KidLine {
   }
 }
 
-/** What the fox says about the question on screen. */
+/** What the fox says about the question right now. */
+function linesFor(question: Question, view: View, help: number, quiz: boolean, values: boolean) {
+  const { phase, say, session, selected, play: state } = view
+  const lines: KidLine[] = []
+  if (phase === 'right') lines.push(say!)
+  else if (phase === 'wrong') {
+    lines.push(view.title ?? 'kids.wrong.title', say!)
+    if (quiz) lines.push(session.mode === 'star' ? 'kids.star.failed' : 'kids.quiz.failed')
+  } else if (say) lines.push(say)
+  else if (help > 0) lines.push(hintLine(question, state.board, selected, help))
+  else lines.push(askLine(question, values))
+  return lines
+}
+
 function Words({
   question,
-  view,
-  help,
-  quiz,
-  values,
+  view: { phase, play: state },
+  lines,
 }: {
   question: Question
   view: View
-  help: number
-  quiz: boolean
-  values: boolean
+  lines: readonly KidLine[]
 }) {
-  const { phase, say, session, selected, play: state } = view
-  if (phase === 'right') return <p className="kid-good">{t(say!)}</p>
-  if (phase === 'wrong') {
-    return (
-      <>
-        <p className="kid-bad">{t(view.title ?? 'kids.wrong.title')}</p>
-        <p>{t(say!)}</p>
-        {quiz && (
-          <p className="kid-bubble-sub">
-            {t(session.mode === 'star' ? 'kids.star.failed' : 'kids.quiz.failed')}
-          </p>
-        )}
-      </>
-    )
-  }
-  const main =
-    say ?? (help > 0 ? hintLine(question, state.board, selected, help) : askLine(question, values))
+  const first = phase === 'right' ? 'kid-good' : phase === 'wrong' ? 'kid-bad' : undefined
   return (
     <>
-      <p>{t(main)}</p>
-      {question.kind === 'reach' && (
+      {lines.map((line, i) => (
+        <p key={line} className={i === 0 ? first : i === 2 ? 'kid-bubble-sub' : undefined}>
+          {t(line)}
+        </p>
+      ))}
+      {phase !== 'right' && phase !== 'wrong' && question.kind === 'reach' && (
         <p className="kid-bubble-sub">
           {t('kids.movesLeft', { count: question.limit - state.used })}
         </p>

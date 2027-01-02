@@ -43,6 +43,7 @@ npm run lint       # oxlint
 npm run format     # Prettier ile biçimlendir
 npm run build      # üretim derlemesi (dist/)
 npm run lessons    # video derslerini Stockfish ile doğrula, index.json'u yenile
+npm run voice -- <klasör> # çocuk modunun ses kayıtlarını (mp3) ekle
 npm run curate:mock # video → ders hattını kayıtlı yanıtlarla dene (ağ ve anahtar gerekmez)
 ```
 

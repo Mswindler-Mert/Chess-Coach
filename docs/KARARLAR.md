@@ -1148,3 +1148,18 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   İkisi de varsa "Takıldı" yazılır. Az veride işaret yoktur. Eğlence için tekrar ve üçüncü yıldız süreye girer, işarete girmez.
   Eşikler tahminidir; gerçek kullanımla ayarlanacak.
 - **Yedek sürümü 4:** ziyaretler de taşınır. Aynı ziyaret iki cihazda varsa uzun olanı kalır.
+
+### Çocuk modu, ses altyapısı (2027-01-02)
+
+- **Ses dosyası henüz yok; yeri hazır.** `npm run kids:lines -- <dosya.json>` okunacak cümleleri listeler, `npm run voice --
+  <klasör>` oradaki mp3'leri `public/voice/tr`'ye koyar ve `index.json`'u yazar. Dosya adı cümlenin kimliğidir
+  (`task.takeFree.mp3`). Kaydı olmayan cümle yalnız yazıyla kalır; hiç kayıt yokken dinle düğmesi ve ses ayarı görünmez.
+- **Kayıt metniyle eşleşir:** `index.json` her dosyanın hangi metni okuduğunu tutar. Cümle sonradan değişirse eski kayıt çalmaz;
+  aynı metinli cümleler tek kaydı paylaşır. İçinde değişken olan iki cümle okunmaz.
+- **Ne zaman okunur (`spoken.ts`):** yeni görevde başlık ve tilkinin cümlesi, sonra yalnız değişen cümle. Yeni cümle eskisini
+  keser. Her hamlede gelen "Vaşak düşünüyor" ve "Sıra sende" kendiliğinden okunmaz; rakibin taşına bakıp dönünce soru yeniden
+  okunmaz. "Gör" bölümünde sonraki cümle okunanın bitmesini bekler.
+- **İlk yükleme ağırlaşmaz:** sesler ön önbelleğe girmez. Liste çocuk modu açılınca gelir, kalan sesler arkada tek tek
+  `kid-voice` önbelleğine iner; sonra internetsiz de çalar. Mobil bağlantıda ve veri tasarrufunda yalnız gereken ses iner.
+- **Dokunmadan ses vermeyen tarayıcılar:** tek bir ses öğesi kullanılır, ilk dokunuşta sessiz bir parça çalıp izin alır,
+  bekleyen cümleyi ardından okur.

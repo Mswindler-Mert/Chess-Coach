@@ -62,6 +62,7 @@ export function StopScreen({
   })
   const { phase, session } = view
   const journal = useJournal()
+  const { goal } = nodeOf(stop.id)!
   // Questions and rounds of the setup report themselves.
   useEffect(() => {
     if (phase === 'watch' || phase === 'explore') journal.at(phase)
@@ -106,6 +107,7 @@ export function StopScreen({
       return (
         <PlayFrame
           title={title}
+          says={[goal, 'kids.offer.say']}
           pose="stand"
           board={
             <KidBoard
@@ -133,7 +135,7 @@ export function StopScreen({
             </>
           }
         >
-          <p>{t(nodeOf(stop.id)!.goal)}</p>
+          <p>{t(goal)}</p>
           <p className="kid-bubble-sub">{t('kids.offer.say')}</p>
         </PlayFrame>
       )

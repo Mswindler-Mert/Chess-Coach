@@ -85,6 +85,7 @@ export function SetupPhase({
   return (
     <PlayFrame
       title={title}
+      says={[state.say]}
       pose={tone === 'good' ? 'jump' : tone === 'bad' ? 'think' : 'stand'}
       steps={
         <div className="kid-steps" role="img" aria-label={t('kids.setup.round', { no: round + 1 })}>

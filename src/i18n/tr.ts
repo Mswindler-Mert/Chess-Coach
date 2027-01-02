@@ -2085,6 +2085,8 @@ export const tr = {
   'kids.match.again': 'Bir daha',
   'kids.match.youTook': 'Sen aldın',
   'kids.match.lynxTook': 'Vaşak aldı',
+  'kids.sound.on': 'Ses: açık',
+  'kids.sound.off': 'Ses: kapalı',
   // End of kids mode
 
   // The kids mode, for the grown-up

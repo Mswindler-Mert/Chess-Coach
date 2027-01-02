@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { t } from '../../i18n'
 import { navigate } from '../router'
 import { FOX } from './art'
@@ -6,10 +6,23 @@ import { useKidLayout } from './layout'
 import { KidButton, SceneImage } from './parts'
 import { rememberKids } from './profile'
 import { u } from './units'
+import { setVoice, useVoice } from './voice'
 
 export function TitleScreen({ introDone }: { introDone: boolean }) {
   const { wide } = useKidLayout()
   const [leaving, setLeaving] = useState(false)
+  const voice = useVoice()
+  const pill: CSSProperties = {
+    position: 'absolute',
+    top: u(16),
+    zIndex: 1,
+    minHeight: u(44),
+    padding: `0 ${u(18)}`,
+    border: 0,
+    color: '#dbe7f7',
+    fontSize: u(wide ? 18 : 16),
+    cursor: 'pointer',
+  }
   return (
     <>
       <SceneImage scene="title" />
@@ -17,21 +30,21 @@ export function TitleScreen({ introDone }: { introDone: boolean }) {
         type="button"
         onClick={() => setLeaving(true)}
         className="kid-pill"
-        style={{
-          position: 'absolute',
-          right: u(16),
-          top: u(16),
-          zIndex: 1,
-          minHeight: u(44),
-          padding: `0 ${u(18)}`,
-          border: 0,
-          color: '#dbe7f7',
-          fontSize: u(wide ? 18 : 16),
-          cursor: 'pointer',
-        }}
+        style={{ ...pill, right: u(16) }}
       >
         {t('kids.exit')}
       </button>
+      {/* Without recordings there is nothing to switch off. */}
+      {voice.files.size > 0 && (
+        <button
+          type="button"
+          onClick={() => setVoice(!voice.on)}
+          className="kid-pill"
+          style={{ ...pill, left: u(16) }}
+        >
+          {t(voice.on ? 'kids.sound.on' : 'kids.sound.off')}
+        </button>
+      )}
       <h1
         style={{
           position: 'absolute',

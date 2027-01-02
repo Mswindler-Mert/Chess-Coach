@@ -8,7 +8,7 @@ import {
 } from '../../core/kids/progress'
 import { firstTries, isFinished, type Session } from '../../core/kids/session'
 import { isBuilt } from '../../core/kids/stops'
-import type { KidStop } from '../../core/kids/types'
+import type { KidLine, KidStop } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate } from '../router'
 import { FOX } from './art'
@@ -18,6 +18,7 @@ import { PieceIcon } from './PieceIcon'
 import { placeRoute } from './places'
 import { u } from './units'
 import { useToday } from './useToday'
+import { useReading } from './voice'
 
 /** Stars, what was learnt, and where the road goes on. */
 export function EndScreen({
@@ -37,12 +38,17 @@ export function EndScreen({
   const open = session.mode !== 'star' && next !== null && isBuilt(next.id) && !camping
   const total = session.items.length
   const count = firstTries(session)
-  const line =
+  const line: KidLine =
     session.mode === 'star'
       ? isFinished(session)
         ? 'kids.star.won'
         : 'kids.star.failed'
       : stop.done
+  const says: KidLine[] = []
+  if (session.mode === 'skip') says.push('kids.end.skipped')
+  if (session.mode === 'learn') says.push('kids.end.firstTries')
+  if (camping && session.mode !== 'star') says.push('kids.end.camp')
+  useReading({ title: line, turn: 'end', lines: says })
 
   const row = (
     <div
@@ -70,7 +76,7 @@ export function EndScreen({
     <div style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(12) }}>
         <h1 style={{ fontSize: u(wide ? 46 : 30), lineHeight: 1.15 }}>{t(line)}</h1>
-        <ListenButton line={line} />
+        <ListenButton lines={[line, ...says]} />
       </div>
       {session.mode !== 'star' && (
         <>
