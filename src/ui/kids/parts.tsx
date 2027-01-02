@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import type { Stars } from '../../core/kids/progress'
 import type { Session } from '../../core/kids/session'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { routeHref } from '../router'
-import { FOX, FOX_FACE, LYNX, SCENES, type FoxPose, type Scene } from './art'
+import { FOX, FOX_FACE, LYNX, PlaySceneContext, SCENES, type FoxPose, type Scene } from './art'
 import { useKidLayout } from './layout'
 import { STAR_PATH } from './star'
 import { u } from './units'
@@ -142,13 +142,25 @@ export interface PlayFrameProps {
   pose: FoxPose
   /** The lynx plays too; `speaks` while it is its turn. */
   rival?: 'quiet' | 'speaks'
+  /** Pieces to take, above the buttons. */
+  shelf?: ReactNode
   /** Buttons at the bottom. */
   foot: ReactNode
 }
 
 /** Board, sentence, fox and buttons: side by side on a tablet, in one column on a phone. */
-export function PlayFrame({ title, board, steps, children, pose, rival, foot }: PlayFrameProps) {
+export function PlayFrame({
+  title,
+  board,
+  steps,
+  children,
+  pose,
+  rival,
+  shelf,
+  foot,
+}: PlayFrameProps) {
   const { wide } = useKidLayout()
+  const scene = useContext(PlaySceneContext)
   const bar = (
     <div className="kid-bar">
       <CloseLink />
@@ -168,7 +180,7 @@ export function PlayFrame({ title, board, steps, children, pose, rival, foot }: 
   )
   return (
     <>
-      <SceneImage scene="task" />
+      <SceneImage scene={scene} />
       {wide ? (
         <div className="kid-play">
           {board}
@@ -190,6 +202,7 @@ export function PlayFrame({ title, board, steps, children, pose, rival, foot }: 
                 />
               )}
             </div>
+            {shelf}
             <div className="kid-foot">{foot}</div>
           </div>
         </div>
@@ -204,6 +217,7 @@ export function PlayFrame({ title, board, steps, children, pose, rival, foot }: 
             </div>
             {bubble}
           </div>
+          {shelf}
           <div className="kid-foot">{foot}</div>
         </div>
       )}

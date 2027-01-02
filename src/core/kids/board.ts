@@ -76,7 +76,9 @@ export const movesFrom = (board: Placement, square: Square): Square[] => {
     .map((move) => move.to)
 }
 
-/** Plays a move without checking it. */
+/**
+ * Plays a move without checking it. A king that goes two squares to the side takes the rook along.
+ */
 export function play(board: Placement, { from, to }: KidMove): Placement {
   const next = { ...board }
   const piece = next[from]
@@ -84,6 +86,14 @@ export function play(board: Placement, { from, to }: KidMove): Placement {
   delete next[from]
   const last = piece[0] === 'w' ? '8' : '1'
   next[to] = piece[1] === 'P' && to[1] === last ? `${piece[0]}Q` : piece
+  if (piece[1] === 'K' && from[0] === 'e' && (to[0] === 'g' || to[0] === 'c')) {
+    const [corner, beside] = to[0] === 'g' ? (['h', 'f'] as const) : (['a', 'd'] as const)
+    const rook = next[`${corner}${to[1]}` as Square]
+    if (rook === `${piece[0]}R`) {
+      delete next[`${corner}${to[1]}` as Square]
+      next[`${beside}${to[1]}` as Square] = rook
+    }
+  }
   return next
 }
 

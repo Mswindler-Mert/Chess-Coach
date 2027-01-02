@@ -417,6 +417,94 @@
   font-size: calc(22 * var(--u));
 }
 
+/* Setting up the army */
+.kid-shelf {
+  display: flex;
+  gap: calc(8 * var(--u));
+  margin-bottom: calc(14 * var(--u));
+}
+
+.kid-tall .kid-shelf {
+  margin-bottom: 0;
+}
+
+.kid-shelf button {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  padding: calc(6 * var(--u)) 0;
+  border: 0;
+  border-radius: calc(18 * var(--u));
+  background: #24508c;
+  color: #ffffff;
+  font-size: calc(18 * var(--u));
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  /* The finger pulls the piece, not the page. */
+  touch-action: none;
+}
+
+.kid-shelf button[aria-pressed='true'] {
+  background: #ffcf3f;
+  color: #2b1d00;
+}
+
+.kid-shelf button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kid-held {
+  position: fixed;
+  z-index: 10;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The first game */
+.kid-taken {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+}
+
+.kid-taken > div {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(32 * var(--u));
+  font-size: calc(20 * var(--u));
+  font-weight: 800;
+}
+
+.kid-tall .kid-taken > div {
+  height: calc(26 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+
+.kid-taken span {
+  display: flex;
+  align-items: center;
+}
+
+.kid-taken img {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: 50%;
+  background: #24508c;
+  object-fit: cover;
+  object-position: top;
+}
+
+.kid-tall .kid-taken img {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
 /* Board */
 .kid-board {
   position: relative;

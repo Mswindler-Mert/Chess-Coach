@@ -52,6 +52,16 @@ const captures = (board: Placement) =>
     .map((m) => m.from + m.to)
     .sort()
 
+/** Castling by the rules of chess.js, with king and rooks that have not moved. */
+function castling(board: Placement): string[] {
+  const rights = (board.h1 === 'wR' ? 'K' : '') + (board.a1 === 'wR' ? 'Q' : '')
+  if (board.e1 !== 'wK' || !rights) return []
+  return new Chess(toFen(board).replace(' w - ', ` w ${rights} `), { skipValidation: true })
+    .moves({ verbose: true })
+    .filter((m) => m.isKingsideCastle() || m.isQueensideCastle())
+    .map((m) => m.from + m.to)
+}
+
 describe('positions', () => {
   it.each(all)('%s has no pawn on the first or last rank', (_, __, { board }) => {
     const pawns = (Object.keys(board) as Square[]).filter((s) => typeAt(board, s) === 'p')
@@ -183,6 +193,36 @@ describe('positions', () => {
     )
   })
 
+  const castles = all.filter(([, task]) => task.kind === 'castle')
+  it.each(castles)('%s: castling is possible, or exactly one piece prevents it', (_, __, q) => {
+    if (q.kind !== 'castle') throw new Error('not castling')
+    expect(castling(q.board)).toEqual(q.good)
+    expect(q.good.length).toBeLessThanOrEqual(1)
+    const freeing = (Object.keys(q.board) as Square[]).filter((square) => {
+      if (['wK', 'wR'].includes(q.board[square]!) || q.good.length > 0) return false
+      const { [square]: _gone, ...rest } = q.board
+      return castling(rest).length > 0
+    })
+    expect(freeing).toEqual(q.spoiler ? [q.spoiler] : [])
+    const right = SQUARES.filter((s) => judgeTap(q, startPlay(q), s).kind === 'right')
+    expect(right).toEqual(freeing)
+    for (const to of ['g1', 'c1'] as const) {
+      const verdict = judgeMove(q, startPlay(q), { from: 'e1', to })
+      expect(verdict.kind === 'right').toBe(q.good.includes(`e1${to}`))
+    }
+  })
+
+  it('asks "castle, or why not" with both outcomes', () => {
+    for (const stop of KID_STOPS) {
+      for (const task of stop.tasks) {
+        if (task.kind !== 'castle' || !task.find) continue
+        const open = task.boards.map((board) => board.good.length > 0)
+        expect(open).toContain(true)
+        expect(open).toContain(false)
+      }
+    }
+  })
+
   it('ends the two positions of a rescue differently, so one button does not solve both', () => {
     for (const stop of KID_STOPS) {
       for (const task of stop.tasks) {
@@ -220,9 +260,12 @@ describe('positions', () => {
   it('asks for a different answer when a choice comes back', () => {
     for (const stop of KID_STOPS) {
       for (const task of stop.tasks.filter((t) => t.kind !== 'reach')) {
+        // Here the side is given; only castling itself is practised.
+        if (['16.1', '16.2'].includes(task.id)) continue
         const answers = Array.from({ length: questionCount(task) }, (_, i) => {
           const q = questionOf(task, i)
           if (q.kind === 'reach') return ''
+          if (q.kind === 'castle') return q.good.join() + (q.spoiler ?? '')
           return q.kind === 'tap' || q.kind === 'rescue' ? q.answers.join() : q.good.join()
         })
         answers.forEach((answer, i) => expect(answer).not.toBe(answers[i + 1]))
@@ -400,6 +443,34 @@ describe('curriculum answers, forest', () => {
   })
 })
 
+describe('curriculum answers, castle', () => {
+  it.each([
+    ['16.1', 'e1g1'],
+    ['16.2', 'e1c1'],
+    ['16.3', 'g1'],
+    ['16.4', 'e8'],
+    ['16.5', 'a6'],
+    ['16.6', 'e1g1'],
+    ['16.7', 'e1c1'],
+  ])('%s: %s', (id, answer) => {
+    const q = first(id)
+    if (q.kind !== 'castle') throw new Error('not castling')
+    expect(q.good[0] ?? q.spoiler).toBe(answer)
+  })
+
+  it('16.8 is solved by h6g7', () => {
+    expect(first('16.8')).toMatchObject({ kind: 'move', good: ['h6g7'] })
+  })
+
+  it('16.6: the bishop looks at the rook, and that does not matter', () => {
+    const q = first('16.6')
+    expect(judgeTap(q, startPlay(q), 'b7')).toMatchObject({
+      kind: 'wrong',
+      say: 'kids.castle.rookIsFine',
+    })
+  })
+})
+
 describe('curriculum answers, mountain', () => {
   it.each([
     ['13.1', []],
@@ -553,7 +624,8 @@ describe('stops', () => {
         if (step.board) board = step.board
         if (!step.move) continue
         const [from, to] = step.move
-        expect(movesFrom(board, from), `${from}${to}`).toContain(to)
+        const ways = [...movesFrom(board, from).map((way) => from + way), ...castling(board)]
+        expect(ways).toContain(from + to)
         board = play(board, { from, to })
       }
       expect(stop.watch.reduce((sum, step) => sum + step.ms, 0)).toBeLessThanOrEqual(WATCH_LIMIT_MS)

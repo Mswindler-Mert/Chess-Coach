@@ -8,10 +8,11 @@ import {
   starsOf,
   thirdStar,
   totalStars,
+  type KidProgress,
   type KidProgressMap,
 } from '../../core/kids/progress'
-import { isBuilt } from '../../core/kids/stops'
-import type { RegionId } from '../../core/kids/types'
+import { isBuilt, stopOf } from '../../core/kids/stops'
+import type { KidLine, RegionId } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate, routeHref } from '../router'
 import { FOX, SCENES } from './art'
@@ -353,6 +354,13 @@ function MapNode({
   )
 }
 
+/** The stars of the real game are for winning it. */
+function matchGoal(progress: KidProgress | undefined): KidLine {
+  const { first, second, third } = starsOf(progress)
+  if (!first || third) return 'kids.goal.first-game'
+  return second ? 'kids.map.matchAgain' : 'kids.map.matchWin'
+}
+
 /** What can be done at the chosen place. */
 function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBack: () => void }) {
   const { wide } = useKidLayout()
@@ -362,7 +370,7 @@ function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBac
   const before = nextNode(all)
   const building = !isBuilt(id)
   const camping = !building && state === 'current' && isCamping(all, id, today)
-  const star = state === 'done' && !building && thirdStar(all[id], today) === 'open'
+  const star = state === 'done' && stopOf(id) && thirdStar(all[id], today) === 'open'
   const open = state !== 'locked' && !building && !camping
   const name = t(node.name)
   const text = building
@@ -373,7 +381,7 @@ function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBac
         ? t('kids.map.camp')
         : star
           ? t('kids.map.starGoal')
-          : t(node.goal)
+          : t(id === 'first-game' ? matchGoal(all[id]) : node.goal)
   const play = all[id]?.save ? 'resume' : state === 'done' ? 'replay' : 'play'
 
   return (

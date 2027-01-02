@@ -6,6 +6,7 @@ import { pawnWar, type PawnWar } from '../../core/kids/pawnWar'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { FOX_FACE, LYNX } from './art'
+import { FirstGame } from './FirstGame'
 import { GameScreen, type GameLook, type GameProps } from './GameScreen'
 import { PieceIcon } from './PieceIcon'
 
@@ -157,6 +158,8 @@ export function Game(props: GameProps) {
       return <GameScreen {...props} look={HUNT} />
     case 'last-chase':
       return <GameScreen {...props} look={CHASE} />
+    case 'first-game':
+      return <FirstGame {...props} />
     default:
       return null
   }

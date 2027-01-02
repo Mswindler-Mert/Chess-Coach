@@ -13,6 +13,8 @@ const DARK = '#5b8fc9'
 const YELLOW = '#ffcf3f'
 const GREEN = '#6fe39b'
 const RED = '#ff4d6a'
+/** Lantern light on light and dark squares, and under a piece of the child. */
+const LIT = ['#f7cfae', '#c98f6a', '#ff8a5c'] as const
 const ARROW = { ...defaultArrowOptions, opacity: 0.9 }
 
 /** How long a piece slides after a tap. */
@@ -43,6 +45,8 @@ export interface KidBoardProps {
   rings?: readonly Square[]
   good?: readonly Square[]
   bad?: readonly Square[]
+  /** The light of the lantern: squares the lynx looks at. */
+  lit?: readonly Square[]
   /** The move to play. */
   arrow?: KidMove | null
   /** Checks, and what the lynx does. */
@@ -104,8 +108,10 @@ export function KidBoard(props: KidBoardProps) {
   )
 }
 
+const isDark = (square: Square) => ('abcdefgh'.indexOf(square[0]!) + Number(square[1])) % 2 === 1
+
 function renderSquare(
-  { selected, dots, looks, asleep, values, lights, rings, good, bad, hop }: KidBoardProps,
+  { selected, dots, looks, asleep, values, lights, rings, good, bad, lit, hop }: KidBoardProps,
   board: Placement,
   square: Square,
   children: ReactNode,
@@ -117,7 +123,9 @@ function renderSquare(
       ? GREEN
       : selected === square
         ? YELLOW
-        : undefined
+        : has(lit, square)
+          ? LIT[piece === 'w' ? 2 : isDark(square) ? 1 : 0]
+          : undefined
   const ring = has(rings, square) || (piece !== null && has(dots, square))
   const look = has(looks, square)
   const sleeps = piece !== null && has(asleep, square)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { startMatch } from './match'
 import { KID_PATH } from './path'
 import {
   canSkip,
@@ -13,7 +14,9 @@ import {
   thirdStar,
   totalStars,
   withFinish,
+  withMatch,
   withRound,
+  withSave,
   withSkipTry,
   withStart,
   withStarTry,
@@ -98,6 +101,23 @@ describe('small games', () => {
     expect(withRound(lost, false, MON)).toMatchObject({ finishedOn: MON, lostRounds: 0 })
     const done = withRound(p, true, MON)
     expect(withRound(done, false, TUE)).toBe(done)
+  })
+})
+
+describe('the first real game', () => {
+  const left = withSave(newProgress('first-game'), { phase: 'match', match: startMatch() }, MON)
+
+  it('ends the journey whatever its result', () => {
+    const lost = withMatch(left, false, TUE)
+    expect(lost).toMatchObject({ startedOn: MON, finishedOn: TUE, save: null })
+    expect(starsOf(lost)).toEqual({ first: true, second: false, third: false })
+  })
+  it('gives a star for a win and one for the next win, and takes none away', () => {
+    const won = withMatch(withMatch(left, false, MON), true, MON)
+    expect(starsOf(won)).toEqual({ first: true, second: true, third: false })
+    const again = withMatch(won, true, TUE)
+    expect(starsOf(again)).toEqual({ first: true, second: true, third: true })
+    expect(withMatch(again, false, TUE)).toEqual(again)
   })
 })
 

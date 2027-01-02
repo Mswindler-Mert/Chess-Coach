@@ -14,6 +14,8 @@ interface TaskBase {
   praise: KidLine
   /** Comes from an earlier stop. */
   recall?: boolean
+  /** The positions only make sense this way round, so they are never mirrored. */
+  fixed?: boolean
 }
 
 export interface ReachBoard {
@@ -114,7 +116,25 @@ export interface RescueTask extends TaskBase {
   boards: readonly RescueBoard[]
 }
 
-export type KidTask = ReachTask | CaptureTask | MoveTask | TapTask | RescueTask
+export interface CastleBoard {
+  board: Placement
+  /** Every way to castle, as "e1g1"; empty when it is not possible. */
+  good: readonly string[]
+  /** The piece that prevents it. */
+  spoiler?: Square
+}
+
+/** Castle, or tap the piece that does not let the king. */
+export interface CastleTask extends TaskBase {
+  kind: 'castle'
+  /** What to look at. */
+  ask: KidLine
+  /** Castling may be impossible: a tap on a piece is an answer. */
+  find?: boolean
+  boards: readonly CastleBoard[]
+}
+
+export type KidTask = ReachTask | CaptureTask | MoveTask | TapTask | RescueTask | CastleTask
 
 export interface WatchStep {
   say: KidLine
@@ -127,6 +147,8 @@ export interface WatchStep {
 
 export interface KidStop {
   id: string
+  /** Before the lesson the child sets up its army. */
+  setup?: boolean
   watch: readonly WatchStep[]
   /** Free play before the questions; only where the pieces do something new. */
   explore?: { board: Placement; lights: readonly Square[] }

@@ -6,7 +6,7 @@ import {
   withSkipTry,
   withStarTry,
   type KidProgressMap,
-  type KidSave,
+  type LessonSave,
 } from '../../core/kids/progress'
 import {
   earnsSecondStar,
@@ -22,12 +22,13 @@ import { EndScreen } from './EndScreen'
 import { ExplorePhase } from './ExplorePhase'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
+import { SetupPhase } from './SetupPhase'
 import { TaskPhase } from './TaskPhase'
 import type { UpdateKid } from './useKidProgress'
 import { today } from './useToday'
 import { WatchPhase } from './WatchPhase'
 
-type Phase = 'offer' | 'skip' | KidSave['phase'] | 'star' | 'end'
+type Phase = 'offer' | 'skip' | LessonSave['phase'] | 'star' | 'end'
 
 /** Quizzes ask other positions from one day to the next. */
 const dailySeed = () => Math.floor(Date.now() / 86_400_000)
@@ -48,20 +49,24 @@ export function StopScreen({
   const progress = all[stop.id]
   const title = nodeOf(stop.id)!.name
   const [finishedBefore] = useState(() => Boolean(progress?.finishedOn))
-  const [view, setView] = useState<{ phase: Phase; session: Session }>(() => {
+  const [view, setView] = useState<Omit<LessonSave, 'phase'> & { phase: Phase }>(() => {
     if (star) return { phase: 'star', session: startSession(stop, 'star', dailySeed()) }
     const save = progress?.save
-    return save && fitsStop(stop, save.session) && !isFinished(save.session)
+    return save &&
+      save.phase !== 'match' &&
+      fitsStop(stop, save.session) &&
+      !isFinished(save.session)
       ? save
       : { phase: 'offer', session: startSession(stop, 'learn') }
   })
   const { phase, session } = view
 
-  const go = (next: KidSave) => {
+  const go = (next: LessonSave) => {
     update(stop.id, (p) => withSave(p, next, today()))
     setView(next)
   }
-  const learn = () => go({ phase: 'watch', session: startSession(stop, 'learn') })
+  const learn = () =>
+    go({ phase: stop.setup ? 'setup' : 'watch', session: startSession(stop, 'learn') })
 
   /**
    * A quiz uses up its one try of the day with the wrong answer, not when it opens: the questions
@@ -123,6 +128,16 @@ export function StopScreen({
           <p>{t(nodeOf(stop.id)!.goal)}</p>
           <p className="kid-bubble-sub">{t('kids.offer.say')}</p>
         </PlayFrame>
+      )
+    case 'setup':
+      return (
+        <SetupPhase
+          title={title}
+          first={view.round ?? 0}
+          canSkip={finishedBefore}
+          onRound={(round) => go({ phase, session, round })}
+          onDone={() => go({ phase: 'watch', session })}
+        />
       )
     case 'watch':
       return (

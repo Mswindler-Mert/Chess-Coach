@@ -1,6 +1,7 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
-import { attacks, checkArrows, kingOf, waysFrom } from '../../core/kids/attack'
+import { attackersOf, attacks, checkArrows, kingOf, waysFrom } from '../../core/kids/attack'
+import { castleWays } from '../../core/kids/castle'
 import {
   colorAt,
   movesFrom,
@@ -10,6 +11,7 @@ import {
   type Placement,
 } from '../../core/kids/board'
 import {
+  castleThreats,
   hintSquares,
   judgeMove,
   judgeOver,
@@ -262,6 +264,14 @@ export function TaskPhase({
       } else if (colorAt(board, square) === 'w' && !question.answers.includes(square)) {
         look(square, 'kids.ask.sight')
       } else take(judgeTap(question, view.play, square), square)
+    } else if (question.kind === 'castle' && board[square] && board[square] !== 'wK') {
+      // King, then rook: the child means to castle, not to answer with the rook.
+      const verdict =
+        selected && board[square] === 'wR'
+          ? judgeMove(question, view.play, { from: selected, to: square })
+          : judgeTap(question, view.play, square)
+      if (verdict.kind === 'ignore') look(square)
+      else take(verdict, square)
     } else if (question.kind === 'tap') {
       const verdict = judgeTap(question, view.play, square)
       if (verdict.kind !== 'ignore') take(verdict, square)
@@ -317,7 +327,7 @@ export function TaskPhase({
                   : []
           }
           arrow={answer}
-          threats={view.replied ? [] : view.reply ? [view.reply] : checkArrows(board)}
+          threats={threatsFor(question, view)}
           hop={phase === 'right' ? view.good : null}
           onSquare={tap}
           onDrop={move}
@@ -433,8 +443,20 @@ function movesToShow(question: Question, { phase, good }: View): string {
   return way ? way.from + way.to : ''
 }
 
+/** Red arrows: checks, what the lynx does next, and why castling was not possible. */
+function threatsFor(question: Question, { play: state, phase, reply, replied, good }: View) {
+  if (reply) return replied ? [] : [reply]
+  const why = question.kind === 'castle' && phase !== 'ask' && !(good && question.good.length > 0)
+  return why ? castleThreats(question.board) : checkArrows(state.board)
+}
+
 /** With a hint: where the chosen piece is lost, or where the game would end in a draw. */
 function redWays(question: Question, board: Placement, selected: Square): Square[] {
+  if (question.kind === 'castle') {
+    return castleWays(board)
+      .flatMap(({ path }) => [...path])
+      .filter((square) => attackersOf(board, square, 'b').length > 0)
+  }
   if (question.kind !== 'move' && question.kind !== 'rescue') return []
   const risky = riskyWays(board, selected)
   return question.kind === 'move' && question.aim === 'mate'
@@ -459,6 +481,11 @@ function dotsFor(
     const own =
       looking && colorAt(state.board, looking) === 'w' ? sightOf(state.board, looking) : []
     return help === 1 && !question.sight ? allWays(state.board) : own
+  }
+  if (question.kind === 'castle') {
+    if (!selected || typeAt(state.board, selected) !== 'k') return []
+    const sides = castleWays(state.board).map(({ move }) => move.to)
+    return [...waysFrom(state.board, selected), ...sides.filter((to) => !state.board[to])]
   }
   // From the river on the ways are known; what matters is where they lead.
   if (question.kind === 'move') {
@@ -492,6 +519,7 @@ function ringsFor(
     if (help === 2 && question.answers.length > 0) return [...question.answers]
     return help > 0 && !selected ? hintSquares(question, state) : []
   }
+  if (question.kind === 'castle' && help === 2 && question.spoiler) return [question.spoiler]
   const targets = state.left.filter((square) => state.board[square])
   return help > 0 && !selected ? [...targets, ...hintSquares(question, state)] : targets
 }
@@ -538,6 +566,9 @@ function hintLine(
     case 'rescue':
       if (help === 2) return question.answers.length > 0 ? 'kids.hint.tap' : 'kids.hint.press'
       return selected ? 'kids.hint.king' : 'kids.hint.kingAround'
+    case 'castle':
+      if (help < 2) return 'kids.hint.castle'
+      return question.spoiler ? 'kids.hint.tap' : 'kids.hint.show'
     case 'move':
       return help === 2 ? 'kids.hint.show' : moveHint(question, board, selected)
     default:
@@ -555,6 +586,8 @@ function askLine(question: Question, values: boolean): KidLine {
       return question.ending === 'mate' ? 'kids.ask.rescueMate' : 'kids.ask.rescueStalemate'
     case 'move':
       return question.ask ?? (values ? 'kids.ask.trade' : AIM_LINES[question.aim])
+    case 'castle':
+      return question.ask
     case 'capture':
       return 'kids.ask.start'
     case 'reach':

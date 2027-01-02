@@ -1,5 +1,7 @@
+import type { Match } from './match'
 import { KID_PATH, type NodeId, type PathNode } from './path'
 import type { Session } from './session'
+import type { SetupRound } from './setup'
 
 /** The short first game ("what is chess?") is stored like a stop but is not on the map. */
 export const INTRO_ID = 'intro'
@@ -7,10 +9,20 @@ export const INTRO_ID = 'intro'
 /** New stops a child can open in one day; after that the fox makes camp. */
 export const NEW_STOPS_PER_DAY = 3
 
-export interface KidSave {
-  phase: 'watch' | 'explore' | 'tasks'
+export interface LessonSave {
+  phase: 'setup' | 'watch' | 'explore' | 'tasks'
   session: Session
+  /** Setting up the army: the round to go on with. */
+  round?: SetupRound
 }
+
+/** The first real game, left in the middle. */
+export interface MatchSave {
+  phase: 'match'
+  match: Match
+}
+
+export type KidSave = LessonSave | MatchSave
 
 /** What is stored about one stop or small game. Days are local "YYYY-MM-DD" keys. */
 export interface KidProgress {
@@ -140,6 +152,15 @@ export function withRound(p: KidProgress, won: boolean, today: string): KidProgr
     ? { ...withFinish(p, false, today), lostRounds: 0 }
     : { ...started(p, today), lostRounds }
 }
+
+/**
+ * The first real game ends the journey whatever its result. A win gives the second star, another win
+ * the third.
+ */
+export const withMatch = (p: KidProgress, won: boolean, today: string): KidProgress => ({
+  ...withFinish(p, won, today),
+  thirdStarOn: p.thirdStarOn ?? (won && p.secondStar ? today : null),
+})
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const isDay = (v: unknown): v is string | null =>

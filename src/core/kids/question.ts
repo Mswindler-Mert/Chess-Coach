@@ -21,8 +21,10 @@ import {
   type KidMove,
   type Placement,
 } from './board'
+import { castleWays, type CastleBar } from './castle'
 import { bestCapture, gainOf, worthOf } from './exchange'
 import type {
+  CastleBoard,
   CaptureBoard,
   KidLine,
   KidTask,
@@ -41,6 +43,7 @@ export type Question =
   | ({ kind: 'move'; aim: MoveAim; ask?: KidLine } & MoveBoard)
   | ({ kind: 'tap'; wrong: KidLine; sight: boolean } & TapBoard)
   | ({ kind: 'rescue'; ending: RescueTask['ending'] } & RescueBoard)
+  | ({ kind: 'castle'; ask: KidLine; find: boolean } & CastleBoard)
 
 const mirrorUci = (uci: string) =>
   mirrorSquare(uci.slice(0, 2) as Square) + mirrorSquare(uci.slice(2, 4) as Square)
@@ -53,7 +56,8 @@ export const toMove = (uci: string): KidMove => ({
 const uciOf = ({ from, to }: KidMove) => from + to
 
 /** How many different positions a task has: its own ones, then the same ones mirrored. */
-export const questionCount = (task: KidTask): number => task.boards.length * 2
+export const questionCount = (task: KidTask): number =>
+  task.boards.length * (task.fixed || task.kind === 'castle' ? 1 : 2)
 
 /** The `serial`-th position of a task; it starts over after the last one. */
 export function questionOf(task: KidTask, serial: number): Question {
@@ -97,6 +101,8 @@ export function questionOf(task: KidTask, serial: number): Question {
       if (!mirrored) return { ...own, ...base }
       return { ...own, board: mirrorBoard(base.board), answers: base.answers.map(mirrorSquare) }
     }
+    case 'castle':
+      return { kind: task.kind, ask: task.ask, find: task.find ?? false, ...task.boards[at]! }
     case 'tap': {
       const base = task.boards[at]!
       const own = { kind: task.kind, wrong: task.wrong, sight: task.sight ?? false }
@@ -209,6 +215,7 @@ export function illegalLine(board: Placement, { from, to }: KidMove): KidLine {
 export function judgeMove(question: Question, state: PlayState, move: KidMove): Verdict {
   const { board } = state
   if (question.kind === 'tap' || question.kind === 'rescue') return { kind: 'ignore' }
+  if (question.kind === 'castle') return judgeCastle(state, move)
   if (move.from === move.to || colorAt(board, move.from) !== 'w') return { kind: 'ignore' }
   // Dropping a piece on a friend is a slip of the finger more often than an answer.
   if (colorAt(board, move.to) === 'w') return { kind: 'ignore' }
@@ -384,9 +391,68 @@ export function judgeOver(question: Question, state: PlayState): Verdict {
   }
 }
 
+type CastleQuestion = Extract<Question, { kind: 'castle' }>
+
+const BAR_LINES = {
+  between: 'kids.castle.between',
+  check: 'kids.castle.check',
+  through: 'kids.castle.through',
+} as const satisfies Record<CastleBar, KidLine>
+
+const SPOILER_LINES = {
+  between: 'kids.castle.noBetween',
+  check: 'kids.castle.noCheck',
+  through: 'kids.castle.noThrough',
+} as const satisfies Record<CastleBar, KidLine>
+
+function judgeCastle(state: PlayState, move: KidMove): Verdict {
+  const { board } = state
+  if (move.from === move.to || colorAt(board, move.from) !== 'w') return { kind: 'ignore' }
+  // Castling is a move of the king, two squares; not of the rook, and not onto the rook.
+  if (typeAt(board, move.from) !== 'k') return { kind: 'neutral', say: 'kids.castle.useKing' }
+  const way = castleWays(board).find(({ move: { to } }) => to === move.to)
+  if (way && !board[move.to]) {
+    if (way.bar) return { kind: 'wrong', say: BAR_LINES[way.bar] }
+    return { kind: 'right', state: { ...state, board: play(board, move), used: 1 } }
+  }
+  const step = wayMoves(board, 'w').some((m) => m.from === move.from && m.to === move.to)
+  return step
+    ? { kind: 'wrong', say: 'kids.castle.oneStep' }
+    : { kind: 'neutral', say: 'kids.castle.twoSteps' }
+}
+
+/** A tap on a piece says: this one does not let the king castle. */
+function judgeSpoiler(question: CastleQuestion, state: PlayState, square: Square): Verdict {
+  const { board } = state
+  if (!board[square] || board[square] === 'wK') return { kind: 'ignore' }
+  if (!question.find) {
+    return colorAt(board, square) === 'w'
+      ? { kind: 'neutral', say: 'kids.castle.useKing' }
+      : { kind: 'ignore' }
+  }
+  const ways = castleWays(board)
+  if (square === question.spoiler) {
+    return { kind: 'right', state, say: SPOILER_LINES[ways.find(({ bar }) => bar)!.bar!] }
+  }
+  if (question.good.length === 0) return { kind: 'wrong', say: 'kids.castle.notThat' }
+  const atRook = attacks(board, square).some((seen) => board[seen] === 'wR')
+  return {
+    kind: 'wrong',
+    say:
+      atRook && colorAt(board, square) === 'b' ? 'kids.castle.rookIsFine' : 'kids.castle.possible',
+  }
+}
+
+/** Why castling is not possible, as arrows from the pieces that prevent it. */
+export const castleThreats = (board: Placement): KidMove[] =>
+  castleWays(board)
+    .filter(({ bar }) => bar === 'check' || bar === 'through')
+    .flatMap(({ by }) => [...by])
+
 /** Judges a tap on the board for questions that are answered by pointing. */
 export function judgeTap(question: Question, state: PlayState, square: Square): Verdict {
   if (question.kind === 'rescue') return judgeRescue(question, state, square)
+  if (question.kind === 'castle') return judgeSpoiler(question, state, square)
   if (question.kind !== 'tap' || !question.options.includes(square)) return { kind: 'ignore' }
   if (!question.answers.includes(square)) return { kind: 'wrong', say: question.wrong }
   if (!state.left.includes(square)) return { kind: 'ignore' }
@@ -399,6 +465,7 @@ export function nextMove(question: Question, state: PlayState): KidMove | null {
   if (question.kind === 'capture' || question.kind === 'move') {
     return toMove(goodNow(question, state)[0]!)
   }
+  if (question.kind === 'castle') return question.good[0] ? toMove(question.good[0]) : null
   if (question.kind !== 'reach' || !state.runner) return null
   const path = shortestPath(state.board, state.runner, state.left, question.limit - state.used)
   return path ? { from: state.runner, to: path[0]! } : null
@@ -412,6 +479,7 @@ export function hintSquares(question: Question, state: PlayState): Square[] {
   if (question.kind === 'reach') return state.runner ? [state.runner] : []
   if (question.kind === 'tap') return [...(question.viewers ?? [])]
   if (question.kind === 'rescue') return [kingOf(question.board, 'b')!]
+  if (question.kind === 'castle') return [kingOf(question.board, 'w')!]
   const own = goodNow(question, state).map((m) => toMove(m).from)
   const king = question.kind === 'move' && huntsKing(question.aim) && kingOf(state.board, 'b')
   return [...new Set(king ? [king, ...own] : own)]
@@ -469,6 +537,7 @@ export function lookFirst(question: Question): LookFirst | null {
       found('kids.gate.where', [kingOf(question.board, 'b')!])
     )
   }
+  if (question.kind === 'castle') return found('kids.gate.own', [kingOf(question.board, 'w')!])
   if (question.kind !== 'move') return null
   const { board, aim } = question
   if (aim === 'save') {

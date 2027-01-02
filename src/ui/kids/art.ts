@@ -1,3 +1,6 @@
+import { createContext } from 'react'
+import castleTall from './assets/kid-castle-tall.webp'
+import castleWide from './assets/kid-castle-wide.webp'
 import endTall from './assets/kid-end-tall.webp'
 import endWide from './assets/kid-end-wide.webp'
 import faceJump from './assets/kid-face-jump.webp'
@@ -34,11 +37,15 @@ export const FOX_FACE: Record<FoxPose, string> = {
 
 export const LYNX = lynx
 
-export type Scene = 'title' | 'map' | 'task' | 'end'
+export type Scene = 'title' | 'map' | 'task' | 'castle' | 'end'
+
+/** What is behind the board: the forest, or the hall of the castle in the last region. */
+export const PlaySceneContext = createContext<Scene>('task')
 
 export const SCENES: Record<Scene, { wide: string; tall: string }> = {
   title: { wide: titleWide, tall: titleTall },
   map: { wide: mapWide, tall: mapTall },
   task: { wide: taskWide, tall: taskTall },
+  castle: { wide: castleWide, tall: castleTall },
   end: { wide: endWide, tall: endTall },
 }

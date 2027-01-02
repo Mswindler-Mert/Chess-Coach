@@ -9,8 +9,10 @@ import {
   withFinish,
   type KidProgressMap,
 } from '../../core/kids/progress'
+import { nodeOf } from '../../core/kids/path'
 import { isBuilt, stopOf } from '../../core/kids/stops'
 import { navigate, type Route } from '../router'
+import { PlaySceneContext } from './art'
 import { IntroScreen } from './IntroScreen'
 import { Game } from './Game'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
@@ -109,16 +111,20 @@ function Place({
   const [allowed] = useState(() => {
     const day = today()
     if (!isBuilt(id) || nodeState(all, id) === 'locked' || isCamping(all, id, day)) return false
-    return !star || thirdStar(all[id], day) === 'open'
+    return !star || (stopOf(id) !== undefined && thirdStar(all[id], day) === 'open')
   })
   useEffect(() => {
     if (!allowed) navigate({ name: 'kids', view: 'map' })
   }, [allowed])
   if (!allowed) return null
   const stop = stopOf(id)
-  return stop ? (
-    <StopScreen stop={stop} star={star} all={all} update={update} />
-  ) : (
-    <Game id={id} progress={all[id]} update={update} />
+  return (
+    <PlaySceneContext value={nodeOf(id)?.region === 'castle' ? 'castle' : 'task'}>
+      {stop ? (
+        <StopScreen stop={stop} star={star} all={all} update={update} />
+      ) : (
+        <Game id={id} progress={all[id]} update={update} />
+      )}
+    </PlaySceneContext>
   )
 }
