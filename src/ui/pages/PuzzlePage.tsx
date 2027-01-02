@@ -151,10 +151,7 @@ function PuzzleTrainer({
     () => (current && recurringReport ? recurringClusterForPuzzle(current, recurringReport) : null),
     [current, recurringReport],
   )
-  const activeRecurringRank =
-    activeRecurring && recurringReport
-      ? (recurringReport.rankByKey.get(activeRecurring.key) ?? 1)
-      : null
+  const recurring = activeRecurring ?? topRecurring
 
   function onFilter(next: PuzzleFilter) {
     setFilter(next)
@@ -283,40 +280,17 @@ function PuzzleTrainer({
         </div>
       )}
 
-      {topRecurring && !gameId && (
-        <section className="flex flex-col gap-1.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono font-bold tracking-wider text-amber-300 uppercase">
-                🎯 {t('puzzles.recurring.title')}
-              </span>
-              <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono font-semibold text-amber-100">
-                {t('puzzles.recurring.badge', { rank: 1, count: topRecurring.count })}
-              </span>
-              <span className="font-semibold text-slate-100">
-                {formatRecurringClusterSignature(topRecurring)}
-              </span>
-            </div>
-            {activeRecurring && activeRecurringRank !== null && (
-              <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-200">
-                {t('puzzles.recurring.badge', {
-                  rank: activeRecurringRank,
-                  count: activeRecurring.count,
-                })}
-              </span>
-            )}
-          </div>
-          <p className="text-slate-300">
-            {activeRecurring
-              ? t('puzzles.recurring.activeHint', {
-                  count: activeRecurring.count,
-                  signature: formatRecurringClusterSignature(activeRecurring),
-                })
-              : t('puzzles.recurring.summary', {
-                  loss: Math.round(topRecurring.avgWinLoss),
-                })}
-          </p>
-        </section>
+      {recurring && !gameId && (
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg border-l-[3px] border-amber-400/80 bg-amber-950/20 px-3 py-1.5 text-sm text-slate-300">
+          <span>
+            {t(activeRecurring ? 'puzzles.recurring.active' : 'puzzles.recurring.top', {
+              count: recurring.count,
+            })}
+          </span>
+          <strong className="font-semibold text-slate-100">
+            {formatRecurringClusterSignature(recurring)}
+          </strong>
+        </p>
       )}
 
       {current ? (
@@ -763,26 +737,7 @@ function PuzzleBoard({
 
   return (
     <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
-      <div className="flex w-full min-w-[min(100%,300px)] max-w-[560px] flex-col gap-2.5 self-center xl:max-w-[min(680px,calc(100dvh-170px))] xl:self-start">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs">
-          <button
-            type="button"
-            disabled={!canPrev}
-            onClick={onPrev}
-            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ← {t('puzzles.prev')}
-          </button>
-          <button
-            type="button"
-            disabled={!canNext}
-            onClick={onNext}
-            className="min-h-8 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {t('puzzles.nextShort')} →
-          </button>
-        </div>
-
+      <div className="flex w-full min-w-[min(100%,300px)] max-w-[560px] flex-col gap-2.5 self-center xl:max-w-[min(680px,max(320px,calc(100dvh-225px)))] xl:self-start">
         <div className="club-board-frame w-full">
           <div className="aspect-square w-full touch-none select-none overflow-hidden rounded-[6px]">
             <Board
@@ -1178,7 +1133,8 @@ function PuzzleBoard({
           onWatch={watchLine}
         />
 
-        <div className="flex flex-wrap gap-2">
+        {/* Stays on screen while the explanation scrolls, so the next puzzle is always one click away. */}
+        <div className="sticky bottom-16 z-10 flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-2.5 shadow-lg shadow-black/40 lg:bottom-0">
           {done && gameHref && !canNext && (
             <a
               href={gameHref}
@@ -1213,6 +1169,15 @@ function PuzzleBoard({
               className="min-h-11 rounded-lg border border-slate-600 px-4 font-medium hover:border-slate-400"
             >
               {t('puzzles.reveal')}
+            </button>
+          )}
+          {solving && canNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              className="min-h-11 rounded-lg border border-slate-700 px-4 font-medium text-slate-200 hover:border-slate-500"
+            >
+              {t('puzzles.skip')} →
             </button>
           )}
           {canPrev && (

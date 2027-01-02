@@ -1020,7 +1020,7 @@ export const en: Record<MessageKey, string> = {
   'viewer.importedBadge': '🔗 Imported from Chess.com Extension',
 
   'puzzles.prev': 'Previous puzzle',
-  'puzzles.nextShort': 'Next',
+  'puzzles.skip': 'Skip',
   'puzzles.compare.title': 'Why? Compare the two lines',
   'puzzles.compare.bestLine': 'Best line',
   'puzzles.compare.yourLine': 'Your move',
@@ -1448,15 +1448,11 @@ export const en: Record<MessageKey, string> = {
   'openings.repertoire.openGuide': 'Study guide',
   'openings.repertoire.noneInTab': 'No recorded deviations in this category.',
 
-  'puzzles.recurring.title': 'Recurring Mistake Focus',
-  'puzzles.recurring.badge': 'Chronic #{rank} · {count}×',
+  'puzzles.recurring.active': 'You made this mistake {count} times:',
+  'puzzles.recurring.top': 'Your most common mistake ({count} times):',
   'puzzles.recurring.signature': '{phase} · {motif} · {piece}',
   'puzzles.recurring.unclassified': 'Positional error',
   'puzzles.recurring.anyPiece': 'Any piece',
-  'puzzles.recurring.summary':
-    'Avg {loss}% win-chance loss · Queue is prioritised by your most repeated mistakes.',
-  'puzzles.recurring.activeHint':
-    'This puzzle belongs to your {count}× recurring mistake cluster ({signature}).',
 
   'theme.navy': 'Navy: like a game',
   'theme.short.navy': 'Navy',
