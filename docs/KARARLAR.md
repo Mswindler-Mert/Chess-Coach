@@ -986,6 +986,14 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   haftalık tarama telefonu göremez.
 - **Paylaş menüsü:** `share_target` (`vite.config.ts`) ile YouTube → Paylaş → uygulama, linki istek kutusuna doldurur
   (`ui/sharedVideo.ts`). Yalnız ana ekrana eklenmiş PWA'da ve Android'de çalışır. Shorts linkleri de kabul edilir.
+- **Açılış planı dersleri (2027-01-02, `feat/acilis-plani`):** tuzağın yanında ikinci ders türü, `kind: 'plan'` (`PlanLesson`). Tuzak
+  dosyalarında `kind` yok, böylece eski damgalar geçerli kalır; ayırmak için `isPlan`, ikisini birden okumak için `readAnyLesson`.
+  `setup` rakibin ilk seçimine kadar, `lines` rakibin 1–3 cevabı (her biri 6–10. hamlede biter), `next` "Sonra ne yapacaksın?".
+  - **Motor (`checkPlanWithEngine`):** hatlarda öğretilen hamle ≤ 5 kaybettirir, rakip ≥ 20 kaybettiren hamle yapmaz, hat sonunda
+    plan tarafı ≥ %40. Hazırlıktaki hamle 5–20 kaybettirebilir (gambit), ders o zaman `risky` olur; ≥ 20 elenir. Derinlik 12'de
+    Şah Gambiti `risky` olarak geçiyor.
+  - Plan tek parça tekrar edilir (`video:<ders>:plan`), rol seçimi yok. Kendi maçlarıyla eşleştirme yalnız tuzaklarda.
+  - Örnek ders elle yazıldı: `club-scotch-plan`. **Videodan plan okuma henüz yok:** istem, okuma şeması ve kanal kelimeleri ayrı iş.
 
 ### Telefon görünümü (R9, 2026-12-25)
 

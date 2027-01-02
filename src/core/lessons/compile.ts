@@ -1,17 +1,30 @@
 import type { Color } from '../games/model'
 import type { BilingualText, GuideMove, OpeningGuide, OpeningLine } from '../openings/guides'
-import { entryPlyOf, expandLesson } from './expand'
-import { otherColor, type LessonBranch, type LessonRole, type VideoLesson } from './types'
+import { entryPlyOf, expandLesson, expandPlan } from './expand'
+import {
+  isPlan,
+  otherColor,
+  type LessonBranch,
+  type LessonEntry,
+  type LessonPart,
+  type LessonRole,
+  type PlanLesson,
+  type VideoLesson,
+} from './types'
 
 /** Leitner progress ids share the puzzle table, like `mate:` and `hang:`. */
 export const VIDEO_PROGRESS_PREFIX = 'video:'
 
-export const lessonProgressId = (lessonId: string, role: LessonRole): string =>
-  `${VIDEO_PROGRESS_PREFIX}${lessonId}:${role}`
+export const lessonProgressId = (lessonId: string, part: LessonPart): string =>
+  `${VIDEO_PROGRESS_PREFIX}${lessonId}:${part}`
 
 /** The colour the user plays in a role. */
 export const roleColor = (trapSide: Color, role: LessonRole): Color =>
   role === 'attack' ? trapSide : otherColor(trapSide)
+
+/** The colour at the bottom of a lesson's board. */
+export const partColor = (lesson: LessonEntry, part: LessonPart): Color =>
+  isPlan(lesson) ? lesson.side : roleColor(lesson.trapSide, part === 'attack' ? part : 'refute')
 
 /**
  * Turns a lesson into one trainer guide per role, so `OpeningTrainer` can play it unchanged.
@@ -55,11 +68,38 @@ export function compileVideoLesson(
   return { attack: guide('attack'), refute: guide('refute') }
 }
 
+/** Turns a plan into a trainer guide. Every line starts at move 1: the setup is part of the plan. */
+export function compilePlan(plan: PlanLesson): OpeningGuide {
+  const expanded = expandPlan(plan)
+  if (!expanded.ok) throw new Error(`${plan.id}: ${expanded.errors.join('; ')}`)
+  return {
+    id: `${plan.id}:plan`,
+    color: plan.side,
+    name: plan.title,
+    tagline: plan.opening,
+    idea: plan.idea,
+    offbookRule: plan.takeaway,
+    next: plan.next,
+    pros: [],
+    cons: [],
+    lines: expanded.value.lines.map(({ branch, fromPly }) => ({
+      id: branch.id,
+      title: branch.title,
+      when: opponentPlays(branch, fromPly),
+      moves: [...plan.setup.slice(0, fromPly), ...branch.moves],
+    })),
+  }
+}
+
+function opponentPlays(branch: LessonBranch, fromPly: number): BilingualText {
+  const move = `${moveNumber(fromPly)}${branch.moves[0]!.san}`
+  return { tr: `Rakip ${move} oynarsa`, en: `If the opponent plays ${move}` }
+}
+
 /** The cue under a line's title. A refute line must not give its own answer away. */
 function whenText(branch: LessonBranch, role: LessonRole, fromPly: number): BilingualText {
-  const move = `${moveNumber(fromPly)}${branch.moves[0]!.san}`
   return role === 'attack'
-    ? { tr: `Rakip ${move} oynarsa`, en: `If the opponent plays ${move}` }
+    ? opponentPlays(branch, fromPly)
     : {
         tr: `Karar senin: ${Math.floor(fromPly / 2) + 1}. hamle`,
         en: `Your decision: move ${Math.floor(fromPly / 2) + 1}`,

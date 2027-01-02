@@ -1,15 +1,22 @@
 import type { PuzzleProgress } from '../training/leitner'
 import { lessonProgressId, VIDEO_PROGRESS_PREFIX } from './compile'
-import type { LessonIndexEntry, LessonRole, Soundness } from './types'
+import { isPlan, type LessonEntry, type LessonPart, type LessonRole, type Soundness } from './types'
 
 /** How long a lesson counts as new on the Today screen. */
 export const NEW_LESSON_DAYS = 21
 const DAY_MS = 24 * 60 * 60 * 1000
-const ROLES: readonly LessonRole[] = ['refute', 'attack']
+
+/** The parts of a lesson that are reviewed on their own. */
+export const partsOf = (lesson: LessonEntry): readonly LessonPart[] =>
+  isPlan(lesson) ? ['plan'] : ['refute', 'attack']
 
 /** Gambles are learned from the defender's side first. */
 export const defaultRole = (soundness: Soundness): LessonRole =>
   soundness === 'sound' ? 'attack' : 'refute'
+
+/** The part of a lesson to start with. */
+export const defaultPart = (lesson: LessonEntry): LessonPart =>
+  isPlan(lesson) ? 'plan' : defaultRole(lesson.soundness)
 
 export interface RoleAttempt {
   /** Lines of the role solved without help so far. */
@@ -56,13 +63,13 @@ export function startedLessons(
 
 export interface LessonSuggestion {
   kind: 'new' | 'due'
-  lesson: LessonIndexEntry
-  role: LessonRole
+  lesson: LessonEntry
+  part: LessonPart
 }
 
 /** At most one lesson for the Today screen: the newest untouched one, else the longest overdue. */
 export function suggestLesson(
-  lessons: readonly LessonIndexEntry[],
+  lessons: readonly LessonEntry[],
   started: ReadonlySet<string>,
   progress: ReadonlyMap<string, PuzzleProgress>,
   now: number,
@@ -70,16 +77,16 @@ export function suggestLesson(
   const fresh = lessons
     .filter((l) => !started.has(l.id) && now - Date.parse(l.addedAt) < NEW_LESSON_DAYS * DAY_MS)
     .sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0]
-  if (fresh) return { kind: 'new', lesson: fresh, role: defaultRole(fresh.soundness) }
+  if (fresh) return { kind: 'new', lesson: fresh, part: defaultPart(fresh) }
 
   let best: (LessonSuggestion & { dueAt: number }) | null = null
   for (const lesson of lessons) {
-    for (const role of ROLES) {
-      const dueAt = progress.get(lessonProgressId(lesson.id, role))?.dueAt
+    for (const part of partsOf(lesson)) {
+      const dueAt = progress.get(lessonProgressId(lesson.id, part))?.dueAt
       if (dueAt !== undefined && dueAt <= now && (!best || dueAt < best.dueAt)) {
-        best = { kind: 'due', lesson, role, dueAt }
+        best = { kind: 'due', lesson, part, dueAt }
       }
     }
   }
-  return best && { kind: best.kind, lesson: best.lesson, role: best.role }
+  return best && { kind: best.kind, lesson: best.lesson, part: best.part }
 }

@@ -74,6 +74,8 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Ders sonunda "Serbest dene" (varyant ağacı + motor).
 - [x] Haftalık kürasyon iş akışı (PR onaylı, sahte yanıtlarla test edildi).
 - [x] Canlı deneme: gerçek 8 videoda okuma doğruluğu ölçüldü, denetim buna göre ayarlandı (bkz. `docs/KARARLAR.md`, "Video okuma ölçümü").
+- [x] Açılış planı dersleri: ders türü, Stockfish denetimi, elle yazılmış örnek (İskoç Açılışı).
+- [ ] Videodan açılış planı okuma ve kanal taramasını 4 açılış grubunun dışına genişletme.
 - [ ] Uygulamadan link yapıştırma (Cloudflare Worker).
 
 ## R9 – Telefon uygulaması

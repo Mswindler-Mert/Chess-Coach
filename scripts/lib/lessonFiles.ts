@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 import { buildLessonIndex } from '../../src/core/lessons/expand'
-import type { VideoLesson } from '../../src/core/lessons/types'
+import type { Lesson } from '../../src/core/lessons/types'
 
 export const LESSONS_DIR = fileURLToPath(new URL('../../public/lessons', import.meta.url))
 export const INDEX_FILE = 'index.json'
@@ -31,7 +31,7 @@ export async function writeJson(path: string, value: unknown): Promise<void> {
 }
 
 export async function writeLessonIndex(
-  lessons: readonly VideoLesson[],
+  lessons: readonly Lesson[],
   dir = LESSONS_DIR,
 ): Promise<void> {
   await writeJson(join(dir, INDEX_FILE), buildLessonIndex(lessons))

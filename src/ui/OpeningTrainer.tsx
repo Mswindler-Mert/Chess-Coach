@@ -946,6 +946,19 @@ function LineBoard({
           </div>
         )}
 
+        {!activeWhatIf && guide.next && (
+          <div className="flex flex-col gap-1.5 rounded-2xl border border-emerald-900/60 bg-slate-900/80 p-4">
+            <p className="font-mono text-xs font-bold tracking-wider text-emerald-300 uppercase">
+              ➡️ {t('openings.guide.next')}
+            </p>
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-slate-200">
+              {guide.next.map((item, idx) => (
+                <li key={idx}>{textOf(item)}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+
         {/* Off-book golden rule card (shown when no active simulation) */}
         {!activeWhatIf && (
           <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
