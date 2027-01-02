@@ -25,6 +25,8 @@ export function ExplorePhase({
   const [hop, setHop] = useState<Square | null>(null)
   const [run, setRun] = useState(0)
   const done = lights.length === 0
+  // Once every light was collected the child may go on, also in the middle of another try.
+  const [finished, setFinished] = useState(false)
 
   const move = ({ from, to }: KidMove): boolean => {
     if (!movesFrom(board, from).includes(to)) {
@@ -34,7 +36,10 @@ export function ExplorePhase({
     const left = lights.filter((light) => light !== to)
     setBoard(play(board, { from, to }))
     setLights(left)
-    if (left.length === 0) playAnswer(true)
+    if (left.length === 0) {
+      playAnswer(true)
+      setFinished(true)
+    }
     setHop(left.length < lights.length ? to : null)
     setSay(left.length === 0 ? 'kids.explore.done' : 'kids.explore.say')
     setSelected(left.length === 0 ? null : to)
@@ -48,9 +53,10 @@ export function ExplorePhase({
     } else if (selected) move({ from: selected, to: square })
   }
 
-  // The lights stay collected: only a stuck piece needs a fresh start.
+  // A stuck piece keeps its collected lights; after the last one all lights come back.
   const restart = () => {
     setBoard(explore.board)
+    if (done) setLights(explore.lights)
     setRun(run + 1)
     setSelected(null)
     setHop(null)
@@ -82,10 +88,10 @@ export function ExplorePhase({
       }
       foot={
         <>
-          <KidButton small={done} onClick={restart}>
+          <KidButton small={finished} onClick={restart}>
             {t('kids.restart')}
           </KidButton>
-          {done && (
+          {finished && (
             <KidButton main onClick={onDone}>
               {t('kids.continue')}
             </KidButton>
