@@ -47,6 +47,7 @@ describe('router', () => {
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape', line: 'guard-fork-square' },
     { name: 'videos', username: 'mswindler07' },
+    { name: 'videos', username: 'mswindler07', request: 'abc_DEF-123' },
     { name: 'videos', username: 'mswindler07', lesson: 'yt-abc_DEF-123' },
     { name: 'videos', username: 'mswindler07', lesson: 'club-legal-mate', role: 'refute' },
     { name: 'endgames', username: 'mswindler07' },

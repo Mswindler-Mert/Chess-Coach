@@ -16,6 +16,7 @@ import {
   videoIdFromLink,
   type CurationConfig,
 } from '../../src/core/lessons/videos'
+import { explainRejection } from '../../src/core/lessons/requests'
 import { PROMPT_VERSION, readVideo } from './gemini'
 import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
 
@@ -23,6 +24,13 @@ import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
 // run as separate jobs with separate rights: find → read (key) → check → open the PR (write).
 
 export type Log = (line: string) => void
+
+/** Why a request gave no lesson, for the comment on its issue. */
+export const ANSWER = 'answer.md'
+export const writeAnswer = async (work: string, errors: readonly string[]): Promise<void> => {
+  await mkdir(work, { recursive: true })
+  await writeFile(join(work, ANSWER), `${explainRejection(errors)}\n`)
+}
 
 const VIDEOS = 'videos.json'
 const readsFile = (id: string) => `reads-${id}.json`
@@ -118,6 +126,7 @@ export interface ReadOptions {
  */
 export async function readTwice(options: ReadOptions): Promise<number> {
   let done = 0
+  const failures: string[] = []
   const { work, config, log } = options
   const end = Date.now() + READ_BUDGET_MS
   const videos = await readVideos(work)
@@ -139,9 +148,11 @@ export async function readTwice(options: ReadOptions): Promise<number> {
       // One bad video must not stop the others.
       const message = error instanceof Error ? error.message : 'unknown problem'
       await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
+      failures.push(message)
       log(`${id}: ${message}`)
     }
   }
+  if (done === 0) await writeAnswer(work, failures)
   return done
 }
 
@@ -201,6 +212,12 @@ export async function checkReads(options: CheckOptions): Promise<CheckSummary> {
     await writeLessonIndex([...current, ...accepted.map((a) => a.lesson)], out)
   }
   await writeFile(join(out, 'report.md'), report(accepted, rejected))
+  if (accepted.length === 0) {
+    await writeAnswer(
+      work,
+      rejected.flatMap((r) => r.errors),
+    )
+  }
   return {
     accepted: accepted.map((a) => a.lesson.id),
     rejected: rejected.map(({ video, errors }) => ({ id: video.id, errors })),

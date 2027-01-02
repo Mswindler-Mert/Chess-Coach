@@ -979,6 +979,13 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Link yapıştırma (2026-12-28):** Video dersleri sayfasındaki kutu, hazır doldurulmuş bir GitHub issue'su açar (`lessonRequestUrl`);
   iş akışı `issues: opened` ile başlar. Repo herkese açık olduğu için **yalnızca sahibin** `Video dersi:` başlıklı issue'su çalışır ve
   yabancı issue ayrı `concurrency` grubundadır. Ders çıkarsa PR issue'yu kapatır. Worker ve saklanan GitHub anahtarı gerekmedi.
+- **İsteğe cevap ve kanal seçimi (2027-01-02):** `answer` işi her isteğe yorum yazar; ders yoksa nedenini (`explainRejection`) söyleyip
+  issue'yu "not planned" kapatır. Uygulama durumu GitHub'ın açık listesinden okur (`core/lessons/requests.ts`), anahtar gerekmez ve
+  yalnız bölüm açılınca sorar. Kanal ekleme/bırakma da hazır issue'dur (`Video kanalı:`, `video-channels.yml`): `resolve` kimliği
+  YouTube'dan bulur (yazma yetkisi yok), `propose` yeni listeyle PR açar (npm yok). Liste `config/video-lessons.json`'da kalır, çünkü
+  haftalık tarama telefonu göremez.
+- **Paylaş menüsü:** `share_target` (`vite.config.ts`) ile YouTube → Paylaş → uygulama, linki istek kutusuna doldurur
+  (`ui/sharedVideo.ts`). Yalnız ana ekrana eklenmiş PWA'da ve Android'de çalışır. Shorts linkleri de kabul edilir.
 
 ### Telefon görünümü (R9, 2026-12-25)
 

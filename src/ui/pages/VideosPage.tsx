@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { normalizeUsername } from '../../core/api/username'
 import { compileVideoLesson, lessonProgressId, roleColor } from '../../core/lessons/compile'
 import {
@@ -10,7 +10,6 @@ import {
 } from '../../core/lessons/progress'
 import type { LessonGame, RangedMatches } from '../../core/lessons/match'
 import type { LessonIndexEntry, LessonRole, VideoLesson } from '../../core/lessons/types'
-import { lessonRequestUrl, videoIdFromLink } from '../../core/lessons/videos'
 import { opponentOf } from '../../core/games/model'
 import { intervalDays, recordAttempt, type PuzzleProgress } from '../../core/training/leitner'
 import { loadLessonMatches } from '../../db/lessonMatches'
@@ -22,6 +21,7 @@ import { formatDate } from '../format'
 import { localText, SOUNDNESS_STYLES } from '../lessonStyles'
 import { MiniBoard } from '../MiniBoard'
 import { LessonGames } from '../LessonGames'
+import { LessonRequest } from '../LessonRequest'
 import { OpeningTrainer, type LineResult } from '../OpeningTrainer'
 import { navigate, routeHref } from '../router'
 
@@ -32,10 +32,13 @@ export function VideosPage({
   username: rawUsername,
   lessonId,
   role,
+  request,
 }: {
   username: string
   lessonId: string | null
   role: LessonRole | null
+  /** Video to ask a lesson for, from the share sheet. */
+  request: string | null
 }) {
   // Retrying after a failed load mounts the page again.
   const [attempt, setAttempt] = useState(0)
@@ -51,7 +54,7 @@ export function VideosPage({
       onRetry={retry}
     />
   ) : (
-    <LessonList key={attempt} username={username} onRetry={retry} />
+    <LessonList key={attempt} username={username} request={request} onRetry={retry} />
   )
 }
 
@@ -76,7 +79,15 @@ interface ListData {
   progress: Map<string, PuzzleProgress>
 }
 
-function LessonList({ username, onRetry }: { username: string; onRetry: () => void }) {
+function LessonList({
+  username,
+  request,
+  onRetry,
+}: {
+  username: string
+  request: string | null
+  onRetry: () => void
+}) {
   const [now] = useState(() => Date.now())
   const [data, setData] = useState<ListData | 'error' | null>(null)
   const [matches, setMatches] = useState<Map<string, RangedMatches>>(new Map())
@@ -105,12 +116,21 @@ function LessonList({ username, onRetry }: { username: string; onRetry: () => vo
     }
   }, [username, now])
 
+  const form = (
+    <LessonRequest
+      username={username}
+      videoId={request}
+      lessons={data && data !== 'error' ? data.lessons : []}
+    />
+  )
+
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight">{t('lessons.title')}</h1>
         <p className="max-w-2xl text-sm text-slate-300">{t('lessons.intro')}</p>
       </header>
+      {request && form}
       {data === null ? (
         <p className="text-slate-400">{t('app.loading')}</p>
       ) : data === 'error' ? (
@@ -132,58 +152,8 @@ function LessonList({ username, onRetry }: { username: string; onRetry: () => vo
           ))}
         </ul>
       )}
-      <LessonRequest />
+      {!request && form}
     </div>
-  )
-}
-
-/** Paste a YouTube link: opens a prefilled GitHub issue, which starts the lesson workflow. */
-function LessonRequest() {
-  const [link, setLink] = useState('')
-  const [invalid, setInvalid] = useState(false)
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    const id = videoIdFromLink(link)
-    setInvalid(id === null)
-    if (id) window.open(lessonRequestUrl(id), '_blank', 'noopener,noreferrer')
-  }
-
-  return (
-    <details className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
-      <summary className="cursor-pointer font-semibold select-none">
-        {t('lessons.request.title')}
-      </summary>
-      <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
-        <p className="text-slate-400">{t('lessons.request.intro')}</p>
-        <div className="flex flex-wrap gap-2">
-          <input
-            value={link}
-            onChange={(e) => {
-              setLink(e.target.value)
-              setInvalid(false)
-            }}
-            inputMode="url"
-            autoComplete="off"
-            placeholder="https://youtu.be/…"
-            aria-label={t('lessons.request.label')}
-            aria-invalid={invalid}
-            className="min-h-10 min-w-0 flex-1 basis-56 rounded-lg border border-slate-600 bg-slate-950 px-3"
-          />
-          <button
-            type="submit"
-            className="min-h-10 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-500"
-          >
-            {t('lessons.request.send')}
-          </button>
-        </div>
-        {invalid && (
-          <p className="text-rose-400" role="alert">
-            {t('lessons.request.invalid')}
-          </p>
-        )}
-      </form>
-    </details>
   )
 }
 
