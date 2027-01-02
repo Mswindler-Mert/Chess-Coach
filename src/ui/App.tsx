@@ -15,6 +15,7 @@ import {
   GamesPage,
   HangingPage,
   ImportPage,
+  JourneyPage,
   KidsApp,
   MatesPage,
   OpeningsPage,
@@ -189,6 +190,10 @@ export default function App() {
                 timestamps={route.timestamps}
                 analyze={route.analyze}
               />
+            </Suspense>
+          ) : route.name === 'journey' ? (
+            <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
+              <JourneyPage />
             </Suspense>
           ) : (
             <HomePage />

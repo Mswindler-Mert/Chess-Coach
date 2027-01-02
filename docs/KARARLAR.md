@@ -1132,3 +1132,19 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **`?deneme`** yalnız geliştirme sunucusunda çalışır (`npx vite --host`, sonra `/Chess-Coach/?deneme#/kids`): bütün yerler açık
   gelir, kayıt okunmaz ve yazılmaz. Yayındaki sitede bu kapı yoktur.
 - Her yeri açan bir yedek dosyası gerçek kayda yüklenmemeli: geri yükleme birleştirir, biten durak bitmemiş olmaz.
+
+### Çocuk modu, "Çocuğun yolculuğu" (2027-01-02)
+
+- **Büyükler için ekran (`#/journey`):** çocuğun ne kadar oynadığı, nerede takıldığı, nerede sıkılmış olabileceği. Ana
+  sayfadan ve telefonda Ayarlar'dan açılır. Çocuk modundaki hiçbir ekran buraya bağlanmaz, bu işaretleri ya da kayıt
+  tutulduğunu göstermez. Kayıt yalnız bu cihazdadır; dışarı ancak "Özeti paylaş" ya da yedek dosyasıyla çıkar.
+- **Kayıt (`visits.ts`, tablo `kidVisits`, Dexie 7):** her ziyaret bir satırdır. Ne kazanıldığı `progress.ts`'te kalır, burada
+  yalnız nasıl geçtiği durur. En çok 400 ziyaret, soru başına en çok 3 yanlış hamle tutulur. Yanlış hamle konumuyla yazılır ki
+  dersler değişse de okunabilsin. Yalnız bakıp çıkmak ziyaret sayılmaz.
+- **Oynanan süre:** dokunuşların arası toplanır, bir dakikadan uzun aralığın yalnız ilk dakikası sayılır. Uygulama arkadayken
+  saat durur.
+- **İşaretler (`signals.ts`, eşikler `SIGNALS`'ta):** en çok bir işaret. "Takıldı" ölçülür (yavaş yanlış, ipucu, kazanılamayan iki
+  tur), "Sıkılmış olabilir" tahmindir (yarıda bırakma, art arda bakmadan yanlış, uzun dalmalar) ve adında hep "olabilir" durur.
+  İkisi de varsa "Takıldı" yazılır. Az veride işaret yoktur. Eğlence için tekrar ve üçüncü yıldız süreye girer, işarete girmez.
+  Eşikler tahminidir; gerçek kullanımla ayarlanacak.
+- **Yedek sürümü 4:** ziyaretler de taşınır. Aynı ziyaret iki cihazda varsa uzun olanı kalır.

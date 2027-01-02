@@ -88,4 +88,5 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Orman bölgesi ve Şah avı.
 - [x] Dağ bölgesi ve Son kovalamaca.
 - [x] Kale bölgesi: orduyu dizme ve ilk maç.
+- [x] Büyükler için "Çocuğun yolculuğu": süre, takılınan ve sıkılmış olabilecek yerler.
 - [ ] Seslendirme (lisansı uygun bir ses seçilince).

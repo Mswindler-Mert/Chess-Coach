@@ -42,6 +42,7 @@ describe('router', () => {
     { name: 'hanging', username: 'mswindler07', mode: 'reflex' },
     { name: 'hanging', username: 'mswindler07', mode: 'check' },
     { name: 'mates', username: 'mswindler07' },
+    { name: 'journey' },
     { name: 'kids' },
     { name: 'kids', view: 'start' },
     { name: 'kids', view: 'map' },

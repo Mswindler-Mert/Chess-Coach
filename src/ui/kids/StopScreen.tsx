@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   canSkip,
   withFinish,
@@ -20,6 +20,7 @@ import { nodeOf } from '../../core/kids/path'
 import { t } from '../../i18n'
 import { EndScreen } from './EndScreen'
 import { ExplorePhase } from './ExplorePhase'
+import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
 import { SetupPhase } from './SetupPhase'
@@ -60,6 +61,11 @@ export function StopScreen({
       : { phase: 'offer', session: startSession(stop, 'learn') }
   })
   const { phase, session } = view
+  const journal = useJournal()
+  // Questions and rounds of the setup report themselves.
+  useEffect(() => {
+    if (phase === 'watch' || phase === 'explore') journal.at(phase)
+  }, [journal, phase])
 
   const go = (next: LessonSave) => {
     update(stop.id, (p) => withSave(p, next, today()))
@@ -91,6 +97,7 @@ export function StopScreen({
       learn()
       return
     }
+    journal.done()
     setView({ phase: 'end', session: done })
   }
 
@@ -113,6 +120,7 @@ export function StopScreen({
                 <KidButton
                   small
                   onClick={() => {
+                    journal.skip()
                     setView({ phase: 'skip', session: startSession(stop, 'skip', dailySeed()) })
                   }}
                 >

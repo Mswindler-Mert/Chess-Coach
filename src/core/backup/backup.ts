@@ -1,16 +1,17 @@
 import type { GameAnalysis } from '../analysis/types'
 import { MAX_RATING, MIN_RATING, type PackStats } from '../pack/session'
 import { mergeKidProgress, readKidProgress, type KidProgress } from '../kids/progress'
+import { mergeVisits, readVisit, type Visit } from '../kids/visits'
 import type { ActivityLog, DailyBreakdownLog, DailyCounts } from '../training/daily'
 import type { PuzzleProgress } from '../training/leitner'
 import { VISION_MODES, type VisionMode } from '../training/vision'
 
 export const BACKUP_FORMAT = 'chess-coach-backup'
 /**
- * Version 2 added everything in `PracticeProgress`, version 3 the progress of the kids mode. Older
- * files are still read.
+ * Version 2 added everything in `PracticeProgress`, version 3 the progress of the kids mode, version 4
+ * how its visits went. Older files are still read.
  */
-export const BACKUP_VERSION = 3
+export const BACKUP_VERSION = 4
 
 /** One stored analysis, as in the database. */
 export interface BackupAnalysis extends GameAnalysis {
@@ -65,6 +66,8 @@ export interface Backup extends PracticeProgress {
   activityLog: ActivityLog
   /** Kids mode, one record per stop (since version 3). */
   kidProgress: KidProgress[]
+  /** Kids mode, one record per visit (since version 4). */
+  kidVisits: Visit[]
 }
 
 export type BackupCheck =
@@ -212,6 +215,13 @@ function readKids(value: unknown): KidProgress[] | null {
   return [...stops.values()]
 }
 
+/** Reads the kids' visits; null when any record is damaged. */
+function readVisits(value: unknown): Visit[] | null {
+  if (!Array.isArray(value)) return null
+  const visits = value.map(readVisit)
+  return visits.every((v) => v !== null) ? mergeVisits([], visits) : null
+}
+
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
 export function readBackup(text: string): BackupCheck {
   let data: unknown
@@ -222,7 +232,7 @@ export function readBackup(text: string): BackupCheck {
   }
   if (!isObject(data) || data.format !== BACKUP_FORMAT) return { ok: false, error: 'format' }
   const { version } = data
-  if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== BACKUP_VERSION) {
     return { ok: false, error: 'version' }
   }
   const { analyses, puzzleProgress, endgameProgress, activityLog, usernames } = data
@@ -241,8 +251,11 @@ export function readBackup(text: string): BackupCheck {
   const endgames = cleanRecord(endgameProgress, isEndgameProgress)
   const activity = cleanRecord(activityLog, isFiniteNumber)
   const practice = readPractice(version === 1 ? NO_PRACTICE : data)
-  const kidProgress = version === BACKUP_VERSION ? readKids(data.kidProgress) : []
-  if (!endgames || !activity || !practice || !kidProgress) return { ok: false, error: 'shape' }
+  const kidProgress = version >= 3 ? readKids(data.kidProgress) : []
+  const kidVisits = version >= 4 ? readVisits(data.kidVisits) : []
+  if (!endgames || !activity || !practice || !kidProgress || !kidVisits) {
+    return { ok: false, error: 'shape' }
+  }
   return {
     ok: true,
     backup: {
@@ -252,6 +265,7 @@ export function readBackup(text: string): BackupCheck {
       activityLog: activity,
       ...practice,
       kidProgress,
+      kidVisits,
     },
   }
 }

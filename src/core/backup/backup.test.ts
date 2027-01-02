@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newProgress, withFinish } from '../kids/progress'
+import { openLog } from '../kids/visits'
 import type { PuzzleProgress } from '../training/leitner'
 import {
   BACKUP_FORMAT,
@@ -74,6 +75,7 @@ const backup: Backup = {
   dailyBreakdown: { '2026-11-22': { puzzles: 3, openings: 1, sparring: 0 } },
   packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
   kidProgress: [withFinish(newProgress('knight'), true, '2027-01-02')],
+  kidVisits: [openLog('knight', 'learn', false, 5).visit],
 }
 
 /** The file as version 1 wrote it. */
@@ -108,15 +110,29 @@ describe('readBackup', () => {
         dailyBreakdown: {},
         packStats: {},
         kidProgress: [],
+        kidVisits: [],
       },
     })
   })
 
   it('reads version 2 files, which have no kids mode and maybe no packStats', () => {
-    const { packStats: _omitted, kidProgress: _none, ...versionTwo } = { ...backup, version: 2 }
+    const {
+      packStats: _omitted,
+      kidProgress: _none,
+      kidVisits: _nor,
+      ...versionTwo
+    } = { ...backup, version: 2 }
     expect(readBackup(JSON.stringify(versionTwo))).toEqual({
       ok: true,
-      backup: { ...backup, packStats: {}, kidProgress: [] },
+      backup: { ...backup, packStats: {}, kidProgress: [], kidVisits: [] },
+    })
+  })
+
+  it('reads version 3 files, which have stops but no visits', () => {
+    const { kidVisits: _none, ...versionThree } = { ...backup, version: 3 }
+    expect(readBackup(JSON.stringify(versionThree))).toEqual({
+      ok: true,
+      backup: { ...backup, kidVisits: [] },
     })
   })
 
@@ -144,6 +160,8 @@ describe('readBackup', () => {
     ['kidProgress', undefined],
     ['kidProgress', { knight: true }],
     ['kidProgress', [{ stopId: 'knight' }]],
+    ['kidVisits', undefined],
+    ['kidVisits', [{ id: 'knight:5' }]],
     ['packStats', null],
     ['packStats', { u: { rating: 200, solved: 0, attempts: 0, streak: 0, best: 0 } }],
     ['packStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],

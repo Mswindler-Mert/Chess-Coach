@@ -6,6 +6,7 @@ import {
   colorAt,
   movesFrom,
   play,
+  toFen,
   typeAt,
   type KidMove,
   type Placement,
@@ -41,6 +42,7 @@ import {
 } from '../../core/kids/session'
 import type { KidLine, KidStop, MoveAim } from '../../core/kids/types'
 import { t } from '../../i18n'
+import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame, Steps } from './parts'
 
@@ -129,6 +131,11 @@ export function TaskPhase({
 }) {
   const [view, setView] = useState(() => open(stop, initial, 0, 0))
   const question = view && currentQuestion(stop, view.session)
+  const journal = useJournal()
+  const taskId = view && currentItem(view.session)?.task
+  useEffect(() => {
+    if (taskId) journal.at(taskId)
+  }, [journal, taskId])
   // As text, so that it stays the same from one drawing to the next.
   const show = view && question ? movesToShow(question, view) : ''
 
@@ -182,7 +189,7 @@ export function TaskPhase({
   const asleep = question.kind === 'move' ? question.asleep : undefined
   const answer = help === 2 && asking ? nextMove(question, view.play) : null
 
-  const take = (verdict: Verdict, square: Square): boolean => {
+  const take = (verdict: Verdict, square: Square, tried: string = square): boolean => {
     if (verdict.kind === 'ignore') return false
     if (verdict.kind === 'neutral') {
       setView({ ...view, say: verdict.say, selected: null, looking: null })
@@ -201,7 +208,16 @@ export function TaskPhase({
     }
     const right = verdict.kind === 'right'
     const next = right ? answerRight(session) : answerWrong(stop, session)
+    const fast = !right && Date.now() - view.openedAt <= FAST_MS
     onSession(next)
+    if (right) journal.right()
+    else {
+      journal.wrong(fast, {
+        board: toFen(board).split(' ')[0]!,
+        move: tried,
+        lights: lightsFor(question, view),
+      })
+    }
     setView({
       ...view,
       play: verdict.state ?? view.play,
@@ -214,7 +230,7 @@ export function TaskPhase({
       good: right ? square : null,
       bad: right ? null : square,
       reply: verdict.kind === 'wrong' ? (verdict.reply ?? null) : null,
-      fast: right || Date.now() - view.openedAt > FAST_MS ? 0 : view.fast + 1,
+      fast: fast ? view.fast + 1 : 0,
     })
     return verdict.state !== undefined
   }
@@ -241,7 +257,7 @@ export function TaskPhase({
       setView({ ...view, say: gate.say })
       return false
     }
-    return take(judgeMove(question, view.play, m), m.to)
+    return take(judgeMove(question, view.play, m), m.to, m.from + m.to)
   }
 
   const look = (square: Square, say: KidLine = 'kids.ask.looks') => {
@@ -350,6 +366,7 @@ export function TaskPhase({
                   onClick={() => {
                     const hinted = markHinted(session)
                     onSession(hinted)
+                    journal.hint()
                     setView({ ...view, session: hinted, say: null })
                   }}
                 />
@@ -358,7 +375,7 @@ export function TaskPhase({
                 <OverButton
                   key={`over-${view.serial}`}
                   ending={question.ending}
-                  onClick={() => take(judgeOver(question, view.play), kingOf(board, 'b')!)}
+                  onClick={() => take(judgeOver(question, view.play), kingOf(board, 'b')!, 'over')}
                 />
               )}
             </>

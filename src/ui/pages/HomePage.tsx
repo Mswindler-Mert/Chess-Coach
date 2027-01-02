@@ -175,6 +175,12 @@ export function HomePage() {
                 →
               </span>
             </a>
+            <a
+              href={routeHref({ name: 'journey' })}
+              className="-mt-2 self-start text-sm font-medium text-slate-400 underline decoration-slate-600 underline-offset-4 transition-colors hover:text-slate-200"
+            >
+              {t('journey.title')}
+            </a>
           </form>
         </div>
 

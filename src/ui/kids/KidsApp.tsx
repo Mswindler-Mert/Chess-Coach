@@ -15,6 +15,7 @@ import { navigate, type Route } from '../router'
 import { PlaySceneContext } from './art'
 import { IntroScreen } from './IntroScreen'
 import { Game } from './Game'
+import { JournalContext, useRecorder } from './journal'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
 import { MapScreen } from './MapScreen'
 import { rememberKids } from './profile'
@@ -120,14 +121,35 @@ function Place({
     if (!allowed) navigate({ name: 'kids', view: 'map' })
   }, [allowed])
   if (!allowed) return null
+  return <Visit id={id} star={star} all={all} update={update} />
+}
+
+function Visit({
+  id,
+  star,
+  all,
+  update,
+}: {
+  id: string
+  star: boolean
+  all: KidProgressMap
+  update: UpdateKid
+}) {
   const stop = stopOf(id)
+  const journal = useRecorder(
+    id,
+    star ? 'star' : stop ? 'learn' : 'game',
+    Boolean(all[id]?.finishedOn),
+  )
   return (
-    <PlaySceneContext value={nodeOf(id)?.region === 'castle' ? 'castle' : 'task'}>
-      {stop ? (
-        <StopScreen stop={stop} star={star} all={all} update={update} />
-      ) : (
-        <Game id={id} progress={all[id]} update={update} />
-      )}
-    </PlaySceneContext>
+    <JournalContext value={journal}>
+      <PlaySceneContext value={nodeOf(id)?.region === 'castle' ? 'castle' : 'task'}>
+        {stop ? (
+          <StopScreen stop={stop} star={star} all={all} update={update} />
+        ) : (
+          <Game id={id} progress={all[id]} update={update} />
+        )}
+      </PlaySceneContext>
+    </JournalContext>
   )
 }

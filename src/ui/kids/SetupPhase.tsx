@@ -17,6 +17,7 @@ import {
 } from '../../core/kids/setup'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
+import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { boardSize, useKidLayout } from './layout'
 import { KidButton, PlayFrame } from './parts'
@@ -47,7 +48,15 @@ export function SetupPhase({
   onDone: () => void
 }) {
   const [state, setState] = useState(() => startSetup(first))
-  const { round, hand, done, waits, tone } = state
+  const { round, hand, done, waits, tone, wrong } = state
+  const journal = useJournal()
+  useEffect(() => journal.at(`setup-${round + 1}`), [journal, round])
+  useEffect(() => {
+    if (wrong.length > 0) journal.wrong(false)
+  }, [journal, wrong])
+  useEffect(() => {
+    if (done) journal.right()
+  }, [journal, done])
 
   useEffect(() => {
     if (!waits) return

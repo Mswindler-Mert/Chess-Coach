@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { GameAnalysis } from '../core/analysis/types'
 import type { Game } from '../core/games/model'
 import type { KidProgress } from '../core/kids/progress'
+import type { Visit } from '../core/kids/visits'
 import type { StoredDiagnosis } from '../core/stats/diagnosisPersistence'
 import type { PuzzleProgress } from '../core/training/leitner'
 import type { StoredTrainingData } from '../core/training/trainingPersistence'
@@ -47,6 +48,8 @@ export class ChessCoachDb extends Dexie {
   declare trainingData: EntityTable<TrainingRecord, 'gameId'>
   /** Kids mode, apart from everything the grown-up's training stores. */
   declare kidProgress: EntityTable<KidProgress, 'stopId'>
+  /** How each visit to a stop went, for the grown-up's page. */
+  declare kidVisits: EntityTable<Visit, 'id'>
 
   constructor(name = 'chess-coach') {
     super(name)
@@ -70,6 +73,10 @@ export class ChessCoachDb extends Dexie {
     // A new table only; everything stored so far stays as it is.
     this.version(6).stores({
       kidProgress: 'stopId',
+    })
+    // Again only a new table.
+    this.version(7).stores({
+      kidVisits: 'id, startedAt',
     })
   }
 }

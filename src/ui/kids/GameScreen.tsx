@@ -7,6 +7,7 @@ import { withRound, type KidProgress } from '../../core/kids/progress'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate } from '../router'
+import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
 import type { UpdateKid } from './useKidProgress'
@@ -60,9 +61,15 @@ export function GameScreen<S extends GameState>({
   const [refused, setRefused] = useState<KidLine | null>(null)
   const { board, turn, result } = state
   const moving = result === null && turn === 'w'
+  const open = Boolean(progress?.finishedOn)
+  const journal = useJournal()
 
   const apply = (move: KidMove) => {
     const next = game.play(state, move)
+    if (!last) {
+      journal.at('game')
+      if (lantern) journal.light()
+    }
     setState(next)
     setLast(move)
     setSelected(null)
@@ -70,6 +77,9 @@ export function GameScreen<S extends GameState>({
     setRefused(null)
     if (next.result) {
       const won = next.result === 'white'
+      // Without a win the first round is followed by another one.
+      const over = won || open || (progress?.lostRounds ?? 0) > 0
+      journal.result(won ? 'won' : next.result === 'black' ? 'lost' : 'draw', over)
       update(id, (p) => withRound(p, won, today()))
     }
   }
@@ -120,7 +130,6 @@ export function GameScreen<S extends GameState>({
     }
   }
 
-  const open = Boolean(progress?.finishedOn)
   const again = (withLantern: boolean) => {
     setState(game.start())
     setLantern(withLantern)
@@ -183,7 +192,13 @@ export function GameScreen<S extends GameState>({
         result &&
         (open ? (
           <>
-            <KidButton small onClick={() => again(false)}>
+            <KidButton
+              small
+              onClick={() => {
+                journal.again()
+                again(false)
+              }}
+            >
               {t('kids.map.replay')}
             </KidButton>
             <KidButton main onClick={() => navigate({ name: 'kids', view: 'map' })}>

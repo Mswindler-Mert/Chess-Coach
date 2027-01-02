@@ -52,6 +52,8 @@ export type Route =
   /** Kids mode, without a user name. No `view`: its title screen. */
   | { name: 'kids'; view?: 'start' | 'map' }
   | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
+  /** How the kids mode is going, for the grown-up. */
+  | { name: 'journey' }
 
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#\/?/, '')
@@ -90,6 +92,7 @@ export function parseRoute(hash: string): Route {
       analyze,
     }
   }
+  if (parts[0] === 'journey') return { name: 'journey' }
   if (parts[0] === 'kids') {
     const [, view, id] = parts
     if (view === 'start' || view === 'map') return { name: 'kids', view }
@@ -279,6 +282,8 @@ export function routeHref(route: Route): string {
       return `#/u/${encodeURIComponent(route.username)}/endgames${
         route.lesson ? `/${encodeURIComponent(route.lesson)}` : ''
       }`
+    case 'journey':
+      return '#/journey'
     case 'kids':
       return ['#/kids', route.view, 'id' in route ? encodeURIComponent(route.id) : undefined]
         .filter(Boolean)

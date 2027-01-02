@@ -30,6 +30,7 @@ import { t } from '../../i18n'
 import { navigate } from '../router'
 import { FOX_FACE, LYNX } from './art'
 import type { GameProps } from './GameScreen'
+import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { useKidLayout } from './layout'
 import { KidButton, PlayFrame } from './parts'
@@ -71,6 +72,7 @@ export function FirstGame({ id, progress, update }: GameProps) {
   const mine = isChildsTurn(match)
   const won = hasWon(match)
   const last = lastMove(match)
+  const journal = useJournal()
 
   const calm = () => {
     setSelected(null)
@@ -81,11 +83,20 @@ export function FirstGame({ id, progress, update }: GameProps) {
     if (next === match) return
     setMatch(next)
     calm()
+    if (next.end) {
+      const lost = next.end === 'mated'
+      journal.result(hasWon(next) ? 'won' : lost ? 'lost' : 'draw', true)
+    } else if (next.moves.length > 0) journal.at('game')
     update(id, (p) =>
       next.end
         ? withMatch(p, hasWon(next), today())
         : withSave(p, { phase: 'match', match: next }, today()),
     )
+  }
+
+  const takeBack = () => {
+    journal.undo()
+    go(undo(match))
   }
 
   const thinking = match.end === null && turnOf(match) === 'b'
@@ -168,11 +179,17 @@ export function FirstGame({ id, progress, update }: GameProps) {
         match.end ? (
           <>
             {canUndo(match) && (
-              <KidButton small onClick={() => go(undo(match))}>
+              <KidButton small onClick={takeBack}>
                 {t('kids.match.undo', { count: match.undos })}
               </KidButton>
             )}
-            <KidButton small onClick={() => go(startMatch())}>
+            <KidButton
+              small
+              onClick={() => {
+                journal.again()
+                go(startMatch())
+              }}
+            >
               {t('kids.match.again')}
             </KidButton>
             <KidButton main onClick={() => navigate({ name: 'kids', view: 'map' })}>
@@ -181,10 +198,17 @@ export function FirstGame({ id, progress, update }: GameProps) {
           </>
         ) : (
           <>
-            <KidButton small waits={!mine || match.lit} onClick={() => go(light(match))}>
+            <KidButton
+              small
+              waits={!mine || match.lit}
+              onClick={() => {
+                journal.light()
+                go(light(match))
+              }}
+            >
               {t('kids.match.lantern', { count: match.lights })}
             </KidButton>
-            <KidButton small waits={!canUndo(match)} onClick={() => go(undo(match))}>
+            <KidButton small waits={!canUndo(match)} onClick={takeBack}>
               {t('kids.match.undo', { count: match.undos })}
             </KidButton>
             {offersToResign(match) ? (

@@ -1,4 +1,5 @@
 import { newProgress, type KidProgress, type KidProgressMap } from '../core/kids/progress'
+import { MAX_VISITS, type Visit } from '../core/kids/visits'
 import { db } from './schema'
 
 /** Everything stored about the kids mode, by stop. */
@@ -20,3 +21,17 @@ export async function updateKidProgress(
     return next
   })
 }
+
+/** Stores a visit, new or going on, and lets the oldest ones go. */
+export async function saveKidVisit(visit: Visit): Promise<void> {
+  await db.transaction('rw', db.kidVisits, async () => {
+    await db.kidVisits.put(visit)
+    const extra = (await db.kidVisits.count()) - MAX_VISITS
+    if (extra > 0) {
+      const old = await db.kidVisits.orderBy('startedAt').limit(extra).primaryKeys()
+      await db.kidVisits.bulkDelete(old)
+    }
+  })
+}
+
+export const listKidVisits = (): Promise<Visit[]> => db.kidVisits.orderBy('startedAt').toArray()
