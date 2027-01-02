@@ -1,7 +1,12 @@
+import { openSharedVideo } from './sharedVideo'
+
 /** True only in the Android build (`vite build --mode capacitor`); the website drops this code. */
 export const isNativeApp = import.meta.env.MODE === 'capacitor'
 
-/** The Android back button walks back through the pages and leaves the app from the first one. */
+/**
+ * The Android back button walks back through the pages and leaves the app from the first one;
+ * a link shared to the app opens the lesson request.
+ */
 export async function initNativeApp(): Promise<void> {
   if (!isNativeApp) return
   const { App } = await import('@capacitor/app')
@@ -9,6 +14,8 @@ export async function initNativeApp(): Promise<void> {
     if (canGoBack) window.history.back()
     else void App.minimizeApp()
   })
+  // Also gets the share that started the app: Capacitor keeps it until someone listens.
+  await App.addListener('appUrlOpen', ({ url }) => void openSharedVideo(url))
 }
 
 /**

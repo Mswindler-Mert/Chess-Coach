@@ -34,7 +34,7 @@ Bulunan her sorun bir madde olarak not edilir, düzeltmeler küçük commit'lerl
 
 > **Durum (28 Aralık 2026):** Proje `android/` altında, paket adı `app.chesscoach.android`. APK GitHub
 > Actions'ta derlenip sanal telefonda deneniyor (`scripts/app-smoke.mjs`); yerelde Android Studio gerekmedi.
-> Kalan: kalıcı imza anahtarı ve gerçek telefonda deneme. Aşağısı ilk plandır.
+> APK kalıcı anahtarla imzalanıyor. Aşağısı ilk plandır.
 
 ### Gerekenler (Windows)
 

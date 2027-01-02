@@ -8,8 +8,15 @@ const adb = (...args) =>
   execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const start = () => adb('shell', 'am', 'start', '-W', '-n', `${APP}/.MainActivity`)
+
 async function open() {
-  adb('shell', 'am', 'start', '-W', '-n', `${APP}/.MainActivity`)
+  start()
+  return attach()
+}
+
+/** Connects to the WebView of the running app. */
+async function attach() {
   for (let i = 0; i < 40; i++) {
     await sleep(1000)
     try {
@@ -198,6 +205,161 @@ await check('data survives a restart', async () => {
   })`)
   must(value === 'kept', `got ${value}`)
   return value
+})
+
+// YouTube → Share → Chess-Coach. The link is passed with `-p`, so Android has to match the filter.
+const share = (text, ...flags) =>
+  adb(
+    'shell',
+    'am',
+    'start',
+    '-W',
+    '-a',
+    'android.intent.action.SEND',
+    '-t',
+    'text/plain',
+    '-p',
+    APP,
+    '--es',
+    'android.intent.extra.TEXT',
+    `'${text}'`,
+    ...flags,
+  )
+const USER = 'coachsmoketest'
+const input = `document.querySelector('input[placeholder^="https://youtu.be"]')`
+const shown = () => page(`[location.hash, ${input}?.value ?? null]`)
+
+/** Waits for the page expression to turn truthy; the screens load their data first. */
+async function until(expression, what, seconds = 20) {
+  for (let i = 0; i < seconds * 2; i++) {
+    const value = await page(expression)
+    if (value) return value
+    await sleep(500)
+  }
+  throw new Error(
+    `no ${what}: ${await page(`location.hash + ' ' + document.body.innerText.slice(0, 200)`)}`,
+  )
+}
+async function go(hash, expression, what) {
+  await page(`void (location.hash = ${JSON.stringify(hash)})`)
+  return until(expression, what)
+}
+const board = `document.querySelectorAll('[data-square]').length >= 64`
+const lessonCard = `document.querySelector('.ph-lesson-title')?.innerText`
+
+await check('only plain text can be shared to the app', async () => {
+  const targets = (type) =>
+    adb(
+      'shell',
+      'cmd',
+      'package',
+      'query-activities',
+      '--brief',
+      '-a',
+      'android.intent.action.SEND',
+      '-t',
+      type,
+    ).includes(APP)
+  must(targets('text/plain') && !targets('image/png'), 'wrong share filter')
+  return 'ok'
+})
+start()
+// An account, as if the user had entered a name; sharing asks for one first.
+await page(`new Promise((resolve, reject) => {
+  const r = indexedDB.open('chess-coach')
+  r.onerror = () => reject(r.error)
+  r.onsuccess = () => {
+    const tx = r.result.transaction('settings', 'readwrite')
+    tx.objectStore('settings').put({ key: 'lastUsername', value: '${USER}' })
+    tx.oncomplete = () => { r.result.close(); resolve(true) }
+  }
+})`)
+await check('a shared video starts the app on the request', async () => {
+  adb('shell', 'am', 'force-stop', APP)
+  share('A trap in the opening https://youtu.be/smokeTest01?si=abc')
+  page = await attach()
+  await until(`${input}?.value === 'https://youtu.be/smokeTest01'`, 'filled request')
+  screenshot('phone-shared.png')
+  return shown()
+})
+await check('a video shared while the app runs replaces it', async () => {
+  share('https://youtube.com/shorts/smokeTest02')
+  await until(`${input}?.value === 'https://youtu.be/smokeTest02'`, 'second request')
+  return shown()
+})
+await check('other shared text changes nothing', async () => {
+  const before = JSON.stringify(await shown())
+  share('just some words, not a link')
+  share('https://example.com/watch?v=smokeTest03')
+  await sleep(3000)
+  const after = JSON.stringify(await shown())
+  must(after === before, `expected ${before}, got ${after}`)
+  return after
+})
+await check('the request opens GitHub in the browser', async () => {
+  await page(`${input}.form.querySelector('button').click()`)
+  await sleep(4000)
+  const top =
+    adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/)?.[0] ?? ''
+  const url = await page(`location.origin`)
+  must(url === 'https://localhost' && top && !top.includes(APP), `${url} ${top}`)
+  start()
+  return top.trim()
+})
+await check('an old share reopened from Recents is not asked again', async () => {
+  adb('shell', 'am', 'force-stop', APP)
+  // FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+  share('https://youtu.be/smokeTest04', '-f', '0x00100000')
+  page = await attach()
+  await sleep(4000)
+  const [hash, value] = await shown()
+  must(!hash.includes('videos') && value === null, `${hash} ${value}`)
+  return 'home'
+})
+
+// What the website publishes after the APK was built.
+await check('newest lesson on the first screen', async () => {
+  const title = await go(`#/u/${USER}`, lessonCard, 'lesson card')
+  screenshot('phone-today.png')
+  return title
+})
+await check('lessons and channels are read from the web', async () => {
+  await go(`#/u/${USER}/videos?request=smokeTest05`, `${input}?.value`, 'request box')
+  return until(
+    `caches.open('site-data').then((c) => c.keys()).then((keys) => {
+      const urls = keys.map((k) => k.url)
+      return urls.some((u) => u.endsWith('/Chess-Coach/lessons/index.json')) &&
+        urls.some((u) => u.endsWith('/config/video-lessons.json')) && urls.length
+    })`,
+    'kept copies',
+  )
+})
+const screens = async () => {
+  await go(`#/u/${USER}/videos/club-scotch-plan`, board, 'opening plan lesson')
+  screenshot('phone-plan.png')
+  await go(`#/u/${USER}/pack`, board, 'Lichess puzzle')
+  screenshot('phone-pack.png')
+  return 'opening plan and Lichess puzzle'
+}
+await check('lesson and puzzle screens', screens)
+
+await check('starts without a network', async () => {
+  adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
+  try {
+    adb('shell', 'am', 'force-stop', APP)
+    page = await open()
+    await sleep(3000)
+    must(
+      await page(`fetch('https://lichess.org/api').then(() => false, () => true)`),
+      'the phone is still online',
+    )
+    const title = await go(`#/u/${USER}`, lessonCard, 'lesson card')
+    await screens()
+    screenshot('phone-offline.png')
+    return title
+  } finally {
+    adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable')
+  }
 })
 
 if (failures.length > 0) {
