@@ -1849,7 +1849,7 @@ export const en: Record<MessageKey, string> = {
   'kids.task.rookSafeCheck': 'Give check with your rook, but keep it',
   'kids.task.knightSafeCheck': 'Give check with your knight, but keep it',
   'kids.task.queenSafeCheck': 'Give a safe check with your queen',
-  'kids.task.guardedCheck': 'Give check with the queen where your knight guards her',
+  'kids.task.guardedCheck': 'Queen check, guarded by your knight!',
   'kids.task.checkAndTake': 'Take a free piece with check',
   'kids.task.whichSafeCheck': 'Which piece can give a safe check?',
   'kids.task.recallEscape': 'Remember: get out of check',
