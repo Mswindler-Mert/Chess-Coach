@@ -115,6 +115,10 @@ export const tr = {
   'analysis.count.mistake': '{count} hata',
   'analysis.count.inaccuracy': '{count} hatalı hamle',
 
+  'puzzles.game.title': 'Bu maçtaki hataların',
+  'puzzles.game.back': 'Maça dön',
+  'puzzles.game.done': 'Bitti: {count} hatanın {correct} tanesini ilk denemede çözdün.',
+  'viewer.solveMistakes': 'Bu maçtaki {count} hatanı çöz',
   'puzzles.title': 'Hatalarımdan bulmacalar',
   'puzzles.open': 'Bulmacalar',
   'puzzles.loading': 'Bulmacalar hazırlanıyor…',
@@ -1012,7 +1016,7 @@ export const tr = {
   'viewer.importedBadge': '🔗 Chess.com Eklentisinden Aktarıldı',
 
   'puzzles.prev': 'Önceki bulmaca',
-  'puzzles.nextShort': 'Sonraki',
+  'puzzles.skip': 'Atla',
   'puzzles.compare.title': 'Neden? İki yolu karşılaştır',
   'puzzles.compare.bestLine': 'Doğru yol',
   'puzzles.compare.yourLine': 'Senin hamlen',
@@ -1428,15 +1432,11 @@ export const tr = {
   'openings.repertoire.openGuide': 'Rehberi çalış',
   'openings.repertoire.noneInTab': 'Bu kategoride kayıtlı sapma yok.',
 
-  'puzzles.recurring.title': 'Tekrarlayan Hata Odağı',
-  'puzzles.recurring.badge': 'Kronik #{rank} · {count}×',
+  'puzzles.recurring.active': 'Bu hatayı {count} kez yaptın:',
+  'puzzles.recurring.top': 'En sık hatan ({count} kez):',
   'puzzles.recurring.signature': '{phase} · {motif} · {piece}',
   'puzzles.recurring.unclassified': 'Konumsal hata',
   'puzzles.recurring.anyPiece': 'Genel taş',
-  'puzzles.recurring.summary':
-    'Ortalama %{loss} kazanma şansı kaybı · Kuyruk en sık tekrarladığın hatalara göre önceliklendirildi.',
-  'puzzles.recurring.activeHint':
-    'Bu bulmaca en sık tekrarladığın {count}× hata kümesine ait ({signature}).',
 
   'theme.navy': 'Lacivert: oyun gibi',
   'theme.short.navy': 'Lacivert',
