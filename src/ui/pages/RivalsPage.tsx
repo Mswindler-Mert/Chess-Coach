@@ -614,6 +614,9 @@ function RivalShareCard({
   h2h: HeadToHeadReport | null
 }) {
   const [copied, setCopied] = useState(false)
+  const [sharingPng, setSharingPng] = useState(false)
+  const [shareError, setShareError] = useState<string | null>(null)
+  const sharingPngRef = useRef(false)
 
   const topErrorLabel = h2h?.topMotifs[0]
     ? `${t(`motif.${h2h.topMotifs[0].motif}`)} (${h2h.topMotifs[0].count})`
@@ -674,6 +677,21 @@ function RivalShareCard({
     window.setTimeout(() => setCopied(false), 2000)
   }
 
+  async function onDownloadPng() {
+    if (sharingPngRef.current) return
+    sharingPngRef.current = true
+    setSharingPng(true)
+    setShareError(null)
+    try {
+      await downloadRivalSharePng(shareData)
+    } catch (error) {
+      setShareError(error instanceof Error ? error.message : String(error))
+    } finally {
+      sharingPngRef.current = false
+      setSharingPng(false)
+    }
+  }
+
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-fuchsia-500/35 bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950/30 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -686,8 +704,9 @@ function RivalShareCard({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => downloadRivalSharePng(shareData)}
-            className="min-h-9 rounded-xl bg-fuchsia-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-fuchsia-500"
+            disabled={sharingPng}
+            onClick={() => void onDownloadPng()}
+            className="min-h-9 rounded-xl bg-fuchsia-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-fuchsia-500 disabled:opacity-50"
           >
             🖼 {t('rivals.share.downloadPng')}
           </button>
@@ -700,6 +719,12 @@ function RivalShareCard({
           </button>
         </div>
       </div>
+
+      {shareError && (
+        <p className="text-xs text-rose-400" role="alert">
+          {shareError}
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-3">

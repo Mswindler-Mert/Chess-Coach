@@ -15,5 +15,5 @@
       }
     ]
   },
-  "ignorePatterns": ["dist", "node_modules", "public/stockfish"]
+  "ignorePatterns": ["android", "dist", "dist-app", "node_modules", "public/stockfish"]
 }

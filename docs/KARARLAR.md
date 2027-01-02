@@ -1144,6 +1144,16 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
 
+### Android 0.2.0: paylaşım ve güncel veri (2027-01-02)
+
+- **YouTube → Paylaş:** APK `text/plain` paylaşımını kabul eder. Capacitor web koduna yalnız linkleri bildirdiği için
+  `MainActivity` metni `chesscoach://share?text=…` linkine çevirir; `ui/sharedVideo.ts` sitedeki `share_target` ile aynı
+  yoldan okur. Son uygulamalardan yeniden açılan ya da geri yüklenen etkinlik eski paylaşımı tekrar sormaz. Yeni eklenti yok.
+- **Dersler ve kanal listesi:** APK derlendiği günün dosyalarını taşır, bu yüzden sonradan yayınlanan ders uygulamada hiç
+  görünmüyordu. Uygulama dersleri siteden, kanal listesini `main`'deki `config/video-lessons.json`'dan okur
+  (`db/siteData.ts`); internet yoksa son kopyayı, o da yoksa paketteki dosyayı kullanır. Bilmediği bir biçim gelirse eskisi
+  kalır. Site derlemesinde bu kod yoktur. Bulmaca paketleri pakettekiyle kalır.
+
 ### Çocuk modu (2027-01-02)
 
 - **Ayrı profil, aynı uygulama:** `#/kids` altında, kullanıcı adı istemez. İlerleme Dexie v6 `kidProgress` tablosundadır,

@@ -141,7 +141,7 @@ export function DesktopSidebar({
   const running = runner.status === 'running' && runner.username === username
 
   return (
-    <aside className="app-chrome sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 border-r border-slate-800/90 bg-slate-950/95 p-5 lg:flex">
+    <aside className="app-chrome sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 border-r border-slate-800/90 bg-slate-950/95 p-5 pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:flex">
       {/* Brand header */}
       <div className="flex items-center justify-between gap-2 px-1 py-0.5">
         <a
@@ -317,7 +317,7 @@ export function MobileTopBar({
   }, [menuOpen])
 
   return (
-    <header className="app-chrome sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 backdrop-blur-md lg:hidden">
+    <header className="app-chrome sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/92 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
       <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2">
         <a
           href={routeHref({ name: 'overview', username })}

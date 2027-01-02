@@ -179,6 +179,7 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 - Hesap anahtarı: Chess.com adı olduğu gibi, Lichess `lichess:<ad>`.
 
 **Arayüz**
+- Yayından sonra değişen veri APK'da da görünsün diye `db/siteData.ts` ile okunur; APK dosyaları derleme günündendir.
 - Yeni antrenman = `NAV_GROUPS` satırı + rota + `lazyPages` + `SECTION_STYLES`.
 - Bulmaca mantığı `ui/puzzleSession.ts`'te; masaüstü ve telefon (`ui/phone`) aynı kodu kullanır.
 - Bütün tahtalar `src/ui/Board.tsx` üzerinden çizilir; sayfalarda `Chessboard` doğrudan kullanılmaz (takılan taş koruması orada).

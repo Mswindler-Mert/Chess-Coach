@@ -3,7 +3,8 @@ import { channels } from '../../config/video-lessons.json'
 import { channelRequestUrl, parseChannelLink } from '../core/lessons/channels'
 import { readRequests, REQUESTS_URL, type LessonRequestStatus } from '../core/lessons/requests'
 import type { LessonEntry } from '../core/lessons/types'
-import { lessonRequestUrl, videoIdFromLink } from '../core/lessons/videos'
+import { lessonRequestUrl, readCurationConfig, videoIdFromLink } from '../core/lessons/videos'
+import { readFresh } from '../db/siteData'
 import { t } from '../i18n'
 import { formatDate } from './format'
 import { routeHref } from './router'
@@ -19,6 +20,11 @@ const STATE_STYLES: Record<LessonRequestStatus['state'], string> = {
 }
 
 const openTab = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
+
+/** True only in the Android build; the website is published again whenever the list changes. */
+const inApp = import.meta.env.MODE === 'capacitor'
+const CONFIG_URL =
+  'https://raw.githubusercontent.com/Mswindler-Mert/Chess-Coach/main/config/video-lessons.json'
 
 /** One text field with a button, for a link of some kind. */
 function LinkForm({
@@ -175,8 +181,30 @@ function RequestList() {
   )
 }
 
+function useFollowedChannels() {
+  const [list, setList] = useState(channels)
+
+  useEffect(() => {
+    if (!inApp) return
+    let active = true
+    readFresh(CONFIG_URL, (json) => readCurationConfig(json).channels).then(
+      (fresh) => {
+        if (active && fresh) setList(fresh)
+      },
+      () => {
+        // The built-in list stays.
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return list.filter((c) => c.enabled)
+}
+
 function ChannelList() {
-  const followed = channels.filter((c) => c.enabled)
+  const followed = useFollowedChannels()
 
   function onAdd(link: string): boolean {
     const channel = parseChannelLink(link)

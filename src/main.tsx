@@ -8,6 +8,7 @@ import './index.css'
 import { getLanguage } from './i18n'
 import App from './ui/App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { initNativeApp } from './ui/nativeApp'
 import { SceneBackdrop } from './ui/SceneBackdrop'
 import { openLastProfile } from './ui/kids/profile'
 import { initPhoneLayout } from './ui/phone/phoneLayout'
@@ -18,6 +19,7 @@ document.documentElement.lang = getLanguage()
 openLastProfile()
 initPhoneLayout()
 applyTheme()
+void initNativeApp()
 void openSharedVideo()
 
 // When a new PWA service worker takes over an already-controlled page, reload once so

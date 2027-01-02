@@ -38,6 +38,7 @@ import { usePhoneLayout } from './phone/phoneLayout'
 import { desktopRoute, useRoute } from './router'
 import { activeSection, SECTION_STYLES } from './sections'
 import { SectionTabs } from './SectionTabs'
+import { SourceLink } from './SourceLink'
 
 function useNavCounts(username: string | null): NavBadgeCounts {
   const [counts, setCounts] = useState<NavBadgeCounts>({
@@ -168,7 +169,7 @@ export default function App() {
 
   if (!routeUsername) {
     return (
-      <div className="min-h-dvh max-w-full min-w-0 text-slate-100">
+      <div className="min-h-dvh max-w-full min-w-0 pt-[env(safe-area-inset-top)] text-slate-100">
         <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-8 px-4 py-6 sm:py-10">
           {route.name === 'import' ? (
             <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
@@ -191,7 +192,7 @@ export default function App() {
             <HomePage />
           )}
           <footer className="text-xs text-slate-500">
-            {t('footer.license', { name: t('app.title') })}
+            <SourceLink />
           </footer>
         </main>
       </div>
@@ -311,13 +312,13 @@ export default function App() {
       >
         <MobileTopBar username={routeUsername} onShowOnboarding={openOnboarding} />
 
-        <main className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pb-6">
+        <main className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-1 flex-col gap-5 px-4 py-4 pb-24 sm:px-6 sm:py-5 lg:px-10 lg:pt-[calc(1.25rem_+_env(safe-area-inset-top))] lg:pb-6">
           <SectionTabs route={route} username={routeUsername} counts={counts} />
 
           {page}
 
           <footer className="mt-auto pt-4 text-xs text-slate-500">
-            {t('footer.license', { name: t('app.title') })}
+            <SourceLink />
           </footer>
         </main>
       </div>
