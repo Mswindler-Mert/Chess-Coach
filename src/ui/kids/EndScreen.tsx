@@ -76,6 +76,10 @@ export function EndScreen({
   if (gains.length > 0) says.push(grows)
   if (session.mode === 'skip') says.push('kids.end.skipped')
   if (session.mode === 'learn') says.push('kids.end.firstTries')
+  // Back to a real board and to somebody: the screen is not the whole game. Not where new pieces
+  // fly to the table; there is no room for it on a small phone.
+  const showIt = session.mode === 'learn' && !camping && gains.length === 0
+  if (showIt) says.push('kids.end.showIt')
   if (camping && session.mode !== 'star') says.push('kids.end.camp')
   useReading({ title: line, turn: 'end', lines: says })
 
@@ -145,6 +149,11 @@ export function EndScreen({
             ))}
           </div>
         </>
+      )}
+      {showIt && (
+        <p style={{ marginTop: u(14), color: '#ffcf3f', fontSize: u(wide ? 24 : 18) }}>
+          {t('kids.end.showIt')}
+        </p>
       )}
       {camping && session.mode !== 'star' && (
         <p style={{ marginTop: u(14), color: '#ffcf3f', fontSize: u(wide ? 24 : 18) }}>
@@ -250,7 +259,8 @@ export function EndScreen({
           style={{
             alignItems: 'center',
             justifyContent: 'space-evenly',
-            padding: `${u(36)} ${u(22)} ${u(28)}`,
+            // With the table of new pieces there is more to fit in.
+            padding: shelf ? `${u(20)} ${u(22)} ${u(16)}` : `${u(36)} ${u(22)} ${u(28)}`,
           }}
         >
           {row}

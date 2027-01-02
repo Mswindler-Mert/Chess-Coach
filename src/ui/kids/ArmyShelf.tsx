@@ -14,16 +14,19 @@ export function ArmyShelf({
   army,
   size,
   from,
+  onPick,
 }: {
   army: readonly ShelfPiece[]
   size: number
   /** Where the pieces come from: a piece that is added flies over from its `data-gain` picture. */
   from?: RefObject<HTMLElement | null>
+  /** Makes the collected pieces buttons. */
+  onPick?: (piece: ShelfPiece) => void
 }) {
   return (
     <div
       className="kid-army"
-      role="img"
+      role={onPick ? 'group' : 'img'}
       aria-label={t('kids.map.army', { total: SHELF.length, count: army.length })}
     >
       {SHELF.map((piece) => (
@@ -32,6 +35,14 @@ export function ArmyShelf({
             <PieceIcon icon={iconOf(piece)} size={size} />
           </span>
           {army.includes(piece) && <Standing piece={piece} size={size} from={from} />}
+          {onPick && army.includes(piece) && (
+            <button
+              type="button"
+              className="kid-army-pick"
+              aria-label={t('kids.map.howMoves', { piece: t(`piece.${piece}`) })}
+              onClick={() => onPick(piece)}
+            />
+          )}
         </span>
       ))}
     </div>

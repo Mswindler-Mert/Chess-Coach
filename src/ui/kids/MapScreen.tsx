@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react'
-import { armyOf, nextStar } from '../../core/kids/army'
+import { armyOf, nextStar, type ShelfPiece } from '../../core/kids/army'
 import { KID_PATH, nodeOf, REGIONS, type NodeId } from '../../core/kids/path'
 import { readChallenge } from '../../core/kids/pick'
+import { reviewPick } from '../../core/kids/review'
 import {
   isCamping,
   nextNode,
@@ -91,7 +92,8 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
           <div style={{ position: 'absolute', left: u(320), top: u(92), width: u(640) }}>
             {card}
             <div style={{ display: 'flex', alignItems: 'center', gap: u(16), marginTop: u(12) }}>
-              <ArmyShelf army={armyOf(all)} size={50} />
+              <ArmyShelf army={armyOf(all)} size={50} onPick={showPiece} />
+              <ReviewButton all={all} />
               <ChallengeFlag all={all} />
             </div>
           </div>
@@ -208,7 +210,10 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
           justifyContent: 'center',
         }}
       >
-        <ArmyShelf army={armyOf(all)} size={30} />
+        <ArmyShelf army={armyOf(all)} size={30} onPick={showPiece} />
+        <div style={{ position: 'absolute', left: u(12), top: 0 }}>
+          <ReviewButton all={all} />
+        </div>
         <div style={{ position: 'absolute', right: u(12), top: 0 }}>
           <ChallengeFlag all={all} />
         </div>
@@ -217,6 +222,37 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
     </>
   )
 }
+
+const showPiece = (piece: ShelfPiece) => navigate({ name: 'kids', view: 'piece', id: piece })
+
+/** Old questions once more, for a child that wants to. It never calls for attention. */
+function ReviewButton({ all }: { all: KidProgressMap }) {
+  if (!reviewPick(all, 0)) return null
+  return (
+    <a
+      className="kid-square-btn"
+      href={routeHref({ name: 'kids', view: 'review' })}
+      aria-label={t('kids.map.review')}
+    >
+      <Again />
+    </a>
+  )
+}
+
+const Again = () => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ width: '54%', height: '54%' }}
+  >
+    <path d="M19 12a7 7 0 1 1-2.500-5.400M17.500 3v4.500H13" />
+  </svg>
+)
 
 /** Somebody has sent a challenge. It waits here and never comes up by itself. */
 function ChallengeFlag({ all }: { all: KidProgressMap }) {

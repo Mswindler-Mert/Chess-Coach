@@ -9,6 +9,7 @@ import {
   withFinish,
   type KidProgressMap,
 } from '../../core/kids/progress'
+import { armyOf } from '../../core/kids/army'
 import { nodeOf } from '../../core/kids/path'
 import { isBuilt, stopOf } from '../../core/kids/stops'
 import { navigate, redirect, type Route } from '../router'
@@ -21,7 +22,9 @@ import { keepStorage } from './keep'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
 import { LookScreen } from './LookScreen'
 import { MapScreen } from './MapScreen'
+import { PieceCard } from './PieceCard'
 import { rememberKids } from './profile'
+import { ReviewScreen } from './ReviewScreen'
 import { wakeKidSounds } from './sounds'
 import { StopScreen } from './StopScreen'
 import { TitleScreen } from './TitleScreen'
@@ -113,6 +116,10 @@ function Screen({
       )
     case 'map':
       return <MapScreen all={all} />
+    case 'review':
+      return <ReviewScreen all={all} />
+    case 'piece':
+      return <Card key={route.id} id={route.id} all={all} />
     case 'challenge':
       return route.id ? <ChallengeLink code={route.id} all={all} /> : <ChallengeScreen all={all} />
     default:
@@ -126,6 +133,15 @@ function Screen({
         />
       )
   }
+}
+
+/** Only a piece that is on the table has something to show. */
+function Card({ id, all }: { id: string; all: KidProgressMap }) {
+  const piece = armyOf(all).find((collected) => collected === id)
+  useEffect(() => {
+    if (!piece) redirect({ name: 'kids', view: 'map' })
+  }, [piece])
+  return piece ? <PieceCard piece={piece} /> : null
 }
 
 /** A place on the map, if the child may be there; a link to a locked one leads to the map. */

@@ -507,6 +507,22 @@
   z-index: 2;
 }
 
+/* Over a collected piece on the map; higher than the picture, for small fingers */
+.kid-army-pick {
+  position: absolute;
+  z-index: 3;
+  inset: calc(-8 * var(--u)) calc(-3 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: none;
+  cursor: pointer;
+}
+
+.kid-army-pick:focus-visible {
+  outline: 3px solid #ffcf3f;
+}
+
 /* The whole army on the last screen, as it stands on the board */
 .kid-parade {
   display: grid;

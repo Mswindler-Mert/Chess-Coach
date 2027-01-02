@@ -50,8 +50,10 @@ export type Route =
   /** Without `lesson`: the list; with it, a curriculum id or an own drill id (`gameId:ply`). */
   | { name: 'endgames'; username: string; lesson?: string }
   /** Kids mode, without a user name. No `view`: its title screen. */
-  | { name: 'kids'; view?: 'start' | 'map' }
+  | { name: 'kids'; view?: 'start' | 'map' | 'review' }
   | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
+  /** The card of a piece on the table: how it moves. */
+  | { name: 'kids'; view: 'piece'; id: string }
   /** One question from the grown-up's page, by its code; nothing is recorded there. */
   | { name: 'kids'; view: 'look'; id: string }
   /** Questions somebody picked for the child: the ones that wait, or new ones by their code. */
@@ -99,9 +101,11 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'journey') return { name: 'journey' }
   if (parts[0] === 'kids') {
     const [, view, id] = parts
-    if (view === 'start' || view === 'map') return { name: 'kids', view }
-    if ((view === 'stop' || view === 'star' || view === 'game' || view === 'look') && id) {
-      return { name: 'kids', view, id }
+    if (view === 'start' || view === 'map' || view === 'review') return { name: 'kids', view }
+    const named = ['stop', 'star', 'game', 'look', 'piece'] as const
+    const known = named.find((name) => name === view)
+    if (known && id) {
+      return { name: 'kids', view: known, id }
     }
     if (view === 'challenge') return { name: 'kids', view, ...(id ? { id } : {}) }
     return { name: 'kids' }

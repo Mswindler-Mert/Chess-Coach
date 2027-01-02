@@ -1224,3 +1224,10 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Sorunun sözüne uyan her cevap kabul edilir:** `stops/answers.test.ts` bunu bütün konumlarda chess.js ile denetler.
   Yeni bir "dokun" sorusu eklenince sözünün anlamı oraya yazılır.
 - **Taş toplamada son hamleden sonra** takasın değeri yalnız o karedeki alışlarla ölçülür.
+
+### Çocuk modu: benzer uygulamalardan alınanlar (2027-01-02)
+
+- **Eski soruları tekrar** yalnız çocuk isteyince: yıldız, kayıt, bildirim ve yanıp sönen düğme yok (`core/kids/review.ts`).
+- **Taş kartı** dersin kendi sahnelerinden kesilir (`core/kids/cards.ts`); yeni cümle ve ses istemez.
+- **"Bir büyüğüne göster"** cümlesi yalnız yeni taş gelmeyen durakların sonunda.
+- Seri, can, günlük kota, süreli yarış ve sıralama alınmadı.
