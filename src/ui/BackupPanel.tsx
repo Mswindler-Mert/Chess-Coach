@@ -3,7 +3,7 @@ import { readBackup } from '../core/backup/backup'
 import { dayKey } from '../core/training/daily'
 import { exportBackup, importBackup } from '../db/backup'
 import { t } from '../i18n'
-import { saveFile } from './nativeApp'
+import { isNativeApp, saveFile } from './nativeApp'
 import { clearPageCaches } from './pageCache'
 
 type Status =
@@ -35,12 +35,12 @@ export function BackupPanel({ onImported }: { onImported: () => void }) {
     event.target.value = '' // the same file can be picked again
     if (!file) return
     setStatus({ kind: 'busy' })
-    const checked = readBackup(await file.text())
-    if (!checked.ok) {
-      setStatus({ kind: 'error', message: t(`backup.error.${checked.error}`) })
-      return
-    }
     try {
+      const checked = readBackup(await file.text())
+      if (!checked.ok) {
+        setStatus({ kind: 'error', message: t(`backup.error.${checked.error}`) })
+        return
+      }
       const result = await importBackup(checked.backup)
       clearPageCaches()
       setStatus({ kind: 'imported', analyses: result.analyses, progress: result.puzzleProgress })
@@ -75,7 +75,7 @@ export function BackupPanel({ onImported }: { onImported: () => void }) {
           <input
             ref={fileInput}
             type="file"
-            accept="application/json,.json"
+            accept={isNativeApp ? undefined : 'application/json,.json'}
             className="hidden"
             onChange={(e) => void onFile(e)}
           />

@@ -351,17 +351,22 @@ export function redirect(route: Route): void {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => {
+  const [state, setState] = useState(() => {
     markEntry()
-    return parseRoute(window.location.hash)
+    const hash = window.location.hash
+    return { hash, route: parseRoute(hash) }
   })
   useEffect(() => {
-    const onChange = () => {
-      setRoute(parseRoute(window.location.hash))
-      window.scrollTo(0, 0)
+    const sync = (scroll: boolean) => {
+      const hash = window.location.hash
+      setState((prev) => (prev.hash === hash ? prev : { hash, route: parseRoute(hash) }))
+      if (scroll) window.scrollTo(0, 0)
     }
+    const onChange = () => sync(true)
     window.addEventListener('hashchange', onChange)
+    // Catch a hash change that fired between the first render and attaching the listener.
+    sync(false)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
-  return route
+  return state.route
 }

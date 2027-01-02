@@ -18,14 +18,14 @@ function roundRect(
  * Renders the head-to-head rivalry share card onto an HTML5 Canvas and triggers a PNG download.
  * Uses pure Canvas 2D (no external screenshot library) so it works offline and with Tailwind v4.
  */
-export function downloadRivalSharePng(data: RivalShareData): void {
+export async function downloadRivalSharePng(data: RivalShareData): Promise<boolean> {
   const width = 960
   const height = 540
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) return
+  if (!ctx) return false
 
   // Background
   const bgGrad = ctx.createLinearGradient(0, 0, width, height)
@@ -185,9 +185,11 @@ export function downloadRivalSharePng(data: RivalShareData): void {
   ctx.font = '500 14px ui-monospace, monospace'
   ctx.fillText(t('rivals.share.footer'), 56, height - 48)
 
-  canvas.toBlob((blob) => {
-    if (blob) void saveFile(blob, rivalShareFilename(data.rivalName))
-  }, 'image/png')
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/png')
+  })
+  if (!blob) return false
+  return saveFile(blob, rivalShareFilename(data.rivalName))
 }
 
 function drawWrappedText(

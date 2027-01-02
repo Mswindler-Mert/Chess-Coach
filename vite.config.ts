@@ -7,6 +7,9 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(({ mode }) => ({
   // GitHub Pages serves the site under /<repo-name>/; the Android app reads local files.
   base: mode === 'capacitor' ? './' : '/Chess-Coach/',
+  define: {
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+  },
   plugins: [
     react(),
     tailwindcss(),

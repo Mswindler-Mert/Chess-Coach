@@ -1,9 +1,11 @@
 package app.chesscoach.android;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -20,7 +22,10 @@ public class MainActivity extends BridgeActivity {
         boolean stale = old && Intent.ACTION_SEND.equals(intent.getAction());
         setIntent(stale ? new Intent(Intent.ACTION_MAIN) : shareAsLink(intent));
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        // Every theme of the app is dark. Without a style the bars follow the phone, and a light
+        // phone puts dark icons on them.
+        SystemBarStyle bars = SystemBarStyle.dark(Color.TRANSPARENT);
+        EdgeToEdge.enable(this, bars, bars);
     }
 
     @Override
