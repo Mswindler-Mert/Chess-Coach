@@ -76,6 +76,8 @@ const backup: Backup = {
   packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
   kidProgress: [withFinish(newProgress('knight'), true, '2027-01-02')],
   kidVisits: [openLog('knight', 'learn', false, 5).visit],
+  endgameStats: { u: { rating: 1040, solved: 2, attempts: 3, streak: 1, best: 2 } },
+  openingKnown: { 'italian:main': true },
 }
 
 /** The file as version 1 wrote it. */
@@ -111,22 +113,30 @@ describe('readBackup', () => {
         packStats: {},
         kidProgress: [],
         kidVisits: [],
+        endgameStats: {},
+        openingKnown: {},
       },
     })
   })
 
-  it('reads version 2 files, which have no kids mode and maybe no packStats', () => {
-    const {
-      packStats: _omitted,
-      kidProgress: _none,
-      kidVisits: _nor,
-      ...versionTwo
-    } = { ...backup, version: 2 }
+  it('reads version 2 files, which have no kids mode', () => {
+    const { kidProgress: _none, kidVisits: _nor, ...versionTwo } = { ...backup, version: 2 }
     expect(readBackup(JSON.stringify(versionTwo))).toEqual({
       ok: true,
-      backup: { ...backup, packStats: {}, kidProgress: [], kidVisits: [] },
+      backup: { ...backup, kidProgress: [], kidVisits: [] },
     })
   })
+
+  it.each(['packStats', 'endgameStats', 'openingKnown'] as const)(
+    'reads files that have no %s yet',
+    (field) => {
+      const { [field]: _omitted, ...older } = backup
+      expect(readBackup(JSON.stringify(older))).toEqual({
+        ok: true,
+        backup: { ...backup, [field]: {} },
+      })
+    },
+  )
 
   it('reads version 3 files, which have stops but no visits', () => {
     const { kidVisits: _none, ...versionThree } = { ...backup, version: 3 }
@@ -166,6 +176,9 @@ describe('readBackup', () => {
     ['packStats', { u: { rating: 200, solved: 0, attempts: 0, streak: 0, best: 0 } }],
     ['packStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],
     ['packStats', { u: { rating: 1000, solved: 2, attempts: 2, streak: 3, best: 1 } }],
+    ['endgameStats', null],
+    ['endgameStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],
+    ['openingKnown', { 'italian:main': 1 }],
   ])('rejects a damaged %s: %j', (field, value) => {
     expect(readBackup(JSON.stringify({ ...backup, [field]: value }))).toEqual({
       ok: false,
@@ -333,9 +346,9 @@ describe('merging lesson progress and records', () => {
     const c = { rating: 960, solved: 1, attempts: 2, streak: 0, best: 1 }
     expect(mergePackStats({ u: a, v: c }, { u: b })).toEqual({ u: b, v: c })
     expect(mergePackStats({ u: b }, { u: a })).toEqual({ u: b })
-    // Tie keeps the receiving device's record.
+    // A tie keeps the receiving device's rating, but never fewer solved puzzles.
     const tie = { rating: 1200, solved: 5, attempts: 6, streak: 2, best: 2 }
-    expect(mergePackStats({ u: a }, { u: tie })).toEqual({ u: a })
+    expect(mergePackStats({ u: a }, { u: tie })).toEqual({ u: { ...a, solved: 5 } })
   })
 })
 

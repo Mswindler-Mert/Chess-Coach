@@ -973,12 +973,38 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - **Okuyucu modeller ücretsiz katmanda olmalı** (`gemini-helium`, `gemini-4-hydrogen`). İlk canlı deneme (2026-12-25)
     `gemini-4-neon` ile HTTP 429 aldı; Google'ın fiyat sayfasına göre Neon ve Carbon ücretsiz katmanda yok. Hata kaydı artık dolan
     kotayı da yazar. Ücretsiz modellerle ilk canlı okuma aynı gün başarılı oldu (`W8xHXaAsjbg`), ama videodaki tuzağı Stockfish
-    haklı olarak eledi (yem yalnızca %1 kaybettiriyor). **Henüz canlı okumadan ders çıkmadı;** sahte yanıtlar elle yazıldı
-    (`npm run curate:mock`).
+    haklı olarak eledi (yem yalnızca %1 kaybettiriyor). İlk dersler 2027-01-02'de çıktı (aşağıda "Video okuma ölçümü").
+    Sahte yanıtlar elle yazıldı (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
 - **Link yapıştırma (2026-12-28):** Video dersleri sayfasındaki kutu, hazır doldurulmuş bir GitHub issue'su açar (`lessonRequestUrl`);
   iş akışı `issues: opened` ile başlar. Repo herkese açık olduğu için **yalnızca sahibin** `Video dersi:` başlıklı issue'su çalışır ve
   yabancı issue ayrı `concurrency` grubundadır. Ders çıkarsa PR issue'yu kapatır. Worker ve saklanan GitHub anahtarı gerekmedi.
+- **İsteğe cevap ve kanal seçimi (2027-01-02):** `answer` işi her isteğe yorum yazar; ders yoksa nedenini (`explainRejection`) söyleyip
+  issue'yu "not planned" kapatır. Uygulama durumu GitHub'ın açık listesinden okur (`core/lessons/requests.ts`), anahtar gerekmez ve
+  yalnız bölüm açılınca sorar. Kanal ekleme/bırakma da hazır issue'dur (`Video kanalı:`, `video-channels.yml`): `resolve` kimliği
+  YouTube'dan bulur (yazma yetkisi yok), `propose` yeni listeyle PR açar (npm yok). Liste `config/video-lessons.json`'da kalır, çünkü
+  haftalık tarama telefonu göremez.
+- **Paylaş menüsü:** `share_target` (`vite.config.ts`) ile YouTube → Paylaş → uygulama, linki istek kutusuna doldurur
+  (`ui/sharedVideo.ts`). Yalnız ana ekrana eklenmiş PWA'da ve Android'de çalışır. Shorts linkleri de kabul edilir.
+- **Açılış planı dersleri (2027-01-02, `feat/acilis-plani`):** tuzağın yanında ikinci ders türü, `kind: 'plan'` (`PlanLesson`). Tuzak
+  dosyalarında `kind` yok, böylece eski damgalar geçerli kalır; ayırmak için `isPlan`, ikisini birden okumak için `readAnyLesson`.
+  `setup` rakibin ilk seçimine kadar, `lines` rakibin 1–3 cevabı (her biri 6–10. hamlede biter), `next` "Sonra ne yapacaksın?".
+  - **Motor (`checkPlanWithEngine`):** hatlarda öğretilen hamle ≤ 5 kaybettirir, rakip ≥ 20 kaybettiren hamle yapmaz, hat sonunda
+    plan tarafı ≥ %40. Hazırlıktaki hamle 5–20 kaybettirebilir (gambit), ders o zaman `risky` olur; ≥ 20 elenir. Derinlik 12'de
+    Şah Gambiti `risky` olarak geçiyor.
+  - Plan tek parça tekrar edilir (`video:<ders>:plan`), rol seçimi yok. Kendi maçlarıyla eşleştirme yalnız tuzaklarda.
+  - Örnek ders elle yazıldı: `club-scotch-plan`.
+- **Videodan plan okuma (2027-01-02, `feat/videodan-plan`):** istem v4'te model önce türü seçer (`kind`: `trap` / `plan` / `none`), sonra
+  yalnız o türün alanlarını doldurur. İki okuma türde anlaşamazsa ders çıkmaz. Tuzak denetimi aynı kaldı; ortak adımlar
+  `core/lessons/draft.ts`'te, plan `curatePlan.ts`'te.
+  - **Uzlaşma (`agreePlans`):** hatlar 1. hamleden itibaren karşılaştırılır, çünkü modeller hazırlığı farklı yerde bitirir. Her hattan iki
+    okumanın da gördüğü baş kalır; 6. hamleye ulaşmayan hat atılır.
+  - **Motor:** her hat tek başına denetlenir, kötü hamleden önce kesilir, sonra plan kurulup bir kez daha denetlenir. Hatlar birleşince
+    hazırlık uzayabildiği ve hazırlık kuralı daha gevşek olduğu için, zayıf hamle orada saklanmasın diye bu sıra seçildi.
+  - `next` ("Sonra ne yapacaksın?") cümlelerini motor denetleyemez; PR raporunda yazar, onaylayan okur.
+  - **Kanal taraması:** başlıkta herhangi bir açılış kelimesi (`openings`) yeter, maç ve turnuva özetleri `skip` ile elenir. Dört kanalın
+    o günkü listesinde 90 günde 4 yerine 8 video bulundu, başlığa göre hepsi açılış videosu. Haftalık sınır 3 video olarak kaldı (kota).
+  - Gerçek videoda henüz denenmedi: iş akışı yalnız `main`'de çalışır.
 
 ### Telefon görünümü (R9, 2026-12-25)
 
@@ -991,6 +1017,8 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Tema:** telefonun seçimi ayrı saklanır (`chess-coach:phone-theme`, `navy` ya da `carbon`), masaüstünün temasına karışmaz.
 - **Bugünün yolu:** `core/training/dailyPath.ts`. Günün oyun sonu dersi ve bakılan son oyun `settings`'te (`phoneDayLesson`,
   `phoneReviewedGame`); sadece bu cihaz ve o gün için, bu yüzden yedeğe **bilerek** girmez.
+- **Yeni ders kartı (2027-01-02):** Bugün'ün en üstünde, masaüstündeki kartla aynı seçim (`useLessonSuggestion`). Günün yoluna adım
+  olarak girmez, seriyi ve "Bugünlük tamam"ı etkilemez. 760 pikselden kısa ekranda tek satıra iner, "Başla" görünür kalır.
 - **Yeni bağımlılık `@fontsource-variable/baloo-2`:** onaylanan çizimin yazı tipi. Sadece telefon parçasında yüklenir, dışarıya istek atmaz.
 
 ### Bulmaca paketi (Lichess CC0, 2026-12-28)
@@ -1038,6 +1066,54 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
 
+### Seri koruması (2027-01-02)
+
+- Kaçan tek bir gün seriyi bozmaz, ama seriye gün olarak da eklenmez. Yeni mola hakkı son moladan 7 gün sonra gelir.
+- Ayrı bir kayıt tutulmaz; `streakOf` bunu etkinlik günlüğünden hesaplar. Bu yüzden eski günler de yeni kurala göre sayılır
+  ve yedek biçimi değişmez.
+
+### Video okuma ölçümü (2027-01-02)
+
+Adı belli 8 tuzak videosu iş akışıyla tek tek okundu (`gemini-helium` + `gemini-4-hydrogen`). Doğru hamleler model çıktısından
+değil, videonun konuşma metninden, açıklamasındaki hamle listesinden, ekrandaki tahtadan ya da sahibinin Lichess çalışmasından alındı.
+Oran, ana hattın baştan doğru okunan yarım hamlesidir.
+
+| Video | 1. model | 2. model | İlk hata | Uyuştu mu | Sonuç (o günkü kod) | Haklı mı |
+| --- | --- | --- | --- | --- | --- | --- |
+| `KskXvXxlkCM` Nuh'un Gemisi | 22/22 | 22/22 | yok | evet | ders (#12) | – |
+| `UhTDcUHyzmU` Fil tuzağı | 19/19 | 19/19 | yok | evet | ders (#13) | – |
+| `iEu3xT--f_k` Légal | 15/15 | 15/15 | yok | evet | önce zaman aşımı, sonra 2. yanıtta eksik metin; ikisi düzelince ders (#19) | hayır, biçim |
+| `s_ED8vrQQlM` Lasker | 16/16 | 18/18 | yok | evet (ortak baş) | önce zaman aşımı; düzeltmeden sonra ders (#18) | – |
+| `FTldqwrt504` Blackburne Shilling | 20/20 | 20/20 | yok | evet | `refute` boş: video doğru cevabı göstermiyor | evet, ders eksik kalırdı |
+| `lWeIQd0_C_s` Englund | 16/16 | 16/16 | yok | evet | çürütmenin 9. yarım hamlesi `Qg5+` %5 kaybettiriyor | hamle için evet, bütün ders için hayır |
+| `Ra7rMXzUCOI` Fried Liver | 17/17 | 17/17 | yok | hamleler aynı, hazırlık 13 / 15 yarım hamlede bitiyor | "hazırlık farklı" | hayır, biçim |
+| `nH_fiqlLp2U` Stafford (çok tuzaklı) | 16/16 | 22/22 | yok | hayır, iki ayrı tuzağı seçtiler | "hazırlık farklı" | evet |
+
+- **Eski çalışmalar (doğru hamleler bağımsız doğrulanmadı, orana girmez):** `FpHOKIZrO_Y` iki kez ikişer okundu, dördünde de aynı ana
+  hat çıktı; 27 Aralık'ta yem yalnız %7 kaybettirdiği için, 28 Aralık'ta hazırlık 9 / 7 yarım hamlede bittiği için elendi.
+  `MDiTbhtmSgA`'da ilk model yalnız `{"found": true}` döndürdü. `EP0oXPYJ2lU` hiç okunamadı (503, zaman aşımı). `W8xHXaAsjbg`'nin
+  okuması silinmiş; kaydına göre aynı hamleyle başlayan iki hat yüzünden elendi (kural sonra düzeltildi).
+- **Sonuç:** 8 videonun 8'inde, 16 okumanın 16'sında ana hat baştan sona doğru. Asıl kayıp okumada değil; zaman aşımı, eksik alan ve iki modelin aynı hattı farklı yerden
+  kesmesinde. Örnek küçük ve ünlü tuzaklardan oluşuyor: modeller bu hatları ezberden de biliyor olabilir, az bilinen tuzakta oran düşebilir.
+- **Değişiklik 1, yem yeri (`sameCut`, `curate.ts`):** bir okumanın hazırlığı ötekinin ana hattı boyunca aynı hamlelerle sürüyorsa ikisi
+  aynı yerden kesilir. Önce erken, olmazsa geç yer denenir; hangisinin gerçek hata olduğuna Stockfish karar verir. Tek farklı hamle hâlâ eler.
+- **Değişiklik 2, çürütme kuyruğu:** geç bir hamlesi denetimden geçmeyen doğru cevap atılmaz, sorunlu hamleden önce kesilir. İlk hamlesi
+  kötüyse hat yine atılır. Atılan kısım ve farklı kesim PR raporunda yazar. **Eşikler ve istem değişmedi.**
+- **Önce/sonra (aynı saklı okumalar, derinlik 16):** Englund, Fried Liver ve 28 Aralık'taki `FpHOKIZrO_Y` elenirken artık geçiyor; Nuh'un
+  Gemisi ve Fil yine geçiyor; Stafford, Blackburne ve 27 Aralık'taki `FpHOKIZrO_Y` yine eleniyor. Légal, eksik metinler ilk okumadan
+  tamamlanınca geçiyor. Canlı denenmedi: iş akışı yalnız `main`'de çalışır.
+- **İstem sürümü 3 (zorunlu alanlar):** Blackburne yeniden okundu. Hamleler yine 20/20, iki model de videoda olmayan doğru cevabı
+  uydurmadı, `refute`'u boş bıraktı. Böyle videolardan ders çıkması için doğru cevabı motorun vermesi gerekir; yapılmadı.
+- **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
+- **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
+
+### İlk dakika: tanıtım yerine bulmaca (2027-01-02)
+
+- İlk girişte 5 adımlık tanıtım kendiliğinden açılmaz; menüdeki "Tanıtımı tekrar göster" ile açılır.
+- Kişisel bulmacalar hazırlanırken (ölçüm: ilki yaklaşık 30 sn) Bugün ekranı paketten bulmaca önerir (`needsWarmup`).
+  İlk kişisel bulmaca çıkınca normal plana döner.
+- Bulmaca yokken gösterilen boş ekranlar da bulmaca paketine götürür.
+
 ### Video okuma zaman aşımı (2027-01-02)
 
 - **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).
@@ -1046,6 +1122,20 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   model düşünürken ilk parçanın 300 saniyeden önce geleceği belli değil.
 - **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
 - Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.
+
+### Bölüm seviyeleri (2027-01-02)
+
+- **Seviye ile puan ayrı.** Seviye emeği gösterir, hiç düşmez: ipucusuz çözülen 5 yeni bulmaca = 1 seviye (`core/levels`). Puan gücü
+  gösterir, yanlışta düşer. İkisi yan yana yazar. Kilit yok.
+- **Sayılmayanlar:** tekrar gelen bulmaca ve ipucuyla çözülen bulmaca (ertesi gün tekrar gelir). İpucu aldıktan sonra yapılan yanlış yine
+  yanlıştır. Oyun sonu dersi ipucuyla kazanılırsa "çözüldü" olmaz.
+- **Bulmaca ve oyun sonu ayrı ilerler** (`packStats`, `endgameStats`). Paketteki "Oyun sonu" teması oyun sonu bölümüne, öteki temalar
+  bulmacaya yazar. Oyun sonu ilk kez açılınca bulmaca puanından başlar. 7 temel ders "ara sınav" olarak sayılır, seviyeyi değiştirmez.
+- **Açılışta seviye yok**, çünkü 18 varyasyon var: "Aklında 5/18". Yalnız "Kendin dene"de hatasız ve ipucusuz biten sayılır
+  (`openingKnown`); eski "tamamlandı" işaretleri durur ama sayılmaz, çünkü rehberli öğrenmeyi de içeriyorlardı.
+- **Sorular kolaylaştı:** yeni bulmaca puanın 190 altından seçilir (`EASIER_BY`). Elo hesabına göre beklenen doğru oranı %50 yerine %75.
+  Gerçek oran kullanıcıyla ölçülmedi.
+- **Yedek:** iki yeni alan, `packStats` gibi sürüm 2 içinde isteğe bağlı; eski dosyalar okunur. Birleştirmede seviye düşmez.
 
 ### Video okumada eksik alanlar (2027-01-02)
 
@@ -1231,3 +1321,20 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Taş kartı** dersin kendi sahnelerinden kesilir (`core/kids/cards.ts`); yeni cümle ve ses istemez.
 - **"Bir büyüğüne göster"** cümlesi yalnız yeni taş gelmeyen durakların sonunda.
 - Seri, can, günlük kota, süreli yarış ve sıralama alınmadı.
+
+### Günlük video taraması (2027-01-02)
+
+- **Ne değişti:** kanallara haftada bir değil her gün 05:17 UTC'de bakılır. Neden: yeni video en çok bir gün bekler ve günlük
+  ücretsiz kota (model başına 20 istek) boşa gitmez. Yeni video yoksa yalnız `find` çalışır; anahtarı gören `read` işi hiç başlamaz.
+- **Günlük sınır 3 video** (`maxVideosPerDay`, eski adı `maxVideosPerRun`). Aynı gün ikinci kez çalışırsa o gün okunanlar düşülür.
+  Linkle istenen video sınıra takılmaz ama sayılır. 3 video en az 6 istek demektir, yeniden denemelerle birlikte kotanın altında kalır.
+- **Aynı video iki kez okunmaz:** ders çıkmayan video iz bırakmıyordu; günlük taramada 14 gün boyunca her gün yeniden okunurdu.
+  Okunanlar `read-log.json`'da tutulur (`scripts/lib/readLog.ts`) ve Actions önbelleğiyle bir çalışmadan ötekine geçer. Okunamayan
+  video (servis meşgul, zaman aşımı) bir kez daha denenir; kota dolduysa (429) hak harcanmaz.
+  - Neden önbellek: dosyayı repoya yazmak `main`'e yazma yetkisi ya da her gün bir PR isterdi. Önbellek 7 gün kullanılmazsa
+    silinir, günlük çalışma onu canlı tutar. Silinirse en kötü ihtimalle son 14 günün videoları bir kez daha okunur; yayındaki ve
+    PR'ı açılmış videolar yine atlanır.
+- **Aynı ders için ikinci PR açılmaz:** tarama bütün `video-ders/` dallarını atlar. Linkle istekte yalnız açık PR'a bakılır
+  (`find` işine `pull-requests: read` eklendi), böylece kapatılmış bir ders yeniden istenebilir.
+- Zamanlanmış iş akışını GitHub, repoda 60 gün hareket olmazsa kendiliğinden kapatır; Actions sayfasından yeniden açılır.
+- Canlıda denenmedi: iş akışı yalnız `main`'de çalışır.

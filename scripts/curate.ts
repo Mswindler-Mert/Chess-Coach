@@ -1,13 +1,14 @@
 // Turns YouTube videos into lesson drafts. See .github/workflows/video-lessons.yml.
-//   node --import ./scripts/ts-hooks.mjs scripts/curate.ts find|read|check
+//   node --import ./scripts/ts-hooks.mjs scripts/curate.ts find|read|check|channel
 //   npm run curate:mock     all steps from recorded answers, without network or key
 // Everything comes from the environment, so nothing a user typed ever becomes part of a command.
-import { appendFile, mkdtemp, readFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { readCurationConfig } from '../src/core/lessons/videos'
-import { checkReads, findVideos, readTwice } from './lib/curation'
+import { changeChannels } from './lib/channels'
+import { checkReads, findVideos, readTwice, writeAnswer } from './lib/curation'
 import { startCurationEngine } from './lib/curationEngine'
 import { mockFetch } from './lib/mockFetch'
 import { slowFetch } from './lib/slowFetch'
@@ -21,7 +22,8 @@ const log = console.log
 
 const readConfig = async (path: string) =>
   readCurationConfig(JSON.parse(await readFile(path, 'utf8')))
-const config = await readConfig(mock ? join(mock, 'config.json') : 'config/video-lessons.json')
+const CONFIG = 'config/video-lessons.json'
+const config = await readConfig(mock ? join(mock, 'config.json') : CONFIG)
 const fetcher = mock ? mockFetch(mock) : fetch
 
 const output = async (values: Record<string, string>) => {
@@ -39,6 +41,7 @@ async function find() {
     log,
     link: env.VIDEO_LINK?.trim() || undefined,
     branches: env.KNOWN_BRANCHES,
+    openBranches: env.OPEN_BRANCHES,
   })
   await output({ count: String(videos.length) })
 }
@@ -86,7 +89,26 @@ async function check() {
   }
 }
 
-if (step === 'find') await find()
+/** Writes the new channel list to `work`; the workflow puts it into a pull request. */
+async function channel() {
+  const text = await changeChannels(
+    await readFile(CONFIG, 'utf8'),
+    env.CHANNEL_REQUEST ?? '',
+    fetch,
+  )
+  readCurationConfig(JSON.parse(text))
+  await mkdir(work, { recursive: true })
+  await writeFile(join(work, 'video-lessons.json'), text)
+}
+
+if (step === 'find') {
+  try {
+    await find()
+  } catch (error) {
+    await writeAnswer(work, [error instanceof Error ? error.message : ''])
+    throw error
+  }
+} else if (step === 'channel') await channel()
 else if (step === 'read') await read()
 else if (step === 'check') await check()
 else if (step === 'mock') {
@@ -95,6 +117,6 @@ else if (step === 'mock') {
   await check()
   log(`\nResult in ${out} (public/lessons is untouched).`)
 } else {
-  console.error('Use: find, read, check or mock')
+  console.error('Use: find, read, check, channel or mock')
   process.exit(1)
 }

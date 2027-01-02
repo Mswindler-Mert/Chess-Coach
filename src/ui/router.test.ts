@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { desktopRoute, parseRoute, routeHref, type Route } from './router'
+import { describe, expect, it, vi } from 'vitest'
+import { desktopRoute, parseRoute, redirect, routeHref, type Route } from './router'
 
 describe('router', () => {
   const routes: Route[] = [
@@ -57,6 +57,7 @@ describe('router', () => {
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape', line: 'guard-fork-square' },
     { name: 'videos', username: 'mswindler07' },
+    { name: 'videos', username: 'mswindler07', request: 'abc_DEF-123' },
     { name: 'videos', username: 'mswindler07', lesson: 'yt-abc_DEF-123' },
     { name: 'videos', username: 'mswindler07', lesson: 'club-legal-mate', role: 'refute' },
     { name: 'endgames', username: 'mswindler07' },
@@ -100,5 +101,25 @@ describe('desktopRoute', () => {
   it('leaves every other route alone', () => {
     const route: Route = { name: 'puzzles', username, focus: 'endgame' }
     expect(desktopRoute(route)).toBe(route)
+  })
+})
+
+describe('redirect', () => {
+  it('replaces the current location with the route hash', () => {
+    const replace = vi.fn<(href: string) => void>()
+    const history = { state: { entry: true }, replaceState: vi.fn<(state: unknown) => void>() }
+    vi.stubGlobal('window', { location: { replace }, history })
+    try {
+      redirect({ name: 'pack', username: 'mswindler07', theme: 'endgame' })
+      redirect({ name: 'pack', username: 'mswindler07' })
+      expect(replace.mock.calls).toEqual([
+        ['#/u/mswindler07/pack/endgame'],
+        ['#/u/mswindler07/pack'],
+      ])
+      // The mark of the first page stays with its place in the history.
+      expect(history.replaceState).toHaveBeenLastCalledWith({ entry: true }, '')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

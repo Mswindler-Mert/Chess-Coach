@@ -6,6 +6,9 @@ export const LESSON_SCHEMA_VERSION = 1
 /** `attack` = set the trap, `refute` = answer it correctly. */
 export type LessonRole = 'attack' | 'refute'
 
+/** What is reviewed on its own: a trap in each role, a plan as a whole. */
+export type LessonPart = LessonRole | 'plan'
+
 /** How good the trap is when the other side answers correctly. */
 export type Soundness = 'sound' | 'risky' | 'unsound'
 
@@ -77,13 +80,34 @@ export interface VideoLesson {
   verification: LessonVerification
 }
 
+/** One opening plan, next to the traps in `public/lessons`: good moves for one side, and why. */
+export interface PlanLesson extends Omit<VideoLesson, 'trapSide' | 'attack' | 'refute'> {
+  kind: 'plan'
+  /** The side that learns the plan. */
+  side: Color
+  /** Moves up to the opponent's first choice; ends with a move of `side`. */
+  setup: LessonMove[]
+  /** The opponent's common replies. Each line starts with their move and goes on from there. */
+  lines: LessonBranch[]
+  /** What to do once the lines are over. */
+  next: BilingualText[]
+}
+
+export type Lesson = VideoLesson | PlanLesson
+
 /** What a reading of a video claims, before anything in it is checked. */
 export type LessonDraft = Pick<
   VideoLesson,
   'title' | 'opening' | 'idea' | 'takeaway' | 'trapSide' | 'setup' | 'attack' | 'refute'
 >
 
-/** What the lesson list and the game matcher need, without loading every lesson. */
+/** The same for a video that teaches a plan. */
+export type PlanDraft = Pick<
+  PlanLesson,
+  'kind' | 'title' | 'opening' | 'idea' | 'takeaway' | 'side' | 'setup' | 'lines' | 'next'
+>
+
+/** What the lesson list and the game matcher need of a trap, without loading every lesson. */
 export interface LessonIndexEntry {
   id: string
   addedAt: string
@@ -102,9 +126,25 @@ export interface LessonIndexEntry {
   baitSans: string[]
 }
 
+/** What the lesson list needs of a plan. `entryFen` is the position after the setup. */
+export interface PlanIndexEntry extends Pick<
+  LessonIndexEntry,
+  'id' | 'addedAt' | 'title' | 'opening' | 'soundness' | 'channel' | 'entryFen'
+> {
+  kind: 'plan'
+  side: Color
+}
+
+export type LessonEntry = LessonIndexEntry | PlanIndexEntry
+
 export interface LessonIndex {
   schemaVersion: typeof LESSON_SCHEMA_VERSION
-  lessons: LessonIndexEntry[]
+  lessons: LessonEntry[]
 }
+
+/** Trap files and entries have no `kind`: they are older than plans, and their hashes stay valid. */
+export const isPlan = <T extends Lesson | LessonEntry>(
+  lesson: T,
+): lesson is Extract<T, { kind: 'plan' }> => 'kind' in lesson
 
 export const otherColor = (color: Color): Color => (color === 'white' ? 'black' : 'white')

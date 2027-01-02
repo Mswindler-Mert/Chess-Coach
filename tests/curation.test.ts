@@ -2,6 +2,7 @@ import { LESSON_REQUEST_TITLE, lessonRequestUrl, videoIdFromLink } from '../src/
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { check as checkFormat, resolveConfig } from 'prettier'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -13,6 +14,8 @@ import {
   safeMarkdown,
 } from '../scripts/lib/curation'
 import { startCurationEngine } from '../scripts/lib/curationEngine'
+import { changeChannels } from '../scripts/lib/channels'
+import { addChannel, CHANNEL_REQUEST_TITLE } from '../src/core/lessons/channels'
 import {
   ANSWER_SCHEMA,
   geminiAnswer,
@@ -22,7 +25,13 @@ import {
 } from '../scripts/lib/gemini'
 import { mockFetch } from '../scripts/lib/mockFetch'
 import { slowFetch } from '../scripts/lib/slowFetch'
-import { readDraft, readLessonIndex } from '../src/core/lessons/schema'
+import {
+  NOTHING_TO_TEACH,
+  readDraft,
+  readLessonIndex,
+  readPlanDraft,
+} from '../src/core/lessons/schema'
+import { isPlan, type VideoLesson } from '../src/core/lessons/types'
 import { checkLessonFile } from '../src/core/lessons/verify'
 import { readCurationConfig } from '../src/core/lessons/videos'
 
@@ -79,13 +88,16 @@ describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
     expect((await readdir(out)).sort()).toEqual(['index.json', 'report.md', 'yt-elephantAAA.json'])
     const file = checkLessonFile(await readJson(join(out, 'yt-elephantAAA.json')))
     expect(file.errors).toEqual([])
-    expect(file.lesson!.soundness).toBe('sound')
-    expect(file.lesson!.attack).toHaveLength(1)
+    const lesson = file.lesson as VideoLesson
+    expect(lesson.soundness).toBe('sound')
+    expect(lesson.attack).toHaveLength(1)
     // The recorded note claims a knight on e5 that is not there.
-    expect(file.lesson!.attack[0]!.moves[2]!.note.tr).toBe('Fil, d8 karesinde taş alır (Bxd8).')
+    expect(lesson.attack[0]!.moves[2]!.note.tr).toBe('Fil, d8 karesinde taş alır (Bxd8).')
     const index = readLessonIndex(await readJson(join(out, 'index.json')))
     expect(index.ok && index.value.lessons.map((l) => l.id)).toContain('yt-elephantAAA')
     expect(index.ok && index.value.lessons.length).toBeGreaterThan(3)
+    // Publishing a trap must not push the plans out of the list.
+    expect(index.ok && index.value.lessons.some(isPlan)).toBe(true)
 
     const report = await readFile(join(out, 'report.md'), 'utf8')
     expect(report).not.toMatch(/@everyone|evil\.example|<img/)
@@ -103,6 +115,38 @@ describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
     expect(await readdir(join(dir, 'lessons'))).toEqual(['report.md'])
     await expect(findVideos({ ...options, link: 'https://evil.example/x' })).rejects.toThrow('link')
     await expect(findVideos({ ...options, link: 'privateEEEE' })).rejects.toThrow('not public')
+    // What the workflow tells the person who asked.
+    expect(await readFile(join(dir, 'answer.md'), 'utf8')).toMatch(/tek ve net bir açılış tuzağı/)
+  })
+
+  it('turns a video about an opening into a plan', async () => {
+    const dir = await mkdtemp(join(work, 'plan-'))
+    const options = { work: dir, config, fetch: mockFetch(MOCK), now: NOW, log: quiet }
+    await findVideos({ ...options, link: 'https://youtu.be/scotchEEEEE' })
+    await readTwice({ ...options, apiKey: 'k', sleep })
+    expect((await check(dir)).accepted).toEqual(['yt-scotchEEEEE'])
+
+    const out = join(dir, 'lessons')
+    const { lesson, errors } = checkLessonFile(await readJson(join(out, 'yt-scotchEEEEE.json')))
+    expect(errors).toEqual([])
+    if (!lesson || !isPlan(lesson)) throw new Error('not a plan')
+    expect(lesson).toMatchObject({ side: 'white', soundness: 'sound' })
+    expect(lesson.setup.map((m) => m.san).join(' ')).toBe('e4 e5 Nf3 Nc6 d4 exd4 Nxd4')
+    // The second reading stops the 4…Bc5 line a move earlier.
+    expect(lesson.lines.map((l) => [l.moves[0]!.san, l.moves.length])).toEqual([
+      ['Nf6', 12],
+      ['Bc5', 6],
+      ['Nxd4', 10],
+    ])
+    expect(lesson.lines[1]!.moves[1]!.note.en).not.toContain('e5')
+    const index = readLessonIndex(await readJson(join(out, 'index.json')))
+    expect(index.ok && index.value.lessons.find((l) => l.id === 'yt-scotchEEEEE')).toMatchObject({
+      kind: 'plan',
+    })
+    const report = await readFile(join(out, 'report.md'), 'utf8')
+    expect(report).toContain('### Plan: ')
+    // No engine can judge the advice, so the person who approves the lesson must see it.
+    expect(report).toContain('Sonra ne yapacaksın')
   })
 
   it('skips videos that already wait in a pull request', async () => {
@@ -165,17 +209,18 @@ describe('Gemini client', () => {
       '.setup[].timestampSec',
       '.attack[].moves[].timestampSec',
       '.refute[].moves[].timestampSec',
+      '.lines[].moves[].timestampSec',
     ])
   })
 
-  it('takes an answer full of empty fields as "no trap"', () => {
+  it('takes an answer full of empty fields as "nothing to teach"', () => {
     const none = { tr: '', en: '' }
     const empty = { title: none, opening: none, idea: none, takeaway: none }
-    const lists = { trapSide: 'white', setup: [], attack: [], refute: [] }
-    expect(readDraft({ found: false, ...empty, ...lists })).toEqual({
-      ok: false,
-      errors: ['the video does not show one clear trap'],
-    })
+    const lists = { side: 'white', setup: [], attack: [], refute: [], lines: [], next: [] }
+    const answer = { kind: 'none', ...empty, ...lists }
+    for (const read of [readDraft(answer), readPlanDraft(answer)]) {
+      expect(read).toEqual({ ok: false, errors: [NOTHING_TO_TEACH] })
+    }
   })
 
   it('keeps the key out of addresses and error messages', async () => {
@@ -338,12 +383,26 @@ describe('video-lessons workflow', async () => {
   )
 
   it('never gives one job both the key and the right to write', () => {
-    expect([...jobs.keys()]).toEqual(['find', 'read', 'check', 'propose'])
+    expect([...jobs.keys()]).toEqual(['find', 'read', 'check', 'propose', 'answer'])
     const having = (pattern: RegExp) => [...jobs].filter(([, j]) => pattern.test(j)).map(([n]) => n)
     expect(having(/secrets\./)).toEqual(['read'])
-    expect(having(/: write/)).toEqual(['propose'])
-    expect(having(/npm |node /)).not.toContain('propose')
+    expect(having(/: write/)).toEqual(['propose', 'answer'])
+    expect(having(/contents: write/)).toEqual(['propose'])
+    for (const job of ['propose', 'answer']) expect(having(/npm |node /)).not.toContain(job)
     expect(yaml).toMatch(/^permissions: \{\}$/m)
+  })
+
+  it('runs every day and hands the list of read videos from run to run', () => {
+    expect(yaml).toContain("cron: '17 5 * * *'")
+    for (const name of ['find', 'read']) {
+      const job = jobs.get(name)!
+      expect(job.indexOf('actions/cache/restore')).toBeGreaterThan(0)
+      expect(job.indexOf('actions/cache/restore')).toBeLessThan(job.indexOf('curate.ts'))
+      expect(job).toContain('restore-keys: video-reads-')
+    }
+    const read = jobs.get('read')!
+    expect(read).toContain("if: needs.find.outputs.count != '0'")
+    expect(read.indexOf('actions/cache/save')).toBeGreaterThan(read.indexOf('curate.ts read'))
   })
 
   it('stops reading well before the job runs out of time', () => {
@@ -367,5 +426,48 @@ describe('video-lessons workflow', async () => {
         expect(script).not.toContain('${{')
       }
     }
+  })
+})
+
+describe('video-channels workflow', async () => {
+  const yaml = await readFile('.github/workflows/video-channels.yml', 'utf8')
+
+  it('runs only for the owner, without the key, and writes only without npm', () => {
+    expect(yaml).toMatch(/^permissions: \{\}$/m)
+    expect(yaml).toContain("github.event.issue.author_association == 'OWNER' &&")
+    expect(yaml).toContain(`startsWith(github.event.issue.title, '${CHANNEL_REQUEST_TITLE}')`)
+    expect(yaml).not.toContain('secrets.')
+    const [resolve, rest] = yaml.split('\n  propose:')
+    expect(resolve).not.toMatch(/: write/)
+    expect(rest).not.toMatch(/npm |node /)
+    for (const [, script] of yaml.matchAll(/run: (\|\n(?: {10}.*\n)+|.*\n)/g)) {
+      expect(script).not.toContain('${{')
+    }
+  })
+
+  it('looks up a handle and keeps the config in the form Prettier writes', async () => {
+    const id = `UC${'a'.repeat(22)}`
+    const pages: Record<string, string> = {
+      'https://www.youtube.com/@Some.One': `<link rel="canonical" href="https://www.youtube.com/channel/${id}">`,
+      [`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`]: `<author>\n <name>${'Long "name" '.repeat(9)}</name>`,
+    }
+    const fetcher = (async (url: string) =>
+      new Response(pages[url] ?? '', { status: pages[url] ? 200 : 404 })) as unknown as typeof fetch
+    const before = await readFile('config/video-lessons.json', 'utf8')
+    const after = await changeChannels(before, 'add https://youtube.com/@Some.One', fetcher)
+    expect(readCurationConfig(JSON.parse(after)).channels.at(-1)).toMatchObject({
+      channelId: id,
+      enabled: true,
+    })
+    const options = { ...(await resolveConfig('package.json')), filepath: 'config/x.json' }
+    expect(await checkFormat(after, options)).toBe(true)
+    // Names around the line limit, where the form changes.
+    for (let length = 20; length <= 28; length++) {
+      expect(await checkFormat(addChannel(before, id, 'x'.repeat(length)), options)).toBe(true)
+    }
+    expect(await changeChannels(after, `remove ${id}`, fetcher)).toBe(before)
+    await expect(changeChannels(after, `add ${id}`, fetcher)).rejects.toThrow('followed already')
+    await expect(changeChannels(before, 'add @nobody-here', fetcher)).rejects.toThrow('HTTP 404')
+    await expect(changeChannels(before, 'add @x; rm -rf', fetcher)).rejects.toThrow('request')
   })
 })

@@ -88,6 +88,8 @@ export function usePuzzleSession(
   filter: PuzzleFilter,
   /** Open this puzzle first, even when its next review is not due yet. */
   startId?: string,
+  /** Only this game's mistakes: all of them, in the order they were played. */
+  gameId?: string,
 ): PuzzleSession {
   const [now] = useState(() => Date.now())
   const [set, setSet] = useState<PuzzleSet | null>(null)
@@ -107,7 +109,7 @@ export function usePuzzleSession(
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([
-      loadPuzzles(username, now, { signal: controller.signal }),
+      loadPuzzles(username, now, { signal: controller.signal, gameId }),
       listPuzzleProgress(username),
     ])
       .then(([puzzles, saved]) => {
@@ -120,7 +122,7 @@ export function usePuzzleSession(
         if (!isAbortError(error)) throw error
       })
     return () => controller.abort()
-  }, [username, now])
+  }, [username, now, gameId])
 
   const freshPriority = useMemo(
     () => (weakness ? weaknessPriority(weakness) : undefined),
@@ -143,10 +145,12 @@ export function usePuzzleSession(
   )
   const prioritizedQueue = useMemo(
     () =>
-      plan && progress
-        ? buildPrioritizedPuzzleQueue(filteredPuzzles, plan.queue, recurringReport, progress, now)
-        : [],
-    [plan, progress, filteredPuzzles, recurringReport, now],
+      gameId
+        ? filteredPuzzles
+        : plan && progress
+          ? buildPrioritizedPuzzleQueue(filteredPuzzles, plan.queue, recurringReport, progress, now)
+          : [],
+    [gameId, plan, progress, filteredPuzzles, recurringReport, now],
   )
 
   const resolved = useMemo(
@@ -174,7 +178,7 @@ export function usePuzzleSession(
     }))
     const saved = progress?.get(puzzle.id)
     // Solving a hand-picked puzzle again before its review is due must not push the review away.
-    if (puzzle.id === startId && credited && saved && saved.dueAt > now) return
+    if ((gameId || puzzle.id === startId) && credited && saved && saved.dueAt > now) return
     const next = recordAttempt(saved, { puzzleId: puzzle.id, username }, credited, Date.now())
     setProgress((map) => new Map(map).set(puzzle.id, next))
     void savePuzzleProgress(next)
@@ -192,7 +196,10 @@ export function usePuzzleSession(
     canNext: Boolean(
       plan &&
       ((activeHistory.index >= 0 && activeHistory.index < activeHistory.ids.length - 1) ||
-        prioritizedQueue.some((p) => p.id !== current?.id)),
+        // One game is a closed round: it ends when every mistake was shown once.
+        prioritizedQueue.some((p) =>
+          gameId ? !activeHistory.ids.includes(p.id) : p.id !== current?.id,
+        )),
     ),
     sessionAnswers,
     session,

@@ -73,7 +73,10 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Dersi kendi maçlarıyla eşleştirme, "Kendi maçından başla"; repertuvar raporu hızlandırma.
 - [x] Ders sonunda "Serbest dene" (varyant ağacı + motor).
 - [x] Haftalık kürasyon iş akışı (PR onaylı, sahte yanıtlarla test edildi).
-- [ ] Canlı deneme: `GEMINI_API_KEY` ile gerçek 5–10 videoda okuma doğruluğunu ölç, eşikleri/istemi ayarla.
+- [x] Canlı deneme: gerçek 8 videoda okuma doğruluğu ölçüldü, denetim buna göre ayarlandı (bkz. `docs/KARARLAR.md`, "Video okuma ölçümü").
+- [x] Açılış planı dersleri: ders türü, Stockfish denetimi, elle yazılmış örnek (İskoç Açılışı).
+- [x] Videodan açılış planı okuma ve kanal taramasını 4 açılış grubunun dışına genişletme.
+- [ ] Plan okumasını 5–6 gerçek videoda dene (ücretsiz kota; iş akışı yalnız `main`'de çalışır).
 - [ ] Uygulamadan link yapıştırma (Cloudflare Worker).
 
 ## R9 – Telefon uygulaması

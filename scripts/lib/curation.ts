@@ -1,12 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  curateLesson,
-  type CuratedLesson,
-  type CurationEngine,
-} from '../../src/core/lessons/curate'
-import { readLesson } from '../../src/core/lessons/schema'
-import type { LessonVideo, VideoLesson } from '../../src/core/lessons/types'
+import { curateLesson } from '../../src/core/lessons/curate'
+import type { CuratedLesson, CurationEngine } from '../../src/core/lessons/draft'
+import { readAnyLesson } from '../../src/core/lessons/schema'
+import { isPlan, type Lesson, type LessonVideo } from '../../src/core/lessons/types'
 import {
   branchFor,
   idsInBranches,
@@ -16,15 +13,36 @@ import {
   videoIdFromLink,
   type CurationConfig,
 } from '../../src/core/lessons/videos'
+import { explainRejection } from '../../src/core/lessons/requests'
 import { PROMPT_VERSION, readVideo } from './gemini'
 import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
+import {
+  addTry,
+  exhaustedReader,
+  finishedIds,
+  loadQuotaDays,
+  loadReadLog,
+  markQuotaDay,
+  readToday,
+  saveReadLog,
+  utcDay,
+} from './readLog'
 
 // The steps of the pipeline. Each one only reads what the step before left in `work`, so they can
 // run as separate jobs with separate rights: find → read (key) → check → open the PR (write).
 
 export type Log = (line: string) => void
 
+/** Why a request gave no lesson, for the comment on its issue. */
+export const ANSWER = 'answer.md'
+export const writeAnswer = async (work: string, errors: readonly string[]): Promise<void> => {
+  await mkdir(work, { recursive: true })
+  await writeFile(join(work, ANSWER), `${explainRejection(errors)}\n`)
+}
+
 const VIDEOS = 'videos.json'
+/** Kept between runs by the workflow; see `readLog.ts`. */
+export const READ_LOG = 'read-log.json'
 const readsFile = (id: string) => `reads-${id}.json`
 
 const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'))
@@ -60,8 +78,10 @@ export interface FindOptions {
   lessonsDir?: string
   /** A pasted link: read just this video instead of looking at the channels. */
   link?: string
-  /** Output of `git ls-remote --heads`: videos already waiting in a PR. */
+  /** Output of `git ls-remote --heads`: videos that already had a PR, merged or not. */
   branches?: string
+  /** Branches of the open PRs: a video waiting there is not read again, not even on request. */
+  openBranches?: string
 }
 
 /** Step 1: decides which videos to read. Needs no key and no rights. */
@@ -74,6 +94,9 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     const id = videoIdFromLink(link)
     if (!id) throw new Error('that is not a link to a YouTube video')
     if (published.has(id)) throw new Error(`video ${id} already has a lesson`)
+    if (idsInBranches(options.openBranches ?? '').has(id)) {
+      throw new Error(`video ${id} already waits in a pull request`)
+    }
     const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)
     const response = await options.fetch(`https://www.youtube.com/oembed?format=json&url=${watch}`)
     if (!response.ok) throw new Error(`video ${id} is not public (HTTP ${response.status})`)
@@ -91,9 +114,24 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
     for (const channel of config.channels.filter((c) => c.enabled)) {
       found.push(...(await channelVideos(channel, options.fetch, log)))
     }
-    const known = new Set([...published, ...idsInBranches(options.branches ?? '')])
-    videos = selectVideos(found, config, known, options.now)
-    log(`${found.length} videos in the feeds, ${videos.length} to read`)
+    const readLogPath = join(work, READ_LOG)
+    const [readLog, quota] = await Promise.all([
+      loadReadLog(readLogPath),
+      loadQuotaDays(readLogPath),
+    ])
+    const blocked = exhaustedReader(quota, config.readers, options.now)
+    if (blocked) {
+      videos = []
+      log(`quota already exhausted today for ${blocked}; skipping channel scan`)
+    } else {
+      const waiting = [options.branches, options.openBranches].flatMap((text) => [
+        ...idsInBranches(text ?? ''),
+      ])
+      const known = new Set([...published, ...waiting, ...finishedIds(readLog)])
+      const left = config.maxVideosPerDay - readToday(readLog, options.now)
+      videos = selectVideos(found, config, known, options.now, left)
+      log(`${found.length} videos in the feeds, ${videos.length} to read`)
+    }
   }
   await mkdir(work, { recursive: true })
   await writeFile(join(work, VIDEOS), JSON.stringify(videos, null, 2))
@@ -110,6 +148,8 @@ export interface ReadOptions {
   apiKey: string
   sleep: (ms: number) => Promise<void>
   log: Log
+  /** For the day written into the log; tests set it. */
+  clock?: () => number
 }
 
 /**
@@ -118,30 +158,69 @@ export interface ReadOptions {
  */
 export async function readTwice(options: ReadOptions): Promise<number> {
   let done = 0
+  const failures: string[] = []
   const { work, config, log } = options
+  const now = () => (options.clock ?? Date.now)()
   const end = Date.now() + READ_BUDGET_MS
+  const readLogPath = join(work, READ_LOG)
+  // Saved after every video, so a run that is cut off still remembers what it did.
+  let [readLog, quota] = await Promise.all([loadReadLog(readLogPath), loadQuotaDays(readLogPath)])
+  const remember = async (id: string, read: boolean) => {
+    const timestamp = now()
+    readLog = addTry(readLog, id, read, timestamp)
+    const today = utcDay(timestamp)
+    const active = Object.fromEntries(Object.entries(quota).filter(([, d]) => d === today))
+    await saveReadLog(readLogPath, readLog, active)
+  }
   const videos = await readVideos(work)
+  const blocked = exhaustedReader(quota, config.readers, now())
+  if (blocked) {
+    const message = `Gemini answered HTTP 429 for ${blocked}: quota already exhausted today`
+    for (const { id } of videos) {
+      await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
+    }
+    failures.push(message)
+    log(`stopped: ${message}`)
+    await writeAnswer(work, failures)
+    return 0
+  }
   for (const [i, { id }] of videos.entries()) {
     // An even share of the time that is left, so one slow video cannot use up the others' turn.
     const deadline = Date.now() + Math.floor((end - Date.now()) / (videos.length - i))
+    let activeModel: string = config.readers[0]
     try {
       const reads: unknown[] = []
       for (const model of config.readers) {
+        activeModel = model
         const started = Date.now()
         const request = { videoId: id, model, maxSeconds: config.maxVideoSeconds }
         reads.push(await readVideo(request, { ...options, deadline }))
         log(`${id}: ${model} took ${Math.round((Date.now() - started) / 1000)} s`)
       }
       await writeFile(join(work, readsFile(id)), JSON.stringify({ reads }, null, 2))
+      await remember(id, true)
       log(`${id}: read twice`)
       done++
     } catch (error) {
-      // One bad video must not stop the others.
+      // One bad video must not stop the others, except when the daily quota is used up.
       const message = error instanceof Error ? error.message : 'unknown problem'
       await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
+      failures.push(message)
       log(`${id}: ${message}`)
+      if (message.includes('HTTP 429')) {
+        // Stop before burning quota on more videos, and leave every skipped video with a reads file
+        // (and no logged try) so downstream steps still work cleanly.
+        for (const rest of videos.slice(i + 1)) {
+          await writeFile(join(work, readsFile(rest.id)), JSON.stringify({ error: message }))
+        }
+        quota = markQuotaDay(quota, activeModel, now())
+        await saveReadLog(readLogPath, readLog, quota)
+        break
+      }
+      await remember(id, false)
     }
   }
+  if (done === 0) await writeAnswer(work, failures)
   return done
 }
 
@@ -192,15 +271,19 @@ export async function checkReads(options: CheckOptions): Promise<CheckSummary> {
     }
   }
   if (accepted.length > 0) {
-    const current = (await readLessonFiles(options.lessonsDir)).flatMap(
-      ({ json }): VideoLesson[] => {
-        const read = readLesson(json)
-        return read.ok ? [read.value] : []
-      },
-    )
+    const current = (await readLessonFiles(options.lessonsDir)).flatMap(({ json }): Lesson[] => {
+      const read = readAnyLesson(json)
+      return read.ok ? [read.value] : []
+    })
     await writeLessonIndex([...current, ...accepted.map((a) => a.lesson)], out)
   }
   await writeFile(join(out, 'report.md'), report(accepted, rejected))
+  if (accepted.length === 0) {
+    await writeAnswer(
+      work,
+      rejected.flatMap((r) => r.errors),
+    )
+  }
   return {
     accepted: accepted.map((a) => a.lesson.id),
     rejected: rejected.map(({ video, errors }) => ({ id: video.id, errors })),
@@ -231,10 +314,13 @@ function report(
         `| ${m.path.replace(/[[\]]/g, ' ').trim()} | ${m.san} | ${m.side} | ${m.loss.toFixed(0)} | ${m.trapWin.toFixed(0)} |`,
     )
     return [
-      `### ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
+      `### ${isPlan(lesson) ? 'Plan' : 'Tuzak'}: ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
       link(lesson.video!),
       `- **Fikir:** ${safeMarkdown(lesson.idea.tr)}`,
       `- **Kural:** ${safeMarkdown(lesson.takeaway.tr)}`,
+      isPlan(lesson)
+        ? `- **Sonra ne yapacaksın:**\n${list(lesson.next.map((step) => step.tr))}`
+        : '',
       dropped.length > 0 ? `- **Atılan hatlar:**\n${list(dropped)}` : '',
       replaced.length > 0
         ? `- **Tahtaya uymadığı için değiştirilen notlar:**\n${list(replaced)}`
@@ -242,20 +328,20 @@ function report(
       '',
       '<details><summary>Motor tablosu (kazanma şansı kaybı, %)</summary>',
       '',
-      '| Yer | Hamle | Taraf | Kayıp | Tuzak tarafı |',
+      '| Yer | Hamle | Taraf | Kayıp | Öğreten tarafın şansı |',
       '| --- | --- | --- | --- | --- |',
       ...rows,
       '',
       '</details>',
     ]
-      .filter((l, i) => l !== '' || i > 5)
+      .filter((l, i) => l !== '' || i > 6)
       .join('\n')
   })
   return [
     `## Video dersleri: ${accepted.length} yeni, ${rejected.length} elendi`,
     '',
     'Hamleler iki bağımsız okumada aynı çıktı ve Stockfish kontrolünden geçti. **Metinlere sen bak:** ' +
-      'fikir ve kural cümlelerini motor denetleyemez.',
+      'fikir, kural ve “sonra ne yapacaksın” cümlelerini motor denetleyemez.',
     '',
     ...sections.flatMap((s) => [s, '']),
     ...(rejected.length > 0

@@ -1,4 +1,4 @@
-import type { CurationEngine } from '../../src/core/lessons/curate'
+import type { CurationEngine } from '../../src/core/lessons/draft'
 import { ENGINE_DEPTH, ENGINE_NAME } from './engineInfo'
 import { startNodeEngine } from './nodeEngine'
 

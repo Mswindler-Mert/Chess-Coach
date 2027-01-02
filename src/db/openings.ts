@@ -9,6 +9,8 @@ import { db } from './schema'
 
 export const OPENING_PROGRESS_KEY = 'openingProgress'
 export const TACTIC_PROGRESS_KEY = 'tacticProgress'
+/** Opening lines played from memory: in practice mode, without a mistake or a hint. */
+export const OPENING_KNOWN_KEY = 'openingKnown'
 
 export type OpeningProgress = Record<string, boolean>
 

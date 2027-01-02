@@ -1,6 +1,6 @@
-import { expandLesson } from '../core/lessons/expand'
-import { isLessonId, readLesson, readLessonIndex } from '../core/lessons/schema'
-import type { LessonIndexEntry, VideoLesson } from '../core/lessons/types'
+import { expandAny } from '../core/lessons/expand'
+import { isLessonId, readAnyLesson, readLessonIndex } from '../core/lessons/schema'
+import type { Lesson, LessonEntry } from '../core/lessons/types'
 
 /** `settings` key of the finished lesson lines ("<lesson>:<role>:<line>"). */
 export const LESSON_PROGRESS_KEY = 'lessonProgress'
@@ -25,7 +25,7 @@ function memoize<T>(load: (key: string) => Promise<T>): (key: string) => Promise
   }
 }
 
-const loadIndexFile = memoize(async (file): Promise<LessonIndexEntry[]> => {
+const loadIndexFile = memoize(async (file): Promise<LessonEntry[]> => {
   const read = readLessonIndex(await fetchJson(file))
   if (!read.ok) throw new Error(read.errors.join('; '))
   return read.value.lessons
@@ -35,11 +35,11 @@ const loadIndexFile = memoize(async (file): Promise<LessonIndexEntry[]> => {
 export const loadLessonIndex = () => loadIndexFile('index.json')
 
 /** One lesson; checked again here, so a damaged file shows an error instead of a broken board. */
-export const loadLesson = memoize(async (id): Promise<VideoLesson> => {
+export const loadLesson = memoize(async (id): Promise<Lesson> => {
   if (!isLessonId(id)) throw new Error('unknown lesson')
-  const read = readLesson(await fetchJson(`${id}.json`))
+  const read = readAnyLesson(await fetchJson(`${id}.json`))
   if (!read.ok) throw new Error(read.errors.join('; '))
-  const expanded = expandLesson(read.value)
+  const expanded = expandAny(read.value)
   if (!expanded.ok) throw new Error(expanded.errors.join('; '))
   return read.value
 })

@@ -72,6 +72,8 @@ const progress = {
   lessonProgress: { 'club-legal-mate:attack:attack-1': true },
   dailyBreakdown: { '2026-12-24': { puzzles: 3, openings: 1, sparring: 0 } },
   packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
+  endgameStats: { u: { rating: 1040, solved: 7, attempts: 12, streak: 0, best: 4 } },
+  openingKnown: { 'italian:main': true },
   'visionBest:color': 21,
   'visionBest:moves': 8,
   'reflexBest:u': { bestScore: 90, bestStreak: 7 },
@@ -160,6 +162,9 @@ describe('backup round trip', () => {
         u: { rating: 990, solved: 2, attempts: 4, streak: 0, best: 1 },
         v: { rating: 1300, solved: 15, attempts: 20, streak: 4, best: 6 },
       },
+      // More attempts but fewer solved: the newer rating is taken, the level must not drop.
+      endgameStats: { u: { rating: 980, solved: 5, attempts: 15, streak: 1, best: 2 } },
+      openingKnown: { 'london:main': true },
       'visionBest:color': 10,
       'visionBest:find': 30,
       'reflexBest:u': { bestScore: 100, bestStreak: 2 },
@@ -175,6 +180,8 @@ describe('backup round trip', () => {
         ...progress.packStats,
         v: { rating: 1300, solved: 15, attempts: 20, streak: 4, best: 6 },
       },
+      endgameStats: { u: { rating: 980, solved: 7, attempts: 15, streak: 1, best: 4 } },
+      openingKnown: { 'italian:main': true, 'london:main': true },
       'visionBest:find': 30,
       'reflexBest:u': { bestScore: 100, bestStreak: 7 },
     })

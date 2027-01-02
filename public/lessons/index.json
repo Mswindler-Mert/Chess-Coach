@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "lessons": [
     {
+      "kind": "plan",
+      "id": "club-scotch-plan",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "İskoç Açılışı: merkezi aç, hızlı geliş",
+        "en": "The Scotch Game: open the centre, develop fast"
+      },
+      "opening": { "tr": "İskoç Açılışı", "en": "Scotch Game" },
+      "channel": null,
+      "entryFen": "r1bqkbnr/pppp1ppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+      "side": "white",
+      "soundness": "sound"
+    },
+    {
       "id": "yt-iEu3xT--f_k",
       "addedAt": "2027-01-01",
       "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },

@@ -21,14 +21,14 @@ bunlardan **kişisel alıştırmalar** (bulmaca, açılış, oyun sonu) üreten 
 
 ## Özellikler
 
-| Modül                       | Ne yapar?                                                                         |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| **Hatalarımdan bulmacalar** | Hata yaptığın pozisyonda en iyi hamleyi bulursun; aralıklı tekrarla pekiştirir.   |
-| **Bulmaca paketi**          | Lichess açık bulmaca veritabanından (CC0) seviyeye göre çevrimdışı bulmacalar.    |
-| **Açılış**                  | Oynadığın açılışlar, kazanma oranları ve açılış prensibi hataları.                |
-| **Video dersleri**          | Açılış tuzakları: tuzağı kur ya da çürüt; kendi maçlarında kaç kez düştüğünü gör. |
-| **Oyun sonu**               | Kaçırdığın kazanılmış oyun sonları ve temel müfredat (vezirle mat, Lucena…).      |
-| **Panel**                   | Blunder trendi, hata dağılımı, reyting grafiği ve haftanın odak konusu.           |
+| Modül                       | Ne yapar?                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| **Hatalarımdan bulmacalar** | Hata yaptığın pozisyonda en iyi hamleyi bulursun; aralıklı tekrarla pekiştirir.     |
+| **Bulmaca paketi**          | Lichess açık bulmaca veritabanından (CC0) seviyeye göre çevrimdışı bulmacalar.      |
+| **Açılış**                  | Oynadığın açılışlar, kazanma oranları ve açılış prensibi hataları.                  |
+| **Video dersleri**          | Açılış tuzakları ve planları: hamleleri nedenleriyle öğren, tuzağı kur ya da çürüt. |
+| **Oyun sonu**               | Kaçırdığın kazanılmış oyun sonları ve temel müfredat (vezirle mat, Lucena…).        |
+| **Panel**                   | Blunder trendi, hata dağılımı, reyting grafiği ve haftanın odak konusu.             |
 
 ## Geliştirme
 

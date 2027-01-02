@@ -4,10 +4,7 @@ import {
   groupBadge,
   groupForRoute,
   groupForSection,
-  hasCompletedOnboarding,
-  markOnboardingCompleted,
   NAV_GROUPS,
-  ONBOARDED_STORAGE_KEY,
   rememberGroupSection,
   resolveGroupSection,
   sectionBadge,
@@ -179,20 +176,5 @@ describe('sectionBadge & groupBadge', () => {
     expect(sectionBadge('tactics', doneCounts)).toBeNull()
     expect(groupBadge(training, doneCounts)).toBeNull()
     expect(groupBadge(lessons, doneCounts)).toBeNull()
-  })
-})
-
-describe('onboarding completion storage', () => {
-  it('tracks completion via the expected localStorage key and tolerates blocked storage', () => {
-    const storage = memoryStorage()
-    expect(hasCompletedOnboarding(storage)).toBe(false)
-
-    markOnboardingCompleted(storage)
-    expect(storage.data.get(ONBOARDED_STORAGE_KEY)).toBe('1')
-    expect(hasCompletedOnboarding(storage)).toBe(true)
-
-    expect(hasCompletedOnboarding(null)).toBe(false)
-    expect(hasCompletedOnboarding(throwingStorage)).toBe(false)
-    expect(() => markOnboardingCompleted(throwingStorage)).not.toThrow()
   })
 })

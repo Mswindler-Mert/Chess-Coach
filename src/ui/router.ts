@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Color } from '../core/games/model'
+import { isVideoId } from '../core/lessons/schema'
 import type { LessonRole } from '../core/lessons/types'
 import { PACK_THEMES } from '../core/pack/types'
 
@@ -39,8 +40,8 @@ export type Route =
   | { name: 'vision'; username: string }
   /** Interactive middlegame tactical mini-lessons. */
   | { name: 'tactics'; username: string; guide?: string; line?: string }
-  /** Trap lessons: the list, or one lesson in a role. */
-  | { name: 'videos'; username: string; lesson?: string; role?: LessonRole }
+  /** Trap lessons: the list (`request`: with this video filled in to ask for), or one in a role. */
+  | { name: 'videos'; username: string; lesson?: string; role?: LessonRole; request?: string }
   /** Phone view only: earlier games, or one of them. */
   | { name: 'history'; username: string; id?: string }
   /** Phone view only: links to every other section. */
@@ -187,11 +188,13 @@ export function parseRoute(hash: string): Route {
     }
     if (parts[2] === 'videos') {
       const role = parts[4] === 'attack' || parts[4] === 'refute' ? parts[4] : undefined
+      const request = new URLSearchParams(queryStr).get('request')
       return {
         name: 'videos',
         username: parts[1],
         ...(parts[3] ? { lesson: parts[3] } : {}),
         ...(role ? { role } : {}),
+        ...(!parts[3] && isVideoId(request) ? { request } : {}),
       }
     }
     if (parts[2] === 'endgames') {
@@ -284,7 +287,7 @@ export function routeHref(route: Route): string {
     }
     case 'videos': {
       const base = `#/u/${encodeURIComponent(route.username)}/videos`
-      if (!route.lesson) return base
+      if (!route.lesson) return route.request ? `${base}?request=${route.request}` : base
       return `${base}/${encodeURIComponent(route.lesson)}${route.role ? `/${route.role}` : ''}`
     }
     case 'endgames':
