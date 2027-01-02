@@ -1110,13 +1110,6 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Süre:** tek istek en çok 10 dakika; bütün okumalar 40 dakika (`READ_BUDGET_MS`, işin sınırı 45) ve kalan süre videolara eşit bölünür.
 - Ağ hatası da 429/5xx gibi en çok iki kez yeniden denenir. Repo herkese açık olduğu için kayda yalnız hata kodu yazılır, mesaj yazılmaz.
 
-### Video okumada eksik alanlar (2027-01-02)
-
-- **Neden:** yanıt şemasında yalnız `found` zorunluydu. Model başlık, açılış, fikir ve kural metinlerini atlayabiliyordu; ders
-  hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
-- **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
-  gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
-
 ### Bölüm seviyeleri (2027-01-02)
 
 - **Seviye ile puan ayrı.** Seviye emeği gösterir, hiç düşmez: ipucusuz çözülen 5 yeni bulmaca = 1 seviye (`core/levels`). Puan gücü
@@ -1130,3 +1123,10 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Sorular kolaylaştı:** yeni bulmaca puanın 190 altından seçilir (`EASIER_BY`). Elo hesabına göre beklenen doğru oranı %50 yerine %75.
   Gerçek oran kullanıcıyla ölçülmedi.
 - **Yedek:** iki yeni alan, `packStats` gibi sürüm 2 içinde isteğe bağlı; eski dosyalar okunur. Birleştirmede seviye düşmez.
+
+### Video okumada eksik alanlar (2027-01-02)
+
+- **Neden:** yanıt şemasında yalnız `found` zorunluydu. Model başlık, açılış, fikir ve kural metinlerini atlayabiliyordu; ders
+  hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
+- **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
+  gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
