@@ -24,6 +24,7 @@ import { CURRICULUM, type EndgameLesson } from '../../core/endgames/curriculum'
 import type { OwnEndgame } from '../../core/endgames/fromGames'
 import { judgeEndgame, type EndgameResult } from '../../core/endgames/judge'
 import type { Color } from '../../core/games/model'
+import { checkpointsPassed } from '../../core/levels/levels'
 import { isAbortError } from '../../core/util/chunked'
 import {
   getEndgameProgress,
@@ -36,6 +37,7 @@ import { recordActivity } from '../../db/daily'
 import { getSharedEngine } from '../../engine/shared'
 import { t } from '../../i18n'
 import { EvalBar } from '../EvalBar'
+import { LevelBadge } from '../Levels'
 import { LiveReviewBanner, MoveHistory, type MoveHistoryItem } from '../MoveHistory'
 import { formatDate } from '../format'
 import { formatEndgameHint, formatEndgameNote } from '../moveComment'
@@ -43,6 +45,7 @@ import { formatMoveBadge } from '../moveText'
 import { routeHref } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
+import { useLevels } from '../useLevels'
 
 /** Engine strength while defending: enough to punish mistakes, quick on a phone. */
 const ENGINE_DEPTH = 12
@@ -81,6 +84,7 @@ function EndgameList({ username }: { username: string }) {
   const [now] = useState(() => Date.now())
   const [own, setOwn] = useState<OwnEndgame[] | null>(null)
   const [progress, setProgress] = useState<Record<string, EndgameProgress>>({})
+  const levels = useLevels(username)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -109,6 +113,16 @@ function EndgameList({ username }: { username: string }) {
         <h1 className="text-2xl font-bold">{t('endgame.title')}</h1>
         <p className="text-sm text-slate-400">{t('endgame.intro')}</p>
       </header>
+
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/95 p-4">
+        <div className="min-h-9">{levels && <LevelBadge stats={levels.endgame} />}</div>
+        <a
+          href={routeHref({ name: 'pack', username, theme: 'endgame' })}
+          className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+        >
+          {t('endgame.puzzles')} →
+        </a>
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('endgame.own.heading')}</h2>
@@ -139,7 +153,15 @@ function EndgameList({ username }: { username: string }) {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">{t('endgame.curriculum.heading')}</h2>
+        <h2 className="flex items-baseline justify-between gap-2 font-semibold">
+          {t('endgame.curriculum.heading')}
+          <span className="text-sm font-medium text-slate-400 tabular-nums">
+            {t('endgame.checkpoints', {
+              passed: checkpointsPassed(progress),
+              total: CURRICULUM.length,
+            })}
+          </span>
+        </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {CURRICULUM.map((lesson) => (
             <LessonCard
@@ -252,6 +274,8 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const [hintExplanation, setHintExplanation] = useState<EndgameHintExplanation | null>(null)
   const [hintLoading, setHintLoading] = useState(false)
   const [statusSeen, setStatusSeen] = useState(false)
+  /** A hint was shown in this attempt, so winning it does not count as solved. */
+  const [hinted, setHinted] = useState(false)
   const promoted = useRef(false)
   const attempt = useRef(0)
 
@@ -292,6 +316,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setHintExplanation(null)
     setHintLoading(false)
     setStatusSeen(false)
+    setHinted(false)
     setPhase({ status: 'playing', thinking: false })
   }, [lesson.fen])
 
@@ -312,7 +337,10 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
       if (res.bestMove) {
         const described = describeMove(currentFen, res.bestMove)
         setHintMove(described)
-        if (described) setStatusSeen(true)
+        if (described) {
+          setStatusSeen(true)
+          setHinted(true)
+        }
         setHintExplanation(
           described
             ? explainEndgameHint({
@@ -352,7 +380,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     if (result.outcome === 'continue') return false
     playSound(result.outcome === 'success' ? 'correct' : 'wrong')
     setPhase({ status: 'done', result })
-    void recordEndgameAttempt(lesson.id, result.outcome === 'success', moves)
+    void recordEndgameAttempt(lesson.id, result.outcome === 'success' && !hinted, moves)
     void recordActivity()
     return true
   }
@@ -516,6 +544,11 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         }`}
       >
         {t(doneKey)}
+        {phase.result.outcome === 'success' && hinted && (
+          <span className="mt-1 block text-sm font-medium text-slate-300">
+            {t('endgame.result.hinted')}
+          </span>
+        )}
       </p>
     )
   } else if (hintMove) {

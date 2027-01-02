@@ -43,6 +43,10 @@ export interface PracticeProgress {
   dailyBreakdown: DailyBreakdownLog
   /** Puzzle pack rating and counters, by username. */
   packStats: Record<string, PackStats>
+  /** The same for endgame puzzles, which have their own rating and level. */
+  endgameStats: Record<string, PackStats>
+  /** Opening lines played from memory without a mistake or a hint. */
+  openingKnown: Record<string, boolean>
 }
 
 /**
@@ -156,11 +160,10 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
   const visionBest = read(data.visionBest, isScore)
   const reflexBest = read(data.reflexBest, isReflexBest)
   const days = read(data.dailyBreakdown, isDailyCounts)
-  // Added after version 2 shipped: missing `packStats` in older v1/v2 files reads as empty.
-  const packStats =
-    data.packStats === undefined
-      ? (Object.create(null) as Record<string, PackStats>)
-      : read(data.packStats, isPackStats)
+  // Added after version 2 shipped: missing in older files, which then read as empty.
+  const packStats = read(data.packStats === undefined ? {} : data.packStats, isPackStats)
+  const endgameStats = read(data.endgameStats === undefined ? {} : data.endgameStats, isPackStats)
+  const openingKnown = read(data.openingKnown === undefined ? {} : data.openingKnown, isBoolean)
   if (
     !openingProgress ||
     !tacticProgress ||
@@ -168,7 +171,9 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
     !visionBest ||
     !reflexBest ||
     !days ||
-    !packStats
+    !packStats ||
+    !endgameStats ||
+    !openingKnown
   ) {
     return null
   }
@@ -180,6 +185,8 @@ function readPractice(data: Record<string, unknown>): PracticeProgress | null {
     reflexBest,
     dailyBreakdown: mergeDailyBreakdown({}, days),
     packStats,
+    endgameStats,
+    openingKnown,
   }
 }
 
@@ -191,6 +198,8 @@ const NO_PRACTICE: Record<keyof PracticeProgress, object> = {
   reflexBest: {},
   dailyBreakdown: {},
   packStats: {},
+  endgameStats: {},
+  openingKnown: {},
 }
 
 /** Parses and checks a backup file's text. Nothing is trusted until this passes. */
@@ -339,10 +348,17 @@ export function mergeDailyBreakdown(
   return merged
 }
 
-/** Puzzle pack stats per user: the device with more attempts wins. */
+/**
+ * Puzzle stats per user: the device with more attempts wins. Solved puzzles and the best streak keep
+ * the higher number, so a level never goes down.
+ */
 export function mergePackStats(
   a: Record<string, PackStats>,
   b: Record<string, PackStats>,
 ): Record<string, PackStats> {
-  return mergeRecords(a, b, (x, y) => (y.attempts > x.attempts ? y : x))
+  return mergeRecords(a, b, (x, y) => ({
+    ...(y.attempts > x.attempts ? y : x),
+    solved: Math.max(x.solved, y.solved),
+    best: Math.max(x.best, y.best),
+  }))
 }

@@ -1,5 +1,6 @@
 import { isPackStats } from '../core/backup/backup'
 import { orderBandsByRating, pickUnseenRow, readBand, readIndex, toPuzzle } from '../core/pack/pack'
+import type { PuzzleTrack } from '../core/levels/levels'
 import { applyResult, NEW_STATS, type PackStats } from '../core/pack/session'
 import {
   bandOf,
@@ -18,6 +19,14 @@ import { db } from './schema'
 
 /** `settings` key for per-user puzzle pack Elo ratings and counters. */
 export const PACK_STATS_KEY = 'packStats'
+
+/** The same for endgame puzzles, which have their own rating and level. */
+export const ENDGAME_STATS_KEY = 'endgameStats'
+
+const STATS_KEYS: Record<PuzzleTrack, string> = {
+  puzzles: PACK_STATS_KEY,
+  endgame: ENDGAME_STATS_KEY,
+}
 
 /** Local `settings` cache mapping Lichess puzzle ids to their band, to speed up review lookups. */
 const PACK_BANDS_KEY = 'packBands'
@@ -65,8 +74,10 @@ export function clearPackCache(): void {
 }
 
 /** All users' pack stats on this device, keyed by username. */
-export async function getAllPackStats(): Promise<Record<string, PackStats>> {
-  const record = await db.settings.get(PACK_STATS_KEY)
+export async function getAllPackStats(
+  track: PuzzleTrack = 'puzzles',
+): Promise<Record<string, PackStats>> {
+  const record = await db.settings.get(STATS_KEYS[track])
   if (!record?.value || typeof record.value !== 'object' || Array.isArray(record.value)) return {}
   const out: Record<string, PackStats> = {}
   for (const [key, value] of Object.entries(record.value as Record<string, unknown>)) {
@@ -75,9 +86,15 @@ export async function getAllPackStats(): Promise<Record<string, PackStats>> {
   return out
 }
 
-export async function loadPackStats(username: string): Promise<PackStats> {
-  const all = await getAllPackStats()
-  return Object.hasOwn(all, username) ? { ...all[username]! } : { ...NEW_STATS }
+/** A section not played yet starts at the puzzle rating, so its first questions already fit. */
+export async function loadPackStats(
+  username: string,
+  track: PuzzleTrack = 'puzzles',
+): Promise<PackStats> {
+  const all = await getAllPackStats(track)
+  if (Object.hasOwn(all, username)) return { ...all[username]! }
+  if (track === 'puzzles') return { ...NEW_STATS }
+  return { ...NEW_STATS, rating: (await loadPackStats(username)).rating }
 }
 
 export async function savePackStats(username: string, stats: PackStats): Promise<void> {
@@ -182,23 +199,27 @@ export async function nextPackPuzzle(
 }
 
 /**
- * Records a pack puzzle attempt in `puzzleProgress` (Leitner), updates `packStats` on non-review
- * attempts, and counts one puzzle toward the daily goal.
+ * Records a pack puzzle attempt in `puzzleProgress` (Leitner) and counts one puzzle toward the daily
+ * goal. Rating and level move only on a new puzzle: not on a review, and not when it was solved with
+ * a hint (that one comes back tomorrow).
  */
 export async function savePackResult(
   username: string,
   puzzle: PackPuzzle,
   correct: boolean,
   stats: PackStats,
-  options: { review: boolean; now: number },
+  options: { review: boolean; now: number; hinted?: boolean; track?: PuzzleTrack },
 ): Promise<PackStats> {
-  const nextStats = options.review ? stats : applyResult(stats, puzzle.rating, correct)
+  const track = options.track ?? 'puzzles'
+  const helped = correct && options.hinted === true
+  const counts = !options.review && !helped
+  const nextStats = counts ? applyResult(stats, puzzle.rating, correct) : stats
   await db.transaction('rw', db.puzzleProgress, db.settings, async () => {
     const previous = await db.puzzleProgress.get(puzzle.id)
     const nextProgress = recordAttempt(
       previous,
       { puzzleId: puzzle.id, username },
-      correct,
+      correct && !helped,
       options.now,
     )
     await db.puzzleProgress.put(nextProgress)
@@ -212,10 +233,10 @@ export async function savePackResult(
       })
     }
 
-    if (!options.review) {
-      const allStats = await getAllPackStats()
+    if (counts) {
+      const allStats = await getAllPackStats(track)
       await db.settings.put({
-        key: PACK_STATS_KEY,
+        key: STATS_KEYS[track],
         value: { ...allStats, [username]: { ...nextStats } },
       })
     }

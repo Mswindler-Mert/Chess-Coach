@@ -4,6 +4,8 @@ import { Board } from './Board'
 import { describeMove } from '../core/analysis/explainMove'
 import { cheapestCapturer, hangingPieces } from '../core/analysis/hanging'
 import type { Color } from '../core/games/model'
+import { openingLinesKnown } from '../core/levels/levels'
+import { OPENING_LINES_TOTAL } from '../core/openings/counts'
 import {
   buildOpeningSteps,
   buildWhatIfSteps,
@@ -20,6 +22,7 @@ import { recordCategoryActivity } from '../db/daily'
 import {
   getGuideProgress,
   markGuideLineDone,
+  OPENING_KNOWN_KEY,
   OPENING_PROGRESS_KEY,
   type OpeningProgress,
 } from '../db/openings'
@@ -101,17 +104,23 @@ export function OpeningTrainer({
   onLineResult?: (result: LineResult) => void
 }) {
   const [progress, setProgress] = useState<OpeningProgress>({})
+  const [known, setKnown] = useState<OpeningProgress>({})
   const [guideId, setGuideId] = useState<string | null>(initialGuideId)
+  /** Only the openings count the lines known by heart; tactics and video lessons share this screen. */
+  const countsKnown = progressKey === OPENING_PROGRESS_KEY
 
   useEffect(() => {
     void getGuideProgress(progressKey).then(setProgress)
-  }, [progressKey])
+    if (countsKnown) void getGuideProgress(OPENING_KNOWN_KEY).then(setKnown)
+  }, [progressKey, countsKnown])
 
   const selected = guides.find((g) => g.id === guideId) ?? null
 
-  async function onLineComplete(key: string) {
-    const updated = await markGuideLineDone(key, progressKey)
-    setProgress(updated)
+  async function onLineComplete(key: string, result: LineResult) {
+    setProgress(await markGuideLineDone(key, progressKey))
+    if (countsKnown && result.mode === 'practice' && result.clean) {
+      setKnown(await markGuideLineDone(key, OPENING_KNOWN_KEY))
+    }
     await recordCategoryActivity(activityCategory)
   }
 
@@ -122,10 +131,11 @@ export function OpeningTrainer({
         guide={selected}
         initialLineId={guideId === initialGuideId ? initialLineId : null}
         progress={progress}
+        known={known}
         initialMode={initialMode}
         onComplete={(lineKey, result) => {
           onLineResult?.(result)
-          return onLineComplete(lineKey)
+          return onLineComplete(lineKey, result)
         }}
         onBack={embedded ? null : () => setGuideId(null)}
         backText={backText}
@@ -137,6 +147,18 @@ export function OpeningTrainer({
 
   return (
     <div className="flex flex-col gap-4">
+      {countsKnown && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-900/95 p-4">
+          <p className="text-lg leading-none font-bold text-slate-100 tabular-nums">
+            {t('openings.known.count', {
+              known: openingLinesKnown(known),
+              total: OPENING_LINES_TOTAL,
+            })}
+          </p>
+          <ProgressBar value={openingLinesKnown(known) / OPENING_LINES_TOTAL} />
+          <p className="text-sm text-slate-400">{t('openings.known.how')}</p>
+        </div>
+      )}
       <p className="text-sm text-slate-300">{introText ?? t('openings.guide.intro')}</p>
       <ul className="grid gap-3 sm:grid-cols-2">
         {guides.map((guide) => {
@@ -192,6 +214,7 @@ function GuideLesson({
   initialLineId,
   initialMode,
   progress,
+  known,
   onComplete,
   onBack,
   backText,
@@ -202,6 +225,7 @@ function GuideLesson({
   initialLineId?: string | null
   initialMode: TrainerMode
   progress: OpeningProgress
+  known: OpeningProgress
   onComplete: (lineKey: string, result: LineResult) => Promise<void>
   onBack: (() => void) | null
   backText?: string
@@ -292,6 +316,7 @@ function GuideLesson({
           {guide.lines.map((line) => {
             const active = line.id === lineId
             const done = Boolean(progress[openingLineKey(guide.id, line.id)])
+            const byHeart = Boolean(known[openingLineKey(guide.id, line.id)])
             return (
               <button
                 key={line.id}
@@ -309,7 +334,11 @@ function GuideLesson({
               >
                 <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                   <span>{textOf(line.title)}</span>
-                  {done && <span className="text-emerald-400">✓</span>}
+                  {(done || byHeart) && (
+                    <span className="shrink-0 text-emerald-400">
+                      ✓{byHeart && ` ${t('openings.known.badge')}`}
+                    </span>
+                  )}
                 </span>
                 <span className="text-xs text-slate-400">{textOf(line.when)}</span>
               </button>
