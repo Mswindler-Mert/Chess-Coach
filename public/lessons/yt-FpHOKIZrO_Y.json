@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "kind": "plan",
+  "id": "yt-FpHOKIZrO_Y",
+  "addedAt": "2027-01-02",
+  "video": {
+    "id": "FpHOKIZrO_Y",
+    "title": "The Italian Game Is Almost Unfair Below 2000 Elo",
+    "channel": "ChesswithAkeem",
+    "publishedAt": "2026-12-24"
+  },
+  "title": {
+    "tr": "İtalyan Açılışı: Merkezi Açma ve Saldırı Planı",
+    "en": "Italian Game: Opening the Center and Attacking"
+  },
+  "opening": { "tr": "İtalyan Açılışı", "en": "Italian Game" },
+  "idea": {
+    "tr": "Merkez piyonlarını sürerek tahtanın ortasını erken açmak, rokla şahı güvene almak ve rakip şah merkezdeyken özellikle f7 karesine baskı kurmaktır.",
+    "en": "Open the center early with pawn breaks, castle your king to safety, and attack the uncastled opponent king—especially focusing on the weak f7 square."
+  },
+  "takeaway": {
+    "tr": "Rakip f6 atını oynadığında ya da pasif hamleler yaptığında d4 sürerek merkezi aç ve f7 zayıflığını hedef al.",
+    "en": "When your opponent plays Nf6 or passive moves, push d4 to open the center and target the f7 weakness."
+  },
+  "side": "white",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Merkezi kontrol eder ve f1 filinin yolunu açar.",
+        "en": "Controls the center and opens the diagonal for the bishop on f1."
+      },
+      "timestampSec": 34
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah da merkezde yer kapar ve e4 piyonunun ilerlemesini durdurur.",
+        "en": "Black stakes a claim in the center and stops the e4 pawn from advancing."
+      },
+      "timestampSec": 43
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "Atı geliştirir ve Siyah'ın e5 piyonuna saldırır.",
+        "en": "Develops the knight and attacks Black's pawn on e5."
+      },
+      "timestampSec": 45
+    },
+    {
+      "san": "Nc6",
+      "note": {
+        "tr": "Atı geliştirirken e5 piyonunu korur.",
+        "en": "Defends the e5 pawn while developing a knight."
+      },
+      "timestampSec": 47
+    },
+    {
+      "san": "Bc4",
+      "note": {
+        "tr": "İtalyan Açılışı'nı başlatır ve zayıf f7 karesini hedef alır.",
+        "en": "Starts the Italian Game and takes aim at the weak f7 square."
+      },
+      "timestampSec": 48
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-3",
+      "title": {
+        "tr": "3... h6 karşısında d4 ve merkez üstünlüğü",
+        "en": "Against 3... h6: seizing the center with d4"
+      },
+      "moves": [
+        {
+          "san": "h6",
+          "note": {
+            "tr": "Siyah Ag5 hamlesinden korkup zaman kaybeden pasif bir piyon hamlesi yapar.",
+            "en": "Black wastes a pawn move fearing a knight jump to g5."
+          },
+          "timestampSec": 51
+        },
+        {
+          "san": "d4",
+          "note": {
+            "tr": "Zaman kaybetmeden hemen d4 sürerek merkezi kontrol eder.",
+            "en": "White immediately strikes the center with d4."
+          },
+          "timestampSec": 57,
+          "acceptAlso": ["O-O"]
+        },
+        {
+          "san": "d5",
+          "note": {
+            "tr": "Siyah karşı hamle yapmaya çalışır ama d5 piyonunu boşa koyar.",
+            "en": "Black pushes d5 hastily, giving up a free pawn."
+          },
+          "timestampSec": 69
+        },
+        {
+          "san": "Bxd5",
+          "note": {
+            "tr": "Hem d5 piyonunu alır hem de f7 karesine baskıyı sürdürür.",
+            "en": "Wins a pawn while maintaining the dangerous diagonal aimed at f7."
+          },
+          "timestampSec": 78,
+          "acceptAlso": ["exd5"]
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "Siyah atını geliştirip file saldırır.",
+            "en": "Black develops a knight attacking the bishop on d5."
+          },
+          "timestampSec": 85
+        },
+        {
+          "san": "dxe5",
+          "note": {
+            "tr": "Piyonla e5 piyonunu alıp atı tehdit ederek merkezde alan kazanır.",
+            "en": "Grabs another central pawn and attacks the knight on f6."
+          },
+          "timestampSec": 95,
+          "acceptAlso": ["Bxc6+", "Nc3"]
+        },
+        {
+          "san": "Nxd5",
+          "note": {
+            "tr": "Siyah d5 filini alır.",
+            "en": "Black trades the knight for the bishop on d5."
+          },
+          "timestampSec": 102
+        },
+        {
+          "san": "exd5",
+          "note": {
+            "tr": "d5'ten geri alıp c6 atını tehdit eder ve güçlü bir piyon merkezi oluşturur.",
+            "en": "Recaptures to kick the c6 knight while building a dominant central pawn pair."
+          },
+          "timestampSec": 103
+        }
+      ]
+    }
+  ],
+  "next": [
+    {
+      "tr": "Siyah 3... Bc5 oynarsa hemen d4 yerine önce c3 oynayıp ardından d4 sürerek güçlü bir merkez kur.",
+      "en": "If Black replies 3... Bc5, play c3 first to prepare d4 and dominate the center."
+    },
+    {
+      "tr": "Hemen rok atıp kaleni e1 karesine getirerek rakibin merkezdeki şahına baskı kur.",
+      "en": "Castle quickly and bring your rook to e1 to punish an uncastled king on the e-file."
+    },
+    {
+      "tr": "Siyah 3... Nf6 4. d4 Nxe4 oynarsa 5. dxe5 ve 5... Bc5 sonrasında 6. Qd5 ile hem e4 atına hem f7'den mata saldır.",
+      "en": "Against 3... Nf6 4. d4 Nxe4 5. dxe5 Bc5, watch for Qd5 forking the knight on e4 and mate on f7."
+    },
+    {
+      "tr": "Gelişimini Ac3 ve Fe3/Ff4 ile tamamla; materyal öne geçtiğinde taşları değişerek sadeleştirme yap.",
+      "en": "Finish development with Nc3 and Bf4 or Be3; once you win material, trade pieces to simplify."
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 4,
+    "checkedAt": "2027-01-02",
+    "contentHash": "863b1a9027cb9b53"
+  }
+}

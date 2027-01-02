@@ -16,6 +16,54 @@
       "soundness": "sound"
     },
     {
+      "kind": "plan",
+      "id": "yt-_DMdumQEVAo",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "İtalyan Oyununu İki At Savunması ile Yenmek",
+        "en": "Beating the Italian Game with the Two Knights Defense"
+      },
+      "opening": {
+        "tr": "İtalyan Oyunu, İki At Savunması",
+        "en": "Italian Game, Two Knights Defense"
+      },
+      "channel": "ChesswithAkeem",
+      "entryFen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "side": "black",
+      "soundness": "sound"
+    },
+    {
+      "kind": "plan",
+      "id": "yt-EP0oXPYJ2lU",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "İki At Savunması ile İtalyan Açılışını Yenmek",
+        "en": "How to Beat the Italian Game with the Two Knights Defense"
+      },
+      "opening": {
+        "tr": "İtalyan Açılışı: İki At Savunması",
+        "en": "Italian Game: Two Knights Defense"
+      },
+      "channel": "ChesswithAkeem",
+      "entryFen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "side": "black",
+      "soundness": "sound"
+    },
+    {
+      "kind": "plan",
+      "id": "yt-FpHOKIZrO_Y",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "İtalyan Açılışı: Merkezi Açma ve Saldırı Planı",
+        "en": "Italian Game: Opening the Center and Attacking"
+      },
+      "opening": { "tr": "İtalyan Açılışı", "en": "Italian Game" },
+      "channel": "ChesswithAkeem",
+      "entryFen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "side": "white",
+      "soundness": "sound"
+    },
+    {
       "id": "yt-iEu3xT--f_k",
       "addedAt": "2027-01-01",
       "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },

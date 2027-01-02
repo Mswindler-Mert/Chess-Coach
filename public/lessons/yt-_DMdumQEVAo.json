@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "kind": "plan",
+  "id": "yt-_DMdumQEVAo",
+  "addedAt": "2027-01-02",
+  "video": {
+    "id": "_DMdumQEVAo",
+    "title": "How to DESTROY the Italian Game With Black",
+    "channel": "ChesswithAkeem",
+    "publishedAt": "2026-12-28"
+  },
+  "title": {
+    "tr": "İtalyan Oyununu İki At Savunması ile Yenmek",
+    "en": "Beating the Italian Game with the Two Knights Defense"
+  },
+  "opening": { "tr": "İtalyan Oyunu, İki At Savunması", "en": "Italian Game, Two Knights Defense" },
+  "idea": {
+    "tr": "Siyah, 3... Nf6 ile İki At Savunmasına girerek merkeze baskı yapar ve Beyazın 4. hamlesine göre taktik ya da konumsal plan seçer. 4. d3 hamlesine karşı taşlarını geliştirip g4 karesinden açmaz kurar, 4. Nc3 hamlesini merkez çatalı ile cezalandırır, 4. Ng5 saldırısına karşı ise 4... Bc5 ile Traxler Karşı Saldırısını oynar.",
+    "en": "Black enters the Two Knights Defense with 3... Nf6 to pressure the center and respond to White's fourth move with the right tactical or positional plan. Against 4. d3 Black develops and pins from g4, against 4. Nc3 uses the center fork trick, and against 4. Ng5 answers with the Traxler Counterattack 4... Bc5."
+  },
+  "takeaway": {
+    "tr": "Beyazın fil ve atına karşı erken açmaz kurup d4 karesine at getirerek baskıyı artır, erken saldırıları ise f2 ve merkez üzerinden cezalandır.",
+    "en": "Pin White's knight early and jump your knight to d4 to add pressure, while punishing premature attacks through f2 and the center."
+  },
+  "side": "black",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkez kontrolü için e piyonunu ilerletir.",
+        "en": "White pushes the e-pawn to control the center."
+      },
+      "timestampSec": 26
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah merkezi aynı şekilde paylaşır.",
+        "en": "Black claims an equal share of the center."
+      },
+      "timestampSec": 28
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "Beyaz atını geliştirir ve e5 piyonuna saldırır.",
+        "en": "White develops a knight and attacks the e5 pawn."
+      },
+      "timestampSec": 31
+    },
+    {
+      "san": "Nc6",
+      "note": {
+        "tr": "Siyah atını geliştirerek e5 piyonunu korur.",
+        "en": "Black develops the knight to defend the e5 pawn."
+      },
+      "timestampSec": 33
+    },
+    {
+      "san": "Bc4",
+      "note": {
+        "tr": "Beyaz İtalyan Oyununa girer ve f7 karesine bakar.",
+        "en": "White enters the Italian Game and eyes the f7 square."
+      },
+      "timestampSec": 35
+    },
+    {
+      "san": "Nf6",
+      "note": {
+        "tr": "Siyah İki At Savunmasını kurar ve e4 piyonuna saldırır.",
+        "en": "Black sets up the Two Knights Defense and attacks the e4 pawn."
+      },
+      "timestampSec": 43
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-3",
+      "title": {
+        "tr": "4. Nc3 hamlesine karşı merkez çatalı",
+        "en": "Center fork trick against 4. Nc3"
+      },
+      "moves": [
+        {
+          "san": "Nc3",
+          "note": {
+            "tr": "Doğal görünür ama klasik bir merkez çatalı taktiğine izin verir.",
+            "en": "Looks natural, but allows a classic center fork trick."
+          },
+          "timestampSec": 160
+        },
+        {
+          "san": "Nxe4",
+          "note": {
+            "tr": "Siyah geçici bir feda ile Beyazın e4 piyonunu ortadan kaldırır.",
+            "en": "Black temporarily sacrifices the knight to remove White's e4 pawn."
+          },
+          "timestampSec": 166,
+          "acceptAlso": ["Bc5", "Bb4"]
+        },
+        {
+          "san": "Nxe4",
+          "note": { "tr": "Beyaz atı geri alır.", "en": "White recaptures the knight." },
+          "timestampSec": 168
+        },
+        {
+          "san": "d5",
+          "note": {
+            "tr": "c4 fili ile e4 atına çatal atarak taşı geri kazanır ve merkezde güçlenir.",
+            "en": "Forks the c4 bishop and e4 knight, winning the piece back with a strong center."
+          },
+          "timestampSec": 170
+        },
+        {
+          "san": "Bxd5",
+          "note": {
+            "tr": "Beyaz filini geri çekmek yerine piyon karşılığı verir.",
+            "en": "White gives up the bishop for a pawn instead of retreating it."
+          },
+          "timestampSec": 187
+        },
+        {
+          "san": "Qxd5",
+          "note": {
+            "tr": "Vezirle geri alır ve e4 atına saldırır.",
+            "en": "Recaptures and attacks the knight on e4."
+          },
+          "timestampSec": 189
+        },
+        {
+          "san": "Qe2",
+          "note": {
+            "tr": "Beyaz atını vezirle korur.",
+            "en": "White defends the knight on e4 with the queen."
+          },
+          "timestampSec": 193
+        },
+        {
+          "san": "Bg4",
+          "note": {
+            "tr": "f3 atını e2 vezirine açmaza alır.",
+            "en": "Pins the knight on f3 to the queen on e2."
+          },
+          "timestampSec": 198
+        }
+      ]
+    }
+  ],
+  "next": [
+    {
+      "tr": "Bc5 ve d6 oynayarak hızlı gelişin, ardından Beyazın veziri veya şahı arkadayken g4 karesinden f3 atını açmaza alın.",
+      "en": "Develop quickly with Bc5 and d6, then pin White's f3 knight from g4 once the queen or king stands behind it."
+    },
+    {
+      "tr": "Atınızı d4 karesine getirerek açmazdaki f3 atına baskıyı artırın.",
+      "en": "Bring your knight to d4 to pile more pressure on the pinned f3 knight."
+    },
+    {
+      "tr": "Açılan g ve f hatlarından Beyazın rok yapmış şahına karşı saldırıyı yöneltin.",
+      "en": "Direct your attack down the open g-file or f-file against White's castled king."
+    },
+    {
+      "tr": "Merkez piyonlarını ve f2 karesini gözleyerek 4. Ng5 veya 4. Nc3 gibi erken hamleleri cezalandırın.",
+      "en": "Keep an eye on the center pawns and f2 so you can punish premature moves like 4. Ng5 or 4. Nc3."
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 4,
+    "checkedAt": "2027-01-02",
+    "contentHash": "ff63b1330c8adde4"
+  }
+}
