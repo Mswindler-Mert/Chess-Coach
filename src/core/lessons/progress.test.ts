@@ -58,11 +58,11 @@ describe('suggestLesson', () => {
     expect(suggestLesson(lessons, new Set(), new Map(), NOW)).toMatchObject({
       kind: 'new',
       lesson: { id: 'club-b' },
-      role: 'refute',
+      part: 'refute',
     })
     expect(suggestLesson(lessons, new Set(['club-b']), new Map(), NOW)).toMatchObject({
       lesson: { id: 'club-a' },
-      role: 'attack',
+      part: 'attack',
     })
   })
 
@@ -75,7 +75,7 @@ describe('suggestLesson', () => {
     expect(suggestLesson(lessons, started, due, NOW)).toMatchObject({
       kind: 'due',
       lesson: { id: 'club-b' },
-      role: 'refute',
+      part: 'refute',
     })
     expect(suggestLesson(lessons, started, new Map(), NOW)).toBeNull()
   })

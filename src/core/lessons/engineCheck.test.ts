@@ -3,14 +3,14 @@ import { readLessonFiles } from '../../../scripts/lib/lessonFiles'
 import { startNodeEngine } from '../../../scripts/lib/nodeEngine'
 import type { UciEngine } from '../../engine/engine'
 import { isTooRosy } from './engineCheck'
-import { readLesson } from './schema'
-import type { LessonMove, VideoLesson } from './types'
+import { readAnyLesson } from './schema'
+import { isPlan, type LessonMove, type PlanLesson, type VideoLesson } from './types'
 import { checkLessonWithEngine } from './verify'
 
 // Shallower than the publishing check (16) to keep the suite quick; the thresholds have room.
 const DEPTH = 12
 const lessons = (await readLessonFiles()).map((f) => {
-  const read = readLesson(f.json)
+  const read = readAnyLesson(f.json)
   if (!read.ok) throw new Error(`${f.file}: ${read.errors.join('; ')}`)
   return read.value
 })
@@ -42,7 +42,9 @@ describe('engine lock with Stockfish', { timeout: 60_000 }, () => {
     expect(await check(lesson)).toEqual([])
   })
 
-  const caro = (): VideoLesson => structuredClone(club.find((l) => l.id.includes('caro'))!)
+  const caro = (): VideoLesson =>
+    structuredClone(club.find((l): l is VideoLesson => l.id.includes('caro'))!)
+  const scotch = (): PlanLesson => structuredClone(club.find(isPlan)!)
 
   it('rejects a bait that is not a mistake', async () => {
     const lesson = { ...caro(), attack: [branch('e6 Nf3 Ngf6 Nxf6+ Nxf6')] }
@@ -68,6 +70,31 @@ describe('engine lock with Stockfish', { timeout: 60_000 }, () => {
     const errors = (await check(lesson)).join('\n')
     expect(errors).toContain('b6 is not as good')
     expect(errors).toContain('c3 is called wrong')
+  })
+
+  it('rejects a plan with a weak move, a helpful opponent or a bad end', async () => {
+    const weak = { ...scotch(), lines: [branch('Nf6 Nc3 Bb4 Bd3 Nxd4')] }
+    const errors = (await check(weak)).join('\n')
+    expect(errors).toContain('lines[0][3] Bd3: the plan has a better move here')
+    expect(errors).toContain('the plan ends badly')
+    const gift = { ...scotch(), lines: [branch('Qg5 Bxg5 h6 Bd2 Nf6')] }
+    expect((await check(gift)).join('\n')).toContain('Qg5: the other side blunders here')
+  })
+
+  it('lets a plan give something away in the setup only, and says so', async () => {
+    const gambit = {
+      ...scotch(),
+      setup: line('e4 e5 f4'),
+      lines: [branch('exf4 Nf3 d6 d4 g5 h4 g4 Ng1 Bh6')],
+    }
+    expect(await check({ ...gambit, soundness: 'risky' })).toEqual([])
+    expect((await check(gambit)).join('\n')).toContain('but the engine finds "risky"')
+    const rotten = {
+      ...scotch(),
+      setup: line('e4 e5 Qh5 Nc6 Qxf7+'),
+      lines: [branch('Kxf7 Nf3 Nf6 Nc3 Bc5 d3 h6')],
+    }
+    expect((await check(rotten)).join('\n')).toContain('setup[4] Qxf7+: the plan has a better move')
   })
 
   it('does not let a risky trap be sold as sound', async () => {

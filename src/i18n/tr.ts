@@ -598,6 +598,7 @@ export const tr = {
   'openings.guide.progress': '{done}/{total} varyasyon tamamlandı',
   'openings.guide.playAs': '{color} ile oynanır',
   'openings.guide.stepOf': 'Hamle {step}/{total}',
+  'openings.guide.next': 'Sonra ne yapacaksın?',
   'openings.guide.offbook': 'Rakip farklı oynarsa?',
   'openings.stats.coachTitle': 'Koçun Açılış Özeti',
   'openings.stats.coachTop': 'En sık açılış hatan: {principle} ({share}). {advice}',
@@ -1106,9 +1107,9 @@ export const tr = {
   'reflex.next': 'Sonraki Pozisyon',
   'reflex.reset': 'Sıfırla',
 
-  'lessons.title': 'Video dersleri: tuzaklar ve çürütmeleri',
+  'lessons.title': 'Video dersleri: tuzaklar ve planlar',
   'lessons.intro':
-    'Açılış tuzaklarını iki taraftan da oyna: tuzağı kur ya da doğru cevabı bul. Her hamle Stockfish ile kontrol edildi.',
+    'Tuzakları iki taraftan da oyna, açılış planlarını adım adım öğren. Her hamle Stockfish ile kontrol edildi.',
   'lessons.empty': 'Henüz ders yok.',
   'lessons.error': 'Ders yüklenemedi. Bağlantını kontrol edip tekrar dene.',
   'lessons.retry': 'Tekrar dene',
@@ -1117,6 +1118,11 @@ export const tr = {
   'lessons.new': 'Yeni',
   'lessons.due': 'Tekrar zamanı',
   'lessons.started': 'Başladın',
+  'lessons.kind.trap': 'Tuzak',
+  'lessons.kind.plan': 'Plan',
+  'lessons.plan.sound': 'Planın bütün hamleleri iyi. Rakip doğru oynasa da oyunun sağlam kalır.',
+  'lessons.plan.risky':
+    'Açılışta bilerek bir şey verirsin. Rakip doğru cevap verirse dikkatli oynaman gerekir.',
   'lessons.trapBy': 'Tuzağı kuran: {color}',
   'lessons.lines': 'Dersin hatları',
   'lessons.rule': 'Aklında kalsın',
@@ -1137,7 +1143,7 @@ export const tr = {
   'lessons.video.channel': 'Kaynak: {channel}',
   'lessons.checked': '{engine} ile kontrol edildi (derinlik {depth})',
   'lessons.review.saved': '{days} gün sonra tekrar sorulacak.',
-  'lessons.review.more': 'Tekrar planına girmesi için bu roldeki bütün hatları ipucusuz tamamla.',
+  'lessons.review.more': 'Tekrar planına girmesi için dersin bütün hatlarını ipucusuz tamamla.',
   'lessons.card.new': 'Yeni eklendi',
   'lessons.request.title': 'Link gönder, kanal seç',
   'lessons.request.intro':

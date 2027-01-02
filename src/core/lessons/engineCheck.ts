@@ -6,8 +6,8 @@ import type { Score } from '../analysis/types'
 import { winPercent } from '../analysis/winPercent'
 import type { Color } from '../games/model'
 import { ACCEPT_MARGIN } from '../training/puzzles'
-import { sideOf, type ExpandedBranch, type ExpandedLesson } from './expand'
-import { otherColor, type LessonRole, type Soundness } from './types'
+import { sideOf, type ExpandedBranch, type ExpandedLesson, type ExpandedPlan } from './expand'
+import { otherColor, type LessonPart, type Soundness } from './types'
 
 /** The bait must cost the defender at least this much win%. */
 export const BAIT_MIN_LOSS = CLASS_THRESHOLDS.mistake
@@ -17,6 +17,8 @@ export const RISKY_LOSS = ACCEPT_MARGIN
 export const UNSOUND_LOSS = CLASS_THRESHOLDS.mistake
 /** Without mate or won material, the punishment must at least end this well for the trap side. */
 export const PUNISH_WIN = 75
+/** A plan must not leave its side worse off than this: about a pawn down. */
+export const PLAN_END_WIN = 40
 
 export type LessonEvaluator = (request: PositionRequest) => Promise<{ score: Score }>
 
@@ -27,13 +29,13 @@ export interface CheckedMove {
   side: Color
   /** Win% the mover gave away. */
   loss: number
-  /** Trap side's win% after the move. */
+  /** Win% after the move of the side that sets the trap or learns the plan. */
   trapWin: number
 }
 
 export interface BranchCheck {
   id: string
-  role: LessonRole
+  role: LessonPart
   errors: string[]
   /** Index of the first move with a problem. Null when there is none, or only with the line's end. */
   failedAt: number | null
@@ -53,16 +55,8 @@ const SOUNDNESS_ORDER: readonly Soundness[] = ['sound', 'risky', 'unsound']
 export const isTooRosy = (declared: Soundness, found: Soundness): boolean =>
   SOUNDNESS_ORDER.indexOf(declared) < SOUNDNESS_ORDER.indexOf(found)
 
-/**
- * Asks the engine whether the lesson teaches good chess: the bait really is a mistake, every move
- * the user is told to play is (nearly) the best one, and the punishment really wins something.
- */
-export async function checkWithEngine(
-  lesson: ExpandedLesson,
-  trapSide: Color,
-  evaluate: LessonEvaluator,
-): Promise<EngineCheck> {
-  const defender = otherColor(trapSide)
+/** Measures moves with the engine. `side` sets the trap or learns the plan. */
+function moveChecker(startFen: string, side: Color, evaluate: LessonEvaluator) {
   const cache = new Map<string, number>()
   const moves: CheckedMove[] = []
 
@@ -72,8 +66,7 @@ export async function checkWithEngine(
     const known = cache.get(key)
     if (known !== undefined) return known
     const terminal = terminalEval(fen)
-    const { score } =
-      terminal ?? (await evaluate({ startFen: lesson.startFen, moves: [...ucis], fen }))
+    const { score } = terminal ?? (await evaluate({ startFen, moves: [...ucis], fen }))
     const win = winPercent(score)
     cache.set(key, win)
     return win
@@ -88,6 +81,7 @@ export async function checkWithEngine(
     return { loss: Math.max(0, before - after), after }
   }
 
+  /** Judges moves played one after the other, each with its alternatives. */
   async function checkMoves(
     steps: ExpandedBranch['steps'],
     prior: readonly string[],
@@ -105,7 +99,7 @@ export async function checkWithEngine(
         san: step.san,
         side: step.side,
         loss,
-        trapWin: step.side === trapSide ? after : 100 - after,
+        trapWin: step.side === side ? after : 100 - after,
       })
       const problem = judge(loss, step.side, i)
       if (problem) errors.push(`${at}: ${problem} (loses ${loss.toFixed(0)}%)`)
@@ -127,11 +121,38 @@ export async function checkWithEngine(
     return { errors, failedAt }
   }
 
+  const soundnessOf = (): Soundness => {
+    const worst = Math.max(0, ...moves.filter((m) => m.side === side).map((m) => m.loss))
+    return worst >= UNSOUND_LOSS ? 'unsound' : worst > RISKY_LOSS ? 'risky' : 'sound'
+  }
+  /** Win% of `side` in `fen`. */
+  const sideWin = async (fen: string, ucis: readonly string[]) => {
+    const win = await winAt(fen, ucis)
+    return sideOf(fen) === side ? win : 100 - win
+  }
+  return { moves, checkMoves, sideWin, soundnessOf }
+}
+
+/**
+ * Asks the engine whether the lesson teaches good chess: the bait really is a mistake, every move
+ * the user is told to play is (nearly) the best one, and the punishment really wins something.
+ */
+export async function checkWithEngine(
+  lesson: ExpandedLesson,
+  trapSide: Color,
+  evaluate: LessonEvaluator,
+): Promise<EngineCheck> {
+  const defender = otherColor(trapSide)
+  const { moves, checkMoves, sideWin, soundnessOf } = moveChecker(
+    lesson.startFen,
+    trapSide,
+    evaluate,
+  )
+
   const setupUcis = lesson.setup.map((s) => s.uci)
   const { errors: setupErrors } = await checkMoves(lesson.setup, [], 'setup', () => null)
-  const worstTrapMove = Math.max(0, ...moves.filter((m) => m.side === trapSide).map((m) => m.loss))
-  const soundness: Soundness =
-    worstTrapMove >= UNSOUND_LOSS ? 'unsound' : worstTrapMove > RISKY_LOSS ? 'risky' : 'sound'
+  // Only the setup has been played so far: the branches do not count.
+  const soundness = soundnessOf()
 
   const branches: BranchCheck[] = []
   for (const [i, item] of lesson.attack.entries()) {
@@ -148,8 +169,7 @@ export async function checkWithEngine(
     )
     const last = item.steps.at(-1)
     if (last) {
-      const win = await winAt(last.fenAfter, [...setupUcis, ...item.steps.map((s) => s.uci)])
-      const trapWin = sideOf(last.fenAfter) === trapSide ? win : 100 - win
+      const trapWin = await sideWin(last.fenAfter, [...setupUcis, ...item.steps.map((s) => s.uci)])
       const swing =
         (materialBalance(last.fenAfter) - materialBalance(item.steps[0]!.fenBefore)) *
         (trapSide === 'white' ? 1 : -1)
@@ -177,6 +197,50 @@ export async function checkWithEngine(
       },
     )
     branches.push({ id: item.branch.id, role: 'refute', errors, failedAt })
+  }
+  return { setupErrors, branches, soundness, moves }
+}
+
+/**
+ * Asks the engine whether a plan teaches good chess: its side plays (nearly) the best move in every
+ * line, the opponent plays sensibly, and nobody ends up worse for having followed it. Only the
+ * setup may cost something, as in a gambit; the plan is then marked as risky.
+ */
+export async function checkPlanWithEngine(
+  plan: ExpandedPlan,
+  side: Color,
+  evaluate: LessonEvaluator,
+): Promise<EngineCheck> {
+  const { moves, checkMoves, sideWin, soundnessOf } = moveChecker(plan.startFen, side, evaluate)
+  const judge = (isBad: (loss: number) => boolean) => (loss: number, mover: Color) => {
+    if (mover === side) return isBad(loss) ? 'the plan has a better move here' : null
+    return loss >= BAIT_MIN_LOSS ? 'the other side blunders here' : null
+  }
+  const setupUcis = plan.setup.map((s) => s.uci)
+  const { errors: setupErrors } = await checkMoves(
+    plan.setup,
+    [],
+    'setup',
+    judge((loss) => loss >= UNSOUND_LOSS),
+  )
+  const soundness = soundnessOf()
+
+  const branches: BranchCheck[] = []
+  for (const [i, item] of plan.lines.entries()) {
+    const prior = setupUcis.slice(0, item.fromPly)
+    const path = `lines[${i}]`
+    const { errors, failedAt } = await checkMoves(
+      item.steps,
+      prior,
+      path,
+      judge((loss) => loss > ACCEPT_MARGIN),
+    )
+    const last = item.steps.at(-1)
+    if (last) {
+      const win = await sideWin(last.fenAfter, [...prior, ...item.steps.map((s) => s.uci)])
+      if (win < PLAN_END_WIN) errors.push(`${path}: the plan ends badly (${win.toFixed(0)}%)`)
+    }
+    branches.push({ id: item.branch.id, role: 'plan', errors, failedAt })
   }
   return { setupErrors, branches, soundness, moves }
 }

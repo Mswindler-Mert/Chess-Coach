@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { channels } from '../../config/video-lessons.json'
 import { channelRequestUrl, parseChannelLink } from '../core/lessons/channels'
 import { readRequests, REQUESTS_URL, type LessonRequestStatus } from '../core/lessons/requests'
-import type { LessonIndexEntry } from '../core/lessons/types'
+import type { LessonEntry } from '../core/lessons/types'
 import { lessonRequestUrl, videoIdFromLink } from '../core/lessons/videos'
 import { t } from '../i18n'
 import { formatDate } from './format'
@@ -89,7 +89,7 @@ export function LessonRequest({
   username: string
   /** Filled in by the share sheet. */
   videoId: string | null
-  lessons: readonly LessonIndexEntry[]
+  lessons: readonly Pick<LessonEntry, 'id'>[]
 }) {
   const [open, setOpen] = useState(videoId !== null)
   const [known, setKnown] = useState<string | null>(null)

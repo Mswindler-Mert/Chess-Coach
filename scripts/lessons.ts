@@ -2,23 +2,24 @@
 //   npm run lessons            re-check changed lessons, write stamps + index.json
 //   npm run lessons -- --all   re-check all of them
 import { join } from 'node:path'
-import { checkWithEngine, engineErrors } from '../src/core/lessons/engineCheck'
-import { expandLesson, lessonContentHash } from '../src/core/lessons/expand'
-import { readLesson } from '../src/core/lessons/schema'
+import { engineErrors } from '../src/core/lessons/engineCheck'
+import { expandAny, lessonContentHash } from '../src/core/lessons/expand'
+import { readAnyLesson } from '../src/core/lessons/schema'
 import { checkNotes } from '../src/core/lessons/textCheck'
-import type { VideoLesson } from '../src/core/lessons/types'
+import type { Lesson } from '../src/core/lessons/types'
+import { engineCheckOf } from '../src/core/lessons/verify'
 import { LESSONS_DIR, readLessonFiles, writeJson, writeLessonIndex } from './lib/lessonFiles'
 import { startNodeEngine } from './lib/nodeEngine'
 import { ENGINE_DEPTH, ENGINE_NAME } from './lib/engineInfo'
 
 const all = process.argv.includes('--all')
 const engine = await startNodeEngine()
-const lessons: VideoLesson[] = []
+const lessons: Lesson[] = []
 let failed = false
 
 for (const { file, json } of await readLessonFiles()) {
-  const read = readLesson(json)
-  const expanded = read.ok ? expandLesson(read.value) : read
+  const read = readAnyLesson(json)
+  const expanded = read.ok ? expandAny(read.value) : read
   if (!read.ok || !expanded.ok) {
     failed = true
     console.error(`✗ ${file}\n  ${(expanded.ok ? [] : expanded.errors).join('\n  ')}`)
@@ -29,11 +30,13 @@ for (const { file, json } of await readLessonFiles()) {
   if (`${lesson.id}.json` !== file) errors.push(`file name must be ${lesson.id}.json`)
   if (all || lesson.verification.contentHash !== lessonContentHash(lesson)) {
     await engine.newGame()
-    const check = await checkWithEngine(expanded.value, lesson.trapSide, (request) =>
+    const check = await engineCheckOf(lesson, (request) =>
       engine.evaluate(request, { depth: ENGINE_DEPTH }),
     )
-    errors.push(...engineErrors(check))
-    lesson.soundness = check.soundness
+    if (check.ok) {
+      errors.push(...engineErrors(check.value))
+      lesson.soundness = check.value.soundness
+    }
     if (errors.length === 0) {
       lesson.verification = {
         ...lesson.verification,

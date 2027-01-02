@@ -5,8 +5,8 @@ import {
   type CuratedLesson,
   type CurationEngine,
 } from '../../src/core/lessons/curate'
-import { readLesson } from '../../src/core/lessons/schema'
-import type { LessonVideo, VideoLesson } from '../../src/core/lessons/types'
+import { readAnyLesson } from '../../src/core/lessons/schema'
+import type { Lesson, LessonVideo } from '../../src/core/lessons/types'
 import {
   branchFor,
   idsInBranches,
@@ -203,12 +203,10 @@ export async function checkReads(options: CheckOptions): Promise<CheckSummary> {
     }
   }
   if (accepted.length > 0) {
-    const current = (await readLessonFiles(options.lessonsDir)).flatMap(
-      ({ json }): VideoLesson[] => {
-        const read = readLesson(json)
-        return read.ok ? [read.value] : []
-      },
-    )
+    const current = (await readLessonFiles(options.lessonsDir)).flatMap(({ json }): Lesson[] => {
+      const read = readAnyLesson(json)
+      return read.ok ? [read.value] : []
+    })
     await writeLessonIndex([...current, ...accepted.map((a) => a.lesson)], out)
   }
   await writeFile(join(out, 'report.md'), report(accepted, rejected))

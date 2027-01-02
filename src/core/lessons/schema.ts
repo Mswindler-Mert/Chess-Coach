@@ -4,12 +4,14 @@ import {
   LESSON_SCHEMA_VERSION,
   otherColor,
   type LessonBranch,
+  type Lesson,
   type LessonDraft,
+  type LessonEntry,
   type LessonIndex,
-  type LessonIndexEntry,
   type LessonMove,
   type LessonVerification,
   type LessonVideo,
+  type PlanLesson,
   type Soundness,
   type VideoLesson,
 } from './types'
@@ -21,6 +23,7 @@ export const LIMITS = {
   setupPlies: 30,
   branchPlies: 16,
   branches: 3,
+  nextSteps: 4,
   timestampSec: 6 * 60 * 60,
 } as const
 
@@ -172,8 +175,54 @@ class Reader {
 
 const COLORS: readonly Color[] = ['white', 'black']
 const SOUNDNESS: readonly Soundness[] = ['sound', 'risky', 'unsound']
+/** A trap may be rotten and still be worth knowing; nobody should learn a rotten plan. */
+const PLAN_SOUNDNESS: readonly Soundness[] = ['sound', 'risky']
 
-/** Checks the shape of one lesson. Says nothing about the chess in it (see `expandLesson`). */
+/** The id says where a lesson comes from. */
+function checkSource(r: Reader, { id, video }: Pick<Lesson, 'id' | 'video'>): void {
+  if (video ? id !== `yt-${video.id}` : id.startsWith('yt-')) {
+    r.fail('id', 'must match the source video')
+  }
+}
+
+/** Checks the shape of a lesson file of either kind. */
+export const readAnyLesson = (input: unknown): ReadResult<Lesson> =>
+  isObject(input) && input.kind !== undefined ? readPlan(input) : readLesson(input)
+
+/** Checks the shape of one plan. Says nothing about the chess in it (see `expandPlan`). */
+export function readPlan(input: unknown): ReadResult<PlanLesson> {
+  const r = new Reader()
+  const o = r.object(input, 'lesson')
+  if (o.schemaVersion !== LESSON_SCHEMA_VERSION) {
+    r.fail('schemaVersion', `must be ${LESSON_SCHEMA_VERSION}`)
+  }
+  const plan: PlanLesson = {
+    schemaVersion: LESSON_SCHEMA_VERSION,
+    kind: r.oneOf(o.kind, 'kind', ['plan']),
+    id: r.match(o.id, 'id', LESSON_ID),
+    addedAt: r.match(o.addedAt, 'addedAt', DATE),
+    video: r.video(o.video, 'video'),
+    title: r.bilingual(o.title, 'title', LIMITS.title),
+    opening: r.bilingual(o.opening, 'opening', LIMITS.title),
+    idea: r.bilingual(o.idea, 'idea', LIMITS.text),
+    takeaway: r.bilingual(o.takeaway, 'takeaway', LIMITS.text),
+    side: r.oneOf(o.side, 'side', COLORS),
+    setup: r.list(o.setup, 'setup', 2, LIMITS.setupPlies).map((m, i) => r.move(m, `setup[${i}]`)),
+    lines: r.branches(o.lines, 'lines'),
+    next: r
+      .list(o.next, 'next', 1, LIMITS.nextSteps)
+      .map((text, i) => r.bilingual(text, `next[${i}]`, LIMITS.note)),
+    soundness: r.oneOf(o.soundness, 'soundness', PLAN_SOUNDNESS),
+    verification: r.verification(o.verification, 'verification'),
+  }
+  checkSource(r, plan)
+  if (new Set(plan.lines.map((b) => b.id)).size !== plan.lines.length) {
+    r.fail('lines', 'ids must be unique')
+  }
+  return r.result(plan)
+}
+
+/** Checks the shape of one trap. Says nothing about the chess in it (see `expandLesson`). */
 export function readLesson(input: unknown): ReadResult<VideoLesson> {
   const r = new Reader()
   const o = r.object(input, 'lesson')
@@ -196,10 +245,7 @@ export function readLesson(input: unknown): ReadResult<VideoLesson> {
     soundness: r.oneOf(o.soundness, 'soundness', SOUNDNESS),
     verification: r.verification(o.verification, 'verification'),
   }
-  const expectedId = lesson.video ? `yt-${lesson.video.id}` : null
-  if (expectedId ? lesson.id !== expectedId : lesson.id.startsWith('yt-')) {
-    r.fail('id', 'must match the source video')
-  }
+  checkSource(r, lesson)
   const branchIds = [...lesson.attack, ...lesson.refute].map((b) => b.id)
   if (new Set(branchIds).size !== branchIds.length) r.fail('branches', 'ids must be unique')
   return r.result(lesson)
@@ -291,18 +337,29 @@ export function readLessonIndex(input: unknown): ReadResult<LessonIndex> {
   }
   const sans = (v: unknown, path: string, min: number, max: number) =>
     r.list(v, path, min, max).map((s, i) => r.match(s, `${path}[${i}]`, SAN))
-  const lessons = r.list(o.lessons, 'lessons', 0, 2000).map((item, i): LessonIndexEntry => {
+  const lessons = r.list(o.lessons, 'lessons', 0, 2000).map((item, i): LessonEntry => {
     const path = `lessons[${i}]`
     const e = r.object(item, path)
-    return {
+    const common = {
       id: r.match(e.id, `${path}.id`, LESSON_ID),
       addedAt: r.match(e.addedAt, `${path}.addedAt`, DATE),
       title: r.bilingual(e.title, `${path}.title`, LIMITS.title),
       opening: r.bilingual(e.opening, `${path}.opening`, LIMITS.title),
-      trapSide: r.oneOf(e.trapSide, `${path}.trapSide`, COLORS),
-      soundness: r.oneOf(e.soundness, `${path}.soundness`, SOUNDNESS),
       channel: e.channel === null ? null : r.text(e.channel, `${path}.channel`, LIMITS.title),
       entryFen: r.text(e.entryFen, `${path}.entryFen`, 100),
+    }
+    if (e.kind !== undefined) {
+      return {
+        kind: r.oneOf(e.kind, `${path}.kind`, ['plan']),
+        ...common,
+        side: r.oneOf(e.side, `${path}.side`, COLORS),
+        soundness: r.oneOf(e.soundness, `${path}.soundness`, PLAN_SOUNDNESS),
+      }
+    }
+    return {
+      ...common,
+      trapSide: r.oneOf(e.trapSide, `${path}.trapSide`, COLORS),
+      soundness: r.oneOf(e.soundness, `${path}.soundness`, SOUNDNESS),
       entryPly: r.int(e.entryPly, `${path}.entryPly`, 1, LIMITS.setupPlies),
       setupSans: sans(e.setupSans, `${path}.setupSans`, 2, LIMITS.setupPlies),
       baitSans: sans(e.baitSans, `${path}.baitSans`, 1, LIMITS.branches),

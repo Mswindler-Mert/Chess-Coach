@@ -1,6 +1,6 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import type { BilingualText } from '../openings/guides'
-import type { ExpandedLesson, LessonStep } from './expand'
+import type { ExpandedLesson, ExpandedPlan, LessonStep } from './expand'
 
 const PIECES: Record<string, PieceSymbol> = {
   piyon: 'p',
@@ -83,7 +83,7 @@ export interface NoteProblem {
  * Checks that every move and "piece on square" a note names exists on the board, before or after
  * the move it belongs to. It cannot judge opinions; the engine check covers whether moves are good.
  */
-export function checkNotes(lesson: ExpandedLesson): NoteProblem[] {
+export function checkNotes(lesson: ExpandedLesson | ExpandedPlan): NoteProblem[] {
   const problems: NoteProblem[] = []
   const check = (step: LessonStep, path: string, lineSans: ReadonlySet<string>) => {
     const fens = [step.fenBefore, step.fenAfter]
@@ -112,10 +112,14 @@ export function checkNotes(lesson: ExpandedLesson): NoteProblem[] {
   const setupSans = lesson.setup.map((s) => bare(s.san))
   const setupLine = new Set(setupSans)
   lesson.setup.forEach((step, i) => check(step, `setup[${i}]`, setupLine))
-  for (const [name, branches] of [
-    ['attack', lesson.attack],
-    ['refute', lesson.refute],
-  ] as const) {
+  const groups =
+    'lines' in lesson
+      ? ([['lines', lesson.lines]] as const)
+      : ([
+          ['attack', lesson.attack],
+          ['refute', lesson.refute],
+        ] as const)
+  for (const [name, branches] of groups) {
     branches.forEach((item, b) => {
       const line = new Set([...setupSans, ...item.steps.map((s) => bare(s.san))])
       item.steps.forEach((step, i) => check(step, `${name}[${b}].moves[${i}]`, line))

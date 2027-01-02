@@ -26,6 +26,7 @@ import {
 import { mockFetch } from '../scripts/lib/mockFetch'
 import { slowFetch } from '../scripts/lib/slowFetch'
 import { readDraft, readLessonIndex } from '../src/core/lessons/schema'
+import { isPlan, type VideoLesson } from '../src/core/lessons/types'
 import { checkLessonFile } from '../src/core/lessons/verify'
 import { readCurationConfig } from '../src/core/lessons/videos'
 
@@ -82,13 +83,16 @@ describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
     expect((await readdir(out)).sort()).toEqual(['index.json', 'report.md', 'yt-elephantAAA.json'])
     const file = checkLessonFile(await readJson(join(out, 'yt-elephantAAA.json')))
     expect(file.errors).toEqual([])
-    expect(file.lesson!.soundness).toBe('sound')
-    expect(file.lesson!.attack).toHaveLength(1)
+    const lesson = file.lesson as VideoLesson
+    expect(lesson.soundness).toBe('sound')
+    expect(lesson.attack).toHaveLength(1)
     // The recorded note claims a knight on e5 that is not there.
-    expect(file.lesson!.attack[0]!.moves[2]!.note.tr).toBe('Fil, d8 karesinde taş alır (Bxd8).')
+    expect(lesson.attack[0]!.moves[2]!.note.tr).toBe('Fil, d8 karesinde taş alır (Bxd8).')
     const index = readLessonIndex(await readJson(join(out, 'index.json')))
     expect(index.ok && index.value.lessons.map((l) => l.id)).toContain('yt-elephantAAA')
     expect(index.ok && index.value.lessons.length).toBeGreaterThan(3)
+    // Publishing a trap must not push the plans out of the list.
+    expect(index.ok && index.value.lessons.some(isPlan)).toBe(true)
 
     const report = await readFile(join(out, 'report.md'), 'utf8')
     expect(report).not.toMatch(/@everyone|evil\.example|<img/)
