@@ -115,6 +115,10 @@ export const tr = {
   'analysis.count.mistake': '{count} hata',
   'analysis.count.inaccuracy': '{count} hatalı hamle',
 
+  'puzzles.game.title': 'Bu maçtaki hataların',
+  'puzzles.game.back': 'Maça dön',
+  'puzzles.game.done': 'Bitti: {count} hatanın {correct} tanesini ilk denemede çözdün.',
+  'viewer.solveMistakes': 'Bu maçtaki {count} hatanı çöz',
   'puzzles.title': 'Hatalarımdan bulmacalar',
   'puzzles.open': 'Bulmacalar',
   'puzzles.loading': 'Bulmacalar hazırlanıyor…',

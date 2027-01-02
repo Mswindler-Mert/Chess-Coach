@@ -36,6 +36,7 @@ import {
 } from '../moveText'
 import { recurringClusterForPuzzle } from '../../core/training/recurringMistakes'
 import { formatRecurringClusterSignature } from '../gameViewModel'
+import { gameFromFocus } from '../puzzleFocus'
 import { usePuzzleAttempt, usePuzzleSession, type Answer, type OnAnswered } from '../puzzleSession'
 import { routeHref } from '../router'
 import { playMoveSan } from '../sound'
@@ -72,12 +73,18 @@ export function PuzzlePage({
   focus,
 }: {
   username: string
-  /** A phase to preselect, e.g. from the dashboard's weekly focus. */
+  /** What to practise: a phase, a motif, a rival or one game's mistakes. */
   focus?: string
 }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <PuzzleTrainer username={username} initialFilter={filterFromFocus(focus)} />
+  return (
+    <PuzzleTrainer
+      username={username}
+      initialFilter={filterFromFocus(focus)}
+      gameId={gameFromFocus(focus)}
+    />
+  )
 }
 
 function filterFromFocus(focus: string | undefined): PuzzleFilter {
@@ -89,9 +96,12 @@ function filterFromFocus(focus: string | undefined): PuzzleFilter {
 function PuzzleTrainer({
   username,
   initialFilter,
+  gameId,
 }: {
   username: string
   initialFilter: PuzzleFilter
+  /** Only this game's mistakes; the filters and statistics stay hidden then. */
+  gameId?: string
 }) {
   const [filter, setFilter] = useState<PuzzleFilter>(initialFilter)
   const {
@@ -110,7 +120,7 @@ function PuzzleTrainer({
     onPrev,
     onNext,
     resetHistory,
-  } = usePuzzleSession(username, filter)
+  } = usePuzzleSession(username, filter, undefined, gameId)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [srOpen, setSrOpen] = useState(false)
   const [patterns, setPatterns] = useState<ErrorPattern[]>([])
@@ -151,12 +161,13 @@ function PuzzleTrainer({
     resetHistory()
   }
 
+  const gameHref = gameId ? routeHref({ name: 'game', username, id: gameId }) : undefined
   const back = (
     <a
-      href={routeHref({ name: 'games', username })}
+      href={gameHref ?? routeHref({ name: 'games', username })}
       className="self-start text-sm text-emerald-400 hover:underline"
     >
-      ← {t('nav.backToGames')}
+      ← {gameHref ? t('puzzles.game.back') : t('nav.backToGames')}
     </a>
   )
 
@@ -186,7 +197,13 @@ function PuzzleTrainer({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <header className="flex min-w-0 flex-col gap-2">
+      {gameId && (
+        <header className="flex flex-col gap-1">
+          {back}
+          <h1 className="text-2xl font-bold">{t('puzzles.game.title')}</h1>
+        </header>
+      )}
+      <header className="flex min-w-0 flex-col gap-2" hidden={Boolean(gameId)}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="min-w-0 break-words text-2xl font-bold">{t('puzzles.title')}</h1>
@@ -266,7 +283,7 @@ function PuzzleTrainer({
         </div>
       )}
 
-      {topRecurring && (
+      {topRecurring && !gameId && (
         <section className="flex flex-col gap-1.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -314,6 +331,8 @@ function PuzzleTrainer({
           canPrev={canPrev}
           canNext={canNext}
           session={session}
+          goal={gameId ? filtered : SESSION_GOAL}
+          gameHref={gameHref}
           pattern={patternOf(current.id, patterns)}
           onPracticePattern={(motif) => onFilter({ ...filter, motif })}
           onAnswered={onAnswered}
@@ -433,6 +452,8 @@ function PuzzleBoard({
   canPrev,
   canNext,
   session,
+  goal,
+  gameHref,
   pattern,
   onPracticePattern,
   onAnswered,
@@ -449,6 +470,10 @@ function PuzzleBoard({
   canPrev: boolean
   canNext: boolean
   session: { correct: number; total: number; streak: number }
+  /** Puzzles in this round. */
+  goal: number
+  /** When solving one game's mistakes: back to that game after the last one. */
+  gameHref?: string
   /** The repeating mistake this puzzle belongs to, if any. */
   pattern: ErrorPattern | null
   onPracticePattern: (motif: Motif) => void
@@ -733,8 +758,8 @@ function PuzzleBoard({
   }
 
   const moveNumber = Math.ceil(puzzle.ply / 2)
-  const goalReached = session.total >= SESSION_GOAL
-  const progressPct = Math.min(100, (session.total / SESSION_GOAL) * 100)
+  const goalReached = session.total >= goal
+  const progressPct = Math.min(100, (session.total / goal) * 100)
 
   return (
     <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
@@ -1040,11 +1065,13 @@ function PuzzleBoard({
         <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
             <span className={`font-semibold ${goalReached ? 'text-amber-300' : 'text-slate-200'}`}>
-              {session.total < SESSION_GOAL
-                ? t('puzzles.sessionProgress', { done: session.total, goal: SESSION_GOAL })
-                : session.total === SESSION_GOAL
-                  ? t('puzzles.sessionGoalDone')
-                  : `${t('puzzles.sessionGoalDone')} · ${t('puzzles.sessionCount', { count: session.total })}`}
+              {session.total < goal
+                ? t('puzzles.sessionProgress', { done: session.total, goal })
+                : gameHref
+                  ? t('puzzles.game.done', { correct: session.correct, count: goal })
+                  : session.total === goal
+                    ? t('puzzles.sessionGoalDone')
+                    : `${t('puzzles.sessionGoalDone')} · ${t('puzzles.sessionCount', { count: session.total })}`}
             </span>
             {session.streak >= 2 && (
               <span className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
@@ -1152,7 +1179,15 @@ function PuzzleBoard({
         />
 
         <div className="flex flex-wrap gap-2">
-          {(done || answer.status === 'error') && (
+          {done && gameHref && !canNext && (
+            <a
+              href={gameHref}
+              className="grid min-h-12 w-full place-items-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white transition-colors hover:bg-emerald-500 sm:w-auto sm:flex-1"
+            >
+              {t('puzzles.game.back')}
+            </a>
+          )}
+          {(done || answer.status === 'error') && (!gameHref || canNext) && (
             <button
               type="button"
               disabled={!canNext}

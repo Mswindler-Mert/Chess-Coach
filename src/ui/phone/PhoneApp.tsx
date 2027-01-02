@@ -9,6 +9,7 @@ import { HistoryScreen } from './HistoryScreen'
 import { MoreScreen } from './MoreScreen'
 import { BackButton, Notice, TabBar, type Tab } from './parts'
 import { SettingsScreen } from './SettingsScreen'
+import { gameFromFocus } from '../puzzleFocus'
 import { puzzleFromFocus } from './solveText'
 import { SolveScreen } from './SolveScreen'
 import { TodayScreen } from './TodayScreen'
@@ -104,6 +105,7 @@ function PhoneScreens({
               key={route.focus ?? ''}
               username={username}
               puzzleId={puzzleFromFocus(route.focus)}
+              gameId={gameFromFocus(route.focus)}
               backHref={hubHref}
             />
           </div>

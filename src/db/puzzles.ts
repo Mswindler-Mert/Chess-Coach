@@ -19,12 +19,12 @@ export interface PuzzleSet {
 
 /**
  * Puzzles from the analysed games that match the shared filter (tempos + date range),
- * plus any saved Sparring Arena games.
+ * plus any saved Sparring Arena games. With `gameId`, only that game's, whatever the filter is.
  */
 export async function loadPuzzles(
   username: string,
   now: number,
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; gameId?: string },
 ): Promise<PuzzleSet> {
   const signal = options?.signal
   throwIfAborted(signal)
@@ -32,7 +32,9 @@ export async function loadPuzzles(
   throwIfAborted(signal)
   const filtered = applyGameFilter(games, filter, now)
   const seen = new Set(filtered.map((g) => g.id))
-  const eligible = [...filtered, ...games.filter((g) => isSparringGameId(g.id) && !seen.has(g.id))]
+  const eligible = options?.gameId
+    ? games.filter((g) => g.id === options.gameId)
+    : [...filtered, ...games.filter((g) => isSparringGameId(g.id) && !seen.has(g.id))]
   const analyses = await analysisStore.getMany(
     username,
     eligible.map((g) => g.id),

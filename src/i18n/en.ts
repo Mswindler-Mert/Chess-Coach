@@ -120,6 +120,10 @@ export const en: Record<MessageKey, string> = {
   'analysis.count.mistake': '{count|# mistake|# mistakes}',
   'analysis.count.inaccuracy': '{count|# inaccuracy|# inaccuracies}',
 
+  'puzzles.game.title': 'Your mistakes in this game',
+  'puzzles.game.back': 'Back to the game',
+  'puzzles.game.done': 'Done: {correct} of {count} solved on the first try.',
+  'viewer.solveMistakes': 'Solve your {count|mistake|# mistakes} from this game',
   'puzzles.title': 'Puzzles from my mistakes',
   'puzzles.open': 'Puzzles',
   'puzzles.loading': 'Preparing puzzles…',
