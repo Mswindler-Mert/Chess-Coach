@@ -3,13 +3,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { attacks, checkArrows, inCheck, wayMoves } from '../../core/kids/attack'
 import { colorAt, type KidMove } from '../../core/kids/board'
 import type { GameState, KidGame } from '../../core/kids/game'
-import { withRound, type KidProgress } from '../../core/kids/progress'
+import { withRound, type KidProgress, type KidProgressMap } from '../../core/kids/progress'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate } from '../router'
 import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
+import { playKid } from './sounds'
 import type { UpdateKid } from './useKidProgress'
 import { today } from './useToday'
 
@@ -18,6 +19,7 @@ const LYNX_MS = 900
 
 export interface GameProps {
   id: string
+  all: KidProgressMap
   progress: KidProgress | undefined
   update: UpdateKid
 }
@@ -78,6 +80,7 @@ export function GameScreen<S extends GameState>({
     setRefused(null)
     if (next.result) {
       const won = next.result === 'white'
+      if (won) playKid('finish', 0.15)
       // Without a win the first round is followed by another one.
       const over = won || open || (progress?.lostRounds ?? 0) > 0
       journal.result(won ? 'won' : next.result === 'black' ? 'lost' : 'draw', over)
@@ -174,6 +177,7 @@ export function GameScreen<S extends GameState>({
       steps={look.status?.(state)}
       board={
         <KidBoard
+          key={round}
           id="kid-game"
           board={board}
           active={moving}

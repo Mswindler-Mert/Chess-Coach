@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { routeHref } from '../router'
 import { FOX, FOX_FACE, LYNX, PlaySceneContext, SCENES, type FoxPose, type Scene } from './art'
 import { useKidLayout } from './layout'
+import { STAR_S } from './sounds'
 import { STAR_PATH } from './star'
 import { u } from './units'
 import { canRead, repeat, useReading, useVoice } from './voice'
@@ -19,11 +20,12 @@ export function SceneImage({ scene }: { scene: Scene }) {
 export function StarRow({
   stars,
   size,
-  empty = '#0b2244',
+  pop = false,
 }: {
   stars: Stars
   size: number
-  empty?: string
+  /** They come up one after the other, in time with `playStars`. */
+  pop?: boolean
 }) {
   return (
     <span style={{ display: 'flex', justifyContent: 'center', gap: u(size * 0.1) }}>
@@ -32,15 +34,17 @@ export function StarRow({
           key={i}
           aria-hidden="true"
           viewBox="0 0 24 24"
+          className={pop && on ? 'kid-star-pop' : undefined}
           style={{
             width: u(size),
             height: u(size),
             translate: `0 ${i === 1 ? u(-size * 0.16) : '0'}`,
+            animationDelay: `${STAR_S[i]}s`,
           }}
         >
           <path
             d={STAR_PATH}
-            fill={on ? '#ffcf3f' : empty}
+            fill={on ? '#ffcf3f' : '#0b2244'}
             stroke={on ? (size > 40 ? '#c08a00' : '#7a5a00') : '#c3d7f2'}
             strokeWidth="1.8"
             strokeLinejoin="round"
@@ -80,7 +84,6 @@ export function CloseLink() {
   )
 }
 
-/** Plays the recording of a sentence; nothing is drawn while there is none. */
 /** Reads the screen once more. Only there when something on it has been recorded. */
 export function ListenButton({ lines }: { lines: readonly KidLine[] }) {
   if (!canRead(useVoice(), lines)) return null
@@ -102,8 +105,8 @@ export function ListenButton({ lines }: { lines: readonly KidLine[] }) {
 }
 
 /** Has something read that is not in a `PlayFrame`. */
-export function Reading({ title, line }: { title: KidLine; line: KidLine }) {
-  useReading({ title, turn: '', lines: [line] })
+export function Reading({ title, lines }: { title: KidLine; lines: readonly KidLine[] }) {
+  useReading({ title, turn: '', lines })
   return null
 }
 

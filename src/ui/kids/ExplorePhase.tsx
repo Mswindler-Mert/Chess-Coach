@@ -6,6 +6,7 @@ import type { KidLine, KidStop } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
+import { playAnswer } from './sounds'
 
 /** "Try it out": move the pieces as you like and collect the lights. Nothing counts as wrong. */
 export function ExplorePhase({
@@ -22,6 +23,7 @@ export function ExplorePhase({
   const [selected, setSelected] = useState<Square | null>(null)
   const [say, setSay] = useState<KidLine>('kids.explore.say')
   const [hop, setHop] = useState<Square | null>(null)
+  const [run, setRun] = useState(0)
   const done = lights.length === 0
 
   const move = ({ from, to }: KidMove): boolean => {
@@ -32,6 +34,7 @@ export function ExplorePhase({
     const left = lights.filter((light) => light !== to)
     setBoard(play(board, { from, to }))
     setLights(left)
+    if (left.length === 0) playAnswer(true)
     setHop(left.length < lights.length ? to : null)
     setSay(left.length === 0 ? 'kids.explore.done' : 'kids.explore.say')
     setSelected(left.length === 0 ? null : to)
@@ -48,6 +51,7 @@ export function ExplorePhase({
   // The lights stay collected: only a stuck piece needs a fresh start.
   const restart = () => {
     setBoard(explore.board)
+    setRun(run + 1)
     setSelected(null)
     setHop(null)
     setSay('kids.explore.say')
@@ -60,6 +64,7 @@ export function ExplorePhase({
       pose={done ? 'jump' : 'stand'}
       board={
         <KidBoard
+          key={run}
           id="kid-explore"
           board={board}
           active

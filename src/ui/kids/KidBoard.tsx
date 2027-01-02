@@ -1,10 +1,12 @@
 import type { Square } from 'chess.js'
-import type { ReactElement, ReactNode } from 'react'
+import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { defaultArrowOptions } from 'react-chessboard'
 import { colorAt, toFen, typeAt, type KidMove, type Placement } from '../../core/kids/board'
+import { boardSound } from '../../core/kids/boardSound'
 import { VALUE } from '../../core/kids/exchange'
 import { Board } from '../Board'
 import { boardSize, useKidLayout } from './layout'
+import { playKid } from './sounds'
 import { STAR_PATH } from './star'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -63,11 +65,26 @@ const toArrow = ({ from, to }: KidMove, color: string) => ({
   color,
 })
 
+/** Pieces make a sound when they move; a new position (a new `key`) comes up silently. */
+function useBoardSound(board: Placement) {
+  const before = useRef(board)
+  useEffect(() => {
+    const sound = boardSound(before.current, board)
+    before.current = board
+    if (sound) playKid(sound)
+  }, [board])
+}
+
+/**
+ * The board slides a piece wherever the same kind of piece turns up somewhere else. So a position
+ * that does not follow from the one before by a move needs a new `key`.
+ */
 export function KidBoard(props: KidBoardProps) {
   const { id, board, active = false, hop, arrow } = props
   const layout = useKidLayout()
   const calm = useReducedMotion()
   const size = boardSize(layout)
+  useBoardSound(board)
 
   return (
     <div className="kid-board" style={{ width: size, height: size }}>

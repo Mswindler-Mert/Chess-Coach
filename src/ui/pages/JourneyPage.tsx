@@ -3,6 +3,7 @@ import { journeyOf, type Journey, type Mark, type StopReport } from '../../core/
 import type { WrongTry } from '../../core/kids/visits'
 import { listKidVisits } from '../../db/kids'
 import { formatNumber, t } from '../../i18n'
+import { BackupPanel } from '../BackupPanel'
 import {
   leftAt,
   markText,
@@ -13,6 +14,7 @@ import {
   summaryText,
   triedText,
 } from '../journeyText'
+import { keepStorage } from '../kids/keep'
 import { MiniBoard } from '../MiniBoard'
 import { navigate } from '../router'
 
@@ -27,6 +29,7 @@ const MAX_BOARDS = 3
 /** How the kids mode is going, for the grown-up: where it was hard, where it was dull. */
 export function JourneyPage() {
   const [journey, setJourney] = useState<Journey | null>(null)
+  const [kept, setKept] = useState(true)
 
   useEffect(() => {
     let current = true
@@ -34,6 +37,7 @@ export function JourneyPage() {
       // No database (private window): the same as nothing played.
       .catch(() => [])
       .then((visits) => current && setJourney(journeyOf(visits, Date.now())))
+    void keepStorage().then((keeps) => current && setKept(keeps))
     return () => {
       current = false
     }
@@ -73,6 +77,15 @@ export function JourneyPage() {
             </ul>
           </>
         ))}
+      {/* Without a Chess.com name this page is the only way to the backup. */}
+      {journey && (
+        <section className="flex flex-col gap-3">
+          {journey.stops.length > 0 && !kept && (
+            <p className="text-sm text-slate-300">{t('journey.keep')}</p>
+          )}
+          <BackupPanel onImported={() => window.location.reload()} />
+        </section>
+      )}
       <p className="text-sm text-slate-400">{t('journey.private')}</p>
     </div>
   )

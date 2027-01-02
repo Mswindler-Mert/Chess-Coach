@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { armyOf, nextStar } from '../../core/kids/army'
 import { KID_PATH, nodeOf, REGIONS, type NodeId } from '../../core/kids/path'
 import {
   isCamping,
@@ -15,7 +16,8 @@ import { isBuilt, stopOf } from '../../core/kids/stops'
 import type { KidLine, RegionId } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate, routeHref } from '../router'
-import { FOX, SCENES } from './art'
+import { ArmyShelf } from './ArmyShelf'
+import { FOX, FOX_FACE, SCENES } from './art'
 import { useKidLayout } from './layout'
 import { NODE_SPOTS, REGION_VIEW, roadPath, type Point } from './mapLayout'
 import { KidButton, SceneImage, StarIcon, StarRow, Reading } from './parts'
@@ -36,7 +38,8 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
   const layout = useKidLayout()
   const next = nextNode(all)
   const home = next?.id ?? 'first-game'
-  const [chosen, setChosen] = useState<NodeId>(home)
+  // At the end of the road: the first stop that still has a star to give.
+  const [chosen, setChosen] = useState<NodeId>(next?.id ?? nextStar(all) ?? home)
   const region = nodeOf(chosen)!.region
 
   const goRegion = (to: RegionId) => setChosen(next?.region === to ? next.id : inRegion(to)[0]!.id)
@@ -85,6 +88,9 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
           <div style={{ position: 'absolute', right: u(32), top: u(24) }}>{starPill}</div>
           <div style={{ position: 'absolute', left: u(320), top: u(92), width: u(640) }}>
             {card}
+            <div style={{ marginTop: u(12) }}>
+              <ArmyShelf army={armyOf(all)} size={50} />
+            </div>
           </div>
         </div>
       </>
@@ -190,6 +196,16 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
           </button>
         </div>
         {starPill}
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          inset: `${u(60)} 0 auto`,
+          textAlign: 'center',
+          lineHeight: 0,
+        }}
+      >
+        <ArmyShelf army={armyOf(all)} size={30} />
       </div>
       <div style={{ position: 'absolute', inset: 'auto 0 0', height: u(TALL_CARD) }}>{card}</div>
     </>
@@ -382,6 +398,8 @@ function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBac
         : star
           ? t('kids.map.starGoal')
           : t(id === 'first-game' ? matchGoal(all[id]) : node.goal)
+  /** Before the first stop: what the journey is for. */
+  const begins = id === KID_PATH[0]!.id && !all[id]?.startedOn
   const play = all[id]?.save ? 'resume' : state === 'done' ? 'replay' : 'play'
 
   return (
@@ -401,13 +419,23 @@ function PlaceCard({ all, id, onBack }: { all: KidProgressMap; id: NodeId; onBac
         background: '#0b2244',
       }}
     >
-      <div style={{ flex: '1 1 0', minWidth: 0 }}>
-        <p style={{ fontSize: u(wide ? 28 : 23), fontWeight: 800, lineHeight: 1.2 }}>
-          {node.no === null ? t('kids.map.game', { name }) : `${node.no}. ${name}`}
-        </p>
-        <p style={{ color: '#dbe7f7', fontSize: u(wide ? 21 : 18), lineHeight: 1.3 }}>{text}</p>
-        {camping && <Reading title={node.name} line="kids.map.camp" />}
-      </div>
+      {begins ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(14), flex: '1 1 0' }}>
+          <div className="kid-face" style={{ width: u(64), height: u(64) }}>
+            <img src={FOX_FACE.stand} alt="" />
+          </div>
+          <p style={{ fontSize: u(wide ? 25 : 18), lineHeight: 1.25 }}>{t('kids.map.table')}</p>
+          <Reading title="kids.map.table" lines={[]} />
+        </div>
+      ) : (
+        <div style={{ flex: '1 1 0', minWidth: 0 }}>
+          <p style={{ fontSize: u(wide ? 28 : 23), fontWeight: 800, lineHeight: 1.2 }}>
+            {node.no === null ? t('kids.map.game', { name }) : `${node.no}. ${name}`}
+          </p>
+          <p style={{ color: '#dbe7f7', fontSize: u(wide ? 21 : 18), lineHeight: 1.3 }}>{text}</p>
+          {camping && <Reading title={node.name} lines={['kids.map.camp']} />}
+        </div>
+      )}
       {(open || (id !== before?.id && before)) && (
         <div
           style={{ display: 'flex', flex: 'none', gap: u(12), minWidth: wide ? u(170) : undefined }}

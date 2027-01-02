@@ -1,7 +1,7 @@
 import type { Square } from 'chess.js'
 import { useEffect, useState } from 'react'
 import { checkArrows } from '../../core/kids/attack'
-import { play, type Placement } from '../../core/kids/board'
+import { play, toFen, type Placement } from '../../core/kids/board'
 import type { KidLine, WatchStep } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { KidBoard } from './KidBoard'
@@ -14,6 +14,8 @@ const READ_MS = 900
 const LONGEST_MS = 8000
 
 interface Frame {
+  /** Goes up when the pieces are set up anew instead of moving. */
+  scene: number
   say: KidLine
   board: Placement
   from?: Square
@@ -25,13 +27,15 @@ interface Frame {
 /** Two pictures per step: the position with its sentence, then the move. */
 function framesOf(steps: readonly WatchStep[]): Frame[] {
   let board: Placement = {}
+  let scene = 0
   return steps.flatMap(({ say, board: own, move, marks, ms }) => {
+    if (own && toFen(own) !== toFen(board)) scene++
     board = own ?? board
-    if (!move) return [{ say, board, marks, ms }]
+    if (!move) return [{ scene, say, board, marks, ms }]
     const [from, to] = move
-    const before: Frame = { say, board, from, ms: READ_MS }
+    const before: Frame = { scene, say, board, from, ms: READ_MS }
     board = play(board, { from, to })
-    return [before, { say, board, to, marks, ms: Math.max(600, ms - READ_MS) }]
+    return [before, { scene, say, board, to, marks, ms: Math.max(600, ms - READ_MS) }]
   })
 }
 
@@ -53,6 +57,7 @@ export function WatchPhase({
 }) {
   const [frames] = useState(() => framesOf(steps))
   const [at, setAt] = useState(0)
+  const [run, setRun] = useState(0)
   const frame = frames[at]!
   const over = at === frames.length - 1
   const next = frames[at + 1]?.say
@@ -78,6 +83,7 @@ export function WatchPhase({
       pose="show"
       board={
         <KidBoard
+          key={`${run}:${frame.scene}`}
           id="kid-watch"
           board={frame.board}
           selected={frame.from ?? frame.to}
@@ -89,7 +95,13 @@ export function WatchPhase({
       foot={
         <>
           {over && (
-            <KidButton small onClick={() => setAt(0)}>
+            <KidButton
+              small
+              onClick={() => {
+                setAt(0)
+                setRun(run + 1)
+              }}
+            >
               {t('kids.watchAgain')}
             </KidButton>
           )}

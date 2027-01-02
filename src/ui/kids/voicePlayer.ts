@@ -48,10 +48,17 @@ export class VoicePlayer {
   /** Refused by the browser before the first tap. */
   private waiting: readonly KidLine[] | null = null
   private trusted = false
+  private readonly onSpeaking: (speaking: boolean) => void
 
-  constructor(speaker: Speaker, load: (line: KidLine) => Promise<string | null>) {
+  constructor(
+    speaker: Speaker,
+    load: (line: KidLine) => Promise<string | null>,
+    /** Called when a sentence begins to sound and when it ends. */
+    onSpeaking: (speaking: boolean) => void = () => undefined,
+  ) {
     this.speaker = speaker
     this.load = load
+    this.onSpeaking = onSpeaking
   }
 
   stop(): void {
@@ -108,6 +115,7 @@ export class VoicePlayer {
         this.finish = null
         this.speaker.onended = null
         this.speaker.onerror = null
+        this.onSpeaking(false)
         resolve(ending)
       }
       this.finish = done
@@ -118,6 +126,7 @@ export class VoicePlayer {
       this.speaker.play().then(
         () => {
           this.trusted = true
+          if (this.finish === done) this.onSpeaking(true)
         },
         (error: unknown) => {
           if (this.finish !== done) return

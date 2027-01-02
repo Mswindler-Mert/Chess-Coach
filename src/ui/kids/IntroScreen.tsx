@@ -5,6 +5,7 @@ import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame } from './parts'
+import { playKid } from './sounds'
 
 const START = place('Kg1 Re1', 'Kg8 Pf7 Pg7 Ph7')
 const WIN: KidMove = { from: 'e1', to: 'e8' }
@@ -24,6 +25,7 @@ export function IntroScreen({ onDone }: { onDone: () => void }) {
     }
     setBoard(play(board, WIN))
     setSay('kids.intro.win')
+    playKid('finish', 0.15)
     return true
   }
 

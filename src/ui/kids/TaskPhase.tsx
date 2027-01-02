@@ -45,6 +45,7 @@ import { t } from '../../i18n'
 import { useJournal } from './journal'
 import { KidBoard } from './KidBoard'
 import { KidButton, PlayFrame, Steps } from './parts'
+import { playAnswer } from './sounds'
 
 /** Time between the moves that explain a tapped answer. */
 const SHOW_MS = 650
@@ -210,6 +211,7 @@ export function TaskPhase({
     const next = right ? answerRight(session) : answerWrong(stop, session)
     const fast = !right && Date.now() - view.openedAt <= FAST_MS
     onSession(next)
+    playAnswer(right)
     if (right) journal.right()
     else {
       journal.wrong(fast, {

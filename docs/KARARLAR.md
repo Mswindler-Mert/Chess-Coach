@@ -1163,3 +1163,18 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   `kid-voice` önbelleğine iner; sonra internetsiz de çalar. Mobil bağlantıda ve veri tasarrufunda yalnız gereken ses iner.
 - **Dokunmadan ses vermeyen tarayıcılar:** tek bir ses öğesi kullanılır, ilk dokunuşta sessiz bir parça çalıp izin alır,
   bekleyen cümleyi ardından okur.
+
+### Çocuk modu, oyun hissi (2027-01-02)
+
+- **Kalıcı kayıt (`keep.ts`):** çocuk modu açılınca tarayıcıdan kaydı silmemesi istenir. Söz vermezse yalnız büyüklerin ekranı
+  "ara sıra yedek al" der; çocuğa bir şey yazılmaz. Yedek kutusu bu ekranda hep durur, çünkü Chess.com adı girilmemiş bir
+  tablette yedeğe giden başka yol yoktur.
+- **Yalnız gerçek hamle kayar:** tahta, aynı cins taşı yeni yerinde görünce kaydırır. Hamleyle gelmeyen her yeni konum bu
+  yüzden `KidBoard`'a yeni bir `key` verir.
+- **Oyun sesleri (`kids/sounds.ts`, `boardSound.ts`):** taş, alma, şah, doğru, yanlış, yıldız ve durak sonu. Yanlışın sesi tek ve
+  yumuşaktır. Tilki konuşurken sesler kısılır. Tilkinin sesi ve oyun sesleri ayrı ayrı kapanır; ikisi de ana uygulamanın ses
+  ayarından bağımsızdır. Dokunmadan önce çalınamayan ses sonraya bırakılmaz, atılır.
+- **Ordu rafı (`army.ts`):** hikâyenin yerine geçer, ayrı slayt yoktur. Haritadaki altı yuva baştan boş görünür; ilk dört durak
+  taşlarını getirir, 16. durakta aynı ordu dizilir. Raf kayda yazılmaz, biten duraklardan hesaplanır.
+- **"Kaleye vardın" ekranı:** ilk maç ilk kez bitince, sonra yalnız yeni bir yıldız gelince açılır. Kaybeden de yolu bitirmiş
+  sayılır; cümle kazandığını söylemez. Ana düğme haritada yıldızı eksik ilk durağa götürür.

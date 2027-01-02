@@ -1,10 +1,11 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { t } from '../../i18n'
 import { navigate } from '../router'
 import { FOX } from './art'
 import { useKidLayout } from './layout'
 import { KidButton, SceneImage } from './parts'
 import { rememberKids } from './profile'
+import { playKid, setKidSounds, useKidSounds } from './sounds'
 import { u } from './units'
 import { setVoice, useVoice } from './voice'
 
@@ -12,17 +13,16 @@ export function TitleScreen({ introDone }: { introDone: boolean }) {
   const { wide } = useKidLayout()
   const [leaving, setLeaving] = useState(false)
   const voice = useVoice()
-  const pill: CSSProperties = {
-    position: 'absolute',
-    top: u(16),
-    zIndex: 1,
+  const sounds = useKidSounds()
+  const pill = {
     minHeight: u(44),
-    padding: `0 ${u(18)}`,
+    padding: `0 ${u(wide ? 18 : 14)}`,
     border: 0,
     color: '#dbe7f7',
-    fontSize: u(wide ? 18 : 16),
+    fontSize: u(wide ? 18 : 15),
     cursor: 'pointer',
   }
+  const state = (on: boolean) => ({ state: t(on ? 'kids.sound.on' : 'kids.sound.off') })
   return (
     <>
       <SceneImage scene="title" />
@@ -30,21 +30,47 @@ export function TitleScreen({ introDone }: { introDone: boolean }) {
         type="button"
         onClick={() => setLeaving(true)}
         className="kid-pill"
-        style={{ ...pill, right: u(16) }}
+        style={{ ...pill, position: 'absolute', top: u(16), right: u(16), zIndex: 1 }}
       >
         {t('kids.exit')}
       </button>
-      {/* Without recordings there is nothing to switch off. */}
-      {voice.files.size > 0 && (
+      <div
+        style={{
+          position: 'absolute',
+          top: u(16),
+          left: u(16),
+          zIndex: 1,
+          display: 'flex',
+          flexDirection: wide ? 'row' : 'column',
+          alignItems: 'flex-start',
+          gap: u(8),
+        }}
+      >
         <button
           type="button"
-          onClick={() => setVoice(!voice.on)}
+          aria-pressed={sounds}
+          onClick={() => {
+            setKidSounds(!sounds)
+            playKid('move')
+          }}
           className="kid-pill"
-          style={{ ...pill, left: u(16) }}
+          style={pill}
         >
-          {t(voice.on ? 'kids.sound.on' : 'kids.sound.off')}
+          {t('kids.sound.effects', state(sounds))}
         </button>
-      )}
+        {/* Without recordings there is nothing to switch off. */}
+        {voice.files.size > 0 && (
+          <button
+            type="button"
+            aria-pressed={voice.on}
+            onClick={() => setVoice(!voice.on)}
+            className="kid-pill"
+            style={pill}
+          >
+            {t('kids.sound.voice', state(voice.on))}
+          </button>
+        )}
+      </div>
       <h1
         style={{
           position: 'absolute',

@@ -90,4 +90,5 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Kale bölgesi: orduyu dizme ve ilk maç.
 - [x] Büyükler için "Çocuğun yolculuğu": süre, takılınan ve sıkılmış olabilecek yerler.
 - [x] Ses altyapısı: `npm run voice` ile eklenen kayıtlar çalar, internetsiz de.
+- [x] Oyun hissi: kalıcı kayıt, oyun sesleri, ordu rafı, "Kaleye vardın" ekranı.
 - [ ] Seslendirme kayıtları (lisansı uygun bir ses seçilince).

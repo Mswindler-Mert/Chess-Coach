@@ -16,9 +16,11 @@ import { PlaySceneContext } from './art'
 import { IntroScreen } from './IntroScreen'
 import { Game } from './Game'
 import { JournalContext, useRecorder } from './journal'
+import { keepStorage } from './keep'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
 import { MapScreen } from './MapScreen'
 import { rememberKids } from './profile'
+import { wakeKidSounds } from './sounds'
 import { StopScreen } from './StopScreen'
 import { TitleScreen } from './TitleScreen'
 import { isTrial } from './trial'
@@ -48,7 +50,18 @@ export function KidsApp({ route }: { route: KidsRoute }) {
   useFreeRotation()
   useVoiceFiles()
   useEffect(() => {
-    if (!isTrial()) rememberKids(true)
+    if (isTrial()) return
+    rememberKids(true)
+    // Weeks of play are in here; the grown-up's page tells when the browser does not promise.
+    void keepStorage()
+  }, [])
+  useEffect(() => {
+    document.addEventListener('pointerdown', wakeKidSounds, true)
+    document.addEventListener('pointerup', wakeKidSounds, true)
+    return () => {
+      document.removeEventListener('pointerdown', wakeKidSounds, true)
+      document.removeEventListener('pointerup', wakeKidSounds, true)
+    }
   }, [])
 
   return (
@@ -149,7 +162,7 @@ function Visit({
         {stop ? (
           <StopScreen stop={stop} star={star} all={all} update={update} />
         ) : (
-          <Game id={id} progress={all[id]} update={update} />
+          <Game id={id} all={all} progress={all[id]} update={update} />
         )}
       </PlaySceneContext>
     </JournalContext>

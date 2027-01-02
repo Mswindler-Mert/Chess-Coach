@@ -22,6 +22,7 @@ import { KidBoard } from './KidBoard'
 import { boardSize, useKidLayout } from './layout'
 import { KidButton, PlayFrame } from './parts'
 import { PieceIcon } from './PieceIcon'
+import { playAnswer } from './sounds'
 
 /** How long the wrong pieces, or a pair put right, stay in view. */
 const SETTLE_MS = 1800
@@ -52,10 +53,14 @@ export function SetupPhase({
   const journal = useJournal()
   useEffect(() => journal.at(`setup-${round + 1}`), [journal, round])
   useEffect(() => {
-    if (wrong.length > 0) journal.wrong(false)
+    if (wrong.length === 0) return
+    journal.wrong(false)
+    playAnswer(false)
   }, [journal, wrong])
   useEffect(() => {
-    if (done) journal.right()
+    if (!done) return
+    journal.right()
+    playAnswer(true)
   }, [journal, done])
 
   useEffect(() => {

@@ -24,10 +24,11 @@ import {
   undo,
   type Match,
 } from '../../core/kids/match'
-import { withMatch, withSave } from '../../core/kids/progress'
+import { starCount, starsOf, withMatch, withSave } from '../../core/kids/progress'
 import type { KidLine } from '../../core/kids/types'
 import { t } from '../../i18n'
 import { navigate } from '../router'
+import { ArriveScreen } from './ArriveScreen'
 import { FOX_FACE, LYNX } from './art'
 import type { GameProps } from './GameScreen'
 import { useJournal } from './journal'
@@ -35,6 +36,7 @@ import { KidBoard } from './KidBoard'
 import { useKidLayout } from './layout'
 import { KidButton, PlayFrame } from './parts'
 import { PieceIcon } from './PieceIcon'
+import { playKid } from './sounds'
 import { today } from './useToday'
 
 const LYNX_MS = 1100
@@ -57,12 +59,17 @@ function refusal(board: Placement, { from, to }: KidMove): KidLine | null {
 }
 
 /** The first real game: from the first move to the end, with lantern and take-backs. */
-export function FirstGame({ id, progress, update }: GameProps) {
+export function FirstGame({ id, all, progress, update }: GameProps) {
   const [match, setMatch] = useState<Match>(() => {
     const save = progress?.save
     return save?.phase === 'match' && isPlayable(save.match) ? save.match : startMatch()
   })
-  const [firstTime] = useState(() => !progress?.finishedOn)
+  /** What the child had before this match. */
+  const [before, setBefore] = useState(progress)
+  const firstTime = !before?.finishedOn
+  /** Goes up with every new match. */
+  const [round, setRound] = useState(0)
+  const [arrived, setArrived] = useState(false)
   const [selected, setSelected] = useState<Square | null>(null)
   /** A piece of the lynx that shows where it looks. */
   const [looking, setLooking] = useState<Square | null>(null)
@@ -85,6 +92,7 @@ export function FirstGame({ id, progress, update }: GameProps) {
     calm()
     if (next.end) {
       const lost = next.end === 'mated'
+      if (hasWon(next)) playKid('finish', 0.15)
       journal.result(hasWon(next) ? 'won' : lost ? 'lost' : 'draw', true)
     } else if (next.moves.length > 0) journal.at('game')
     update(id, (p) =>
@@ -92,6 +100,18 @@ export function FirstGame({ id, progress, update }: GameProps) {
         ? withMatch(p, hasWon(next), today())
         : withSave(p, { phase: 'match', match: next }, today()),
     )
+  }
+
+  const startOver = () => {
+    // Until the castle has been shown, the next end still leads there.
+    if (arrived) setBefore(progress)
+    setArrived(false)
+    setRound(round + 1)
+    go(startMatch())
+  }
+  const playAgain = () => {
+    journal.again()
+    startOver()
   }
 
   const takeBack = () => {
@@ -147,6 +167,9 @@ export function FirstGame({ id, progress, update }: GameProps) {
     }
   }
 
+  if (arrived) return <ArriveScreen all={all} won={won} onAgain={playAgain} />
+  // The castle is reached once; later only a new star is worth a stop there.
+  const arrives = firstTime || starCount(starsOf(progress)) > starCount(starsOf(before))
   const worried = match.end ? !won : WORRIED.includes(match.say)
   const say = refused ?? (looking ? 'kids.ask.looks' : match.say)
   const says: KidLine[] = [say]
@@ -161,6 +184,7 @@ export function FirstGame({ id, progress, update }: GameProps) {
       steps={<Taken match={match} />}
       board={
         <KidBoard
+          key={round}
           id="kid-match"
           board={board}
           active={mine}
@@ -187,16 +211,13 @@ export function FirstGame({ id, progress, update }: GameProps) {
                 {t('kids.match.undo', { count: match.undos })}
               </KidButton>
             )}
-            <KidButton
-              small
-              onClick={() => {
-                journal.again()
-                go(startMatch())
-              }}
-            >
+            <KidButton small onClick={playAgain}>
               {t('kids.match.again')}
             </KidButton>
-            <KidButton main onClick={() => navigate({ name: 'kids', view: 'map' })}>
+            <KidButton
+              main
+              onClick={() => (arrives ? setArrived(true) : navigate({ name: 'kids', view: 'map' }))}
+            >
               {t('kids.continue')}
             </KidButton>
           </>
@@ -220,7 +241,7 @@ export function FirstGame({ id, progress, update }: GameProps) {
                 {t('kids.match.accept')}
               </KidButton>
             ) : (
-              <Restart waits={match.moves.length < 2} onClick={() => go(startMatch())} />
+              <Restart waits={match.moves.length < 2} onClick={startOver} />
             )}
           </>
         )

@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { nextWords, recordingsOf, type Heard, type Shown } from '../../core/kids/spoken'
 import type { KidLine } from '../../core/kids/types'
 import { getLanguage, t, type Language } from '../../i18n'
+import { duckSounds } from './sounds'
 import { VoicePlayer } from './voicePlayer'
 
 /**
@@ -75,14 +76,18 @@ let source: string | null = null
 let player: VoicePlayer | null = null
 
 const getPlayer = (): VoicePlayer =>
-  (player ??= new VoicePlayer(new Audio(), async (line) => {
-    const file = state.files.get(t(line))
-    const sound = file && (await soundOf(file))
-    if (!sound) return null
-    if (source) URL.revokeObjectURL(source)
-    source = URL.createObjectURL(sound)
-    return source
-  }))
+  (player ??= new VoicePlayer(
+    new Audio(),
+    async (line) => {
+      const file = state.files.get(t(line))
+      const sound = file && (await soundOf(file))
+      if (!sound) return null
+      if (source) URL.revokeObjectURL(source)
+      source = URL.createObjectURL(sound)
+      return source
+    },
+    duckSounds,
+  ))
 
 let heard: Heard | null = null
 let leaving: number | undefined
@@ -99,7 +104,8 @@ export function useReading({ title, turn, lines }: Shown): void {
   const key = lines.join()
   useEffect(() => {
     window.clearTimeout(leaving)
-    const next = nextWords(heard, { title, turn, lines: key.split(',') as KidLine[] })
+    const now = { title, turn, lines: key.split(',').filter(Boolean) as KidLine[] }
+    const next = nextWords(heard, now)
     heard = next.heard
     say(next.words)
   }, [title, turn, key])

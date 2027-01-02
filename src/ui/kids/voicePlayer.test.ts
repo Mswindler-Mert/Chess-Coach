@@ -34,11 +34,34 @@ describe('the voice of the fox', () => {
   let speaker: FakeSpeaker
   let player: VoicePlayer
   const missing = new Set<KidLine>()
+  let speaking: boolean[]
 
   beforeEach(() => {
     missing.clear()
+    speaking = []
     speaker = new FakeSpeaker()
-    player = new VoicePlayer(speaker, async (line) => (missing.has(line) ? null : line))
+    player = new VoicePlayer(
+      speaker,
+      async (line) => (missing.has(line) ? null : line),
+      (now) => speaking.push(now),
+    )
+  })
+
+  it('tells when it speaks and when it is done', async () => {
+    player.say([A])
+    await settle()
+    expect(speaking.at(-1)).toBe(true)
+    speaker.end()
+    await settle()
+    expect(speaking.at(-1)).toBe(false)
+  })
+
+  it('is no longer speaking when it is cut short', async () => {
+    player.say([A, B])
+    await settle()
+    player.stop()
+    await settle()
+    expect(speaking.at(-1)).toBe(false)
   })
 
   it('reads one sentence after the other', async () => {
