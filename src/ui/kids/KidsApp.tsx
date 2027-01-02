@@ -20,6 +20,7 @@ import { MapScreen } from './MapScreen'
 import { rememberKids } from './profile'
 import { StopScreen } from './StopScreen'
 import { TitleScreen } from './TitleScreen'
+import { isTrial } from './trial'
 import { useKidProgress, type UpdateKid } from './useKidProgress'
 import { today } from './useToday'
 
@@ -43,7 +44,9 @@ export function KidsApp({ route }: { route: KidsRoute }) {
   const layout = useMeasuredLayout(room)
   const { all, update } = useKidProgress()
   useFreeRotation()
-  useEffect(() => rememberKids(true), [])
+  useEffect(() => {
+    if (!isTrial()) rememberKids(true)
+  }, [])
 
   return (
     <div

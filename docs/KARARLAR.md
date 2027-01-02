@@ -1126,3 +1126,9 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Yardım sayılı:** 5 fener (Vaşak'ın baktığı kareler), 3 geri alma; kaybedilen maç da geri alınabilir. 30. hamleden sonra 10
   puan geride kalan Vaşak teslim olmayı önerir, kabul etmek zorunlu değildir.
 - **Yıldızlar:** bitirmek 1., kazanmak 2., bir daha kazanmak 3. yıldız. Kaybetmek de yolculuğu bitirir.
+
+### Çocuk modu, deneme adresi (2027-01-02)
+
+- **`?deneme`** yalnız geliştirme sunucusunda çalışır (`npx vite --host`, sonra `/Chess-Coach/?deneme#/kids`): bütün yerler açık
+  gelir, kayıt okunmaz ve yazılmaz. Yayındaki sitede bu kapı yoktur.
+- Her yeri açan bir yedek dosyası gerçek kayda yüklenmemeli: geri yükleme birleştirir, biten durak bitmemiş olmaz.

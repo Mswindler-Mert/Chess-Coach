@@ -57,6 +57,17 @@ export const newProgress = (stopId: string): KidProgress => ({
   updatedAt: 0,
 })
 
+/**
+ * Every place finished on `day` with its first star: for looking around in the whole journey without
+ * playing it. Not for the child's own record.
+ */
+export const everythingOpen = (day: string): KidProgress[] =>
+  [INTRO_ID, ...KID_PATH.map((n) => n.id)].map((id) => ({
+    ...newProgress(id),
+    startedOn: day,
+    finishedOn: day,
+  }))
+
 export interface Stars {
   first: boolean
   second: boolean

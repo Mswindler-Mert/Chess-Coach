@@ -3,6 +3,7 @@ import { startMatch } from './match'
 import { KID_PATH } from './path'
 import {
   canSkip,
+  everythingOpen,
   isCamping,
   mergeKidProgress,
   newProgress,
@@ -39,6 +40,20 @@ describe('the path', () => {
     expect(nodeState(two, 'queen-king')).toBe('done')
     expect(nodeState(two, 'knight')).toBe('current')
     expect(nextNode(finished(KID_PATH.length))).toBeNull()
+  })
+})
+
+describe('looking around', () => {
+  const all = Object.fromEntries(everythingOpen(MON).map((p) => [p.stopId, p]))
+
+  it('has every place open, on the same day too', () => {
+    expect(KID_PATH.filter(({ id }) => nodeState(all, id) !== 'done')).toEqual([])
+    expect(KID_PATH.filter(({ id }) => isCamping(all, id, MON))).toEqual([])
+  })
+  it('makes records that a backup takes as they are', () => {
+    for (const record of everythingOpen(MON)) {
+      expect(readKidProgress(record)).toEqual(record)
+    }
   })
 })
 
