@@ -130,9 +130,14 @@ function NoPuzzles({
               : t('phone.solve.noGames')
       }
       action={
-        <a href={routeHref({ name: 'overview', username })} className="ph-btn">
-          {t('phone.solve.toToday')}
-        </a>
+        <div className="flex flex-col gap-4">
+          <a href={routeHref({ name: 'pack', username })} className="ph-btn ph-btn-main">
+            {t('warmup.pack')}
+          </a>
+          <a href={routeHref({ name: 'overview', username })} className="ph-btn">
+            {t('phone.solve.toToday')}
+          </a>
+        </div>
       }
     />
   )

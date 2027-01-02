@@ -1101,6 +1101,13 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
 - **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
 
+### İlk dakika: tanıtım yerine bulmaca (2027-01-02)
+
+- İlk girişte 5 adımlık tanıtım kendiliğinden açılmaz; menüdeki "Tanıtımı tekrar göster" ile açılır.
+- Kişisel bulmacalar hazırlanırken (ölçüm: ilki yaklaşık 30 sn) Bugün ekranı paketten bulmaca önerir (`needsWarmup`).
+  İlk kişisel bulmaca çıkınca normal plana döner.
+- Bulmaca yokken gösterilen boş ekranlar da bulmaca paketine götürür.
+
 ### Video okuma zaman aşımı (2027-01-02)
 
 - **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).

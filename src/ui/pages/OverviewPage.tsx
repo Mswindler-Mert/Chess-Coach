@@ -5,7 +5,7 @@ import { opponentOf, type Game } from '../../core/games/model'
 import { summarize, type DashboardSummary } from '../../core/stats/dashboard'
 import type { PlayerDiagnosis } from '../../core/stats/diagnosis'
 import type { FourteenDayComparison, SkillRadarReport } from '../../core/stats/skills'
-import { DAILY_GOAL, type ActivityLog, type PlanItem } from '../../core/training/daily'
+import { DAILY_GOAL, needsWarmup, type ActivityLog, type PlanItem } from '../../core/training/daily'
 import { buildHeatmap, type HeatLevel } from '../../core/training/heatmap'
 import { isAbortError } from '../../core/util/chunked'
 import { listAnalysisSummaries, type AnalysisSummary } from '../../db/analyses'
@@ -275,7 +275,22 @@ function OverviewCockpit({ username }: { username: string }) {
             <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
               {t('overview.coachBox')}
             </span>
-            {plan === null ? (
+            {needsWarmup(plan ?? [], syncing || analyzing) && summaries.size < 2 ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-base font-semibold text-slate-100">{t('warmup.title')}</p>
+                  <p role="status" className="text-sm text-slate-400">
+                    {t('warmup.text')}
+                  </p>
+                </div>
+                <a
+                  href={routeHref({ name: 'pack', username })}
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500 sm:text-base"
+                >
+                  {t('warmup.cta')} →
+                </a>
+              </div>
+            ) : plan === null ? (
               <p className="text-sm text-slate-500">{t('app.loading')}</p>
             ) : firstItem ? (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
