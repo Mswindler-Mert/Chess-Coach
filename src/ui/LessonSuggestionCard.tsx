@@ -1,39 +1,13 @@
-import { useEffect, useState } from 'react'
 import { roleColor } from '../core/lessons/compile'
-import { startedLessons, suggestLesson, type LessonSuggestion } from '../core/lessons/progress'
-import { LESSON_PROGRESS_KEY, loadLessonIndex } from '../db/lessons'
-import { getGuideProgress } from '../db/openings'
-import { listPuzzleProgress } from '../db/puzzles'
 import { t } from '../i18n'
 import { localText, SOUNDNESS_STYLES } from './lessonStyles'
 import { MiniBoard } from './MiniBoard'
 import { routeHref } from './router'
+import { useLessonSuggestion } from './useLessonSuggestion'
 
 /** Today screen: one new trap lesson, or one whose review is due. Nothing when there is neither. */
 export function LessonSuggestionCard({ username, now }: { username: string; now: number }) {
-  const [suggestion, setSuggestion] = useState<LessonSuggestion | null>(null)
-
-  useEffect(() => {
-    let active = true
-    Promise.all([
-      loadLessonIndex(),
-      getGuideProgress(LESSON_PROGRESS_KEY),
-      listPuzzleProgress(username),
-    ]).then(
-      ([lessons, lines, progress]) => {
-        if (!active) return
-        const started = startedLessons(Object.keys(lines), progress)
-        setSuggestion(suggestLesson(lessons, started, progress, now))
-      },
-      () => {
-        // Offline before the first visit: the card is optional.
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [username, now])
-
+  const suggestion = useLessonSuggestion(username, now)
   if (!suggestion) return null
   const { kind, lesson, role } = suggestion
   return (

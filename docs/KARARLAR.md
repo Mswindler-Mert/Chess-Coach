@@ -991,6 +991,8 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Tema:** telefonun seçimi ayrı saklanır (`chess-coach:phone-theme`, `navy` ya da `carbon`), masaüstünün temasına karışmaz.
 - **Bugünün yolu:** `core/training/dailyPath.ts`. Günün oyun sonu dersi ve bakılan son oyun `settings`'te (`phoneDayLesson`,
   `phoneReviewedGame`); sadece bu cihaz ve o gün için, bu yüzden yedeğe **bilerek** girmez.
+- **Yeni ders kartı (2027-01-02):** Bugün'ün en üstünde, masaüstündeki kartla aynı seçim (`useLessonSuggestion`). Günün yoluna adım
+  olarak girmez, seriyi ve "Bugünlük tamam"ı etkilemez. 760 pikselden kısa ekranda tek satıra iner, "Başla" görünür kalır.
 - **Yeni bağımlılık `@fontsource-variable/baloo-2`:** onaylanan çizimin yazı tipi. Sadece telefon parçasında yüklenir, dışarıya istek atmaz.
 
 ### Bulmaca paketi (Lichess CC0, 2026-12-28)
