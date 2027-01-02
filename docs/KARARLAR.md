@@ -1101,6 +1101,21 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
 - **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
 - **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
 
+### Canlı deneme: istek, plan okuma, kanal taraması (2027-01-02)
+
+- **İstek yolu:** uygulamanın hazır formuyla tek istek (`ttsFmKZYA1w`, Grand Prix). 8 dakikada ders PR'ı açıldı ve isteğe cevap yazıldı;
+  listedeki durum "Hazırlanıyor" → "Onayını bekliyor" oldu. Liste GitHub'ın önbelleği yüzünden yaklaşık 1 dakika geriden gelir.
+- **Kanal taraması:** `_DMdumQEVAo`, `EP0oXPYJ2lU`, `FpHOKIZrO_Y` seçildi; üçünden de plan dersi çıktı (15 dakika). Üçü de ChesswithAkeem:
+  öteki üç kanalın son 14 gündeki Shorts olmayan videoları turnuva ve sohbet.
+- **Doğruluk:** derse giren 104 yarım hamlenin 104'ü videodaki tahtayla aynı (kareler tek tek karşılaştırıldı). 16 "sonra ne yapacaksın"
+  cümlesinin 16'sı videoda geçiyor. Kota: 4 video, model başına 6 istek (503 tekrarları dahil).
+- **Hata 1, olmayan açmaz:** iki okuma da 5. Bb5'te "c6 atını açmazlar" dedi; d7 piyonu yerindeyken açmaz yoktur. `checkNotes` artık açmaz
+  iddiasını tahtada arar, yoksa notu düz cümleyle değiştirir. Saklı okumaların açmazdan söz eden yaklaşık 100 notunda 3 iddiayı eledi, üçü de yanlıştı.
+- **Hata 2, derste olmayan hattı anlatan cümle:** metin bütün video için yazılıyor, denetimden geçmeyen hat ise derse girmiyor. Derste
+  oynanmayan numaralı hamleyi ("4. Ng5") anan cümle düşer, fikir ve kuralda ikinci okumanınki alınır (`fitTexts`). O da uymuyorsa metin
+  kalır; PR raporu derse girmeyen hatların adını yazar. Hamle numarası vermeden anılan hat ("Traxler ile") yakalanmaz, rapora bakmak gerekir.
+- **İstem sürümü 5:** fikir ve kuralda tek bir hat anılmaz; Türkçe metinde de İngilizce taş harfleri kullanılır. Yeni istem canlı denenmedi.
+
 ### Video okuma zaman aşımı (2027-01-02)
 
 - **Neden:** Node'un `fetch`'i yanıt başlığını en çok 300 saniye bekler (`UND_ERR_HEADERS_TIMEOUT`, kayıtta yalnız `fetch failed`).

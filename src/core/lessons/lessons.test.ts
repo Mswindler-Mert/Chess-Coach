@@ -136,6 +136,50 @@ describe('checkNotes', () => {
     ])
   })
 
+  describe('pins', () => {
+    /** Problems of a note on the last of `sans`, played from the start. */
+    const problemsAfter = (sans: string, tr: string, en = 'Fine.') => {
+      const moves = sans.split(' ').map((san) => ({ san, note: { tr: '-', en: '-' } }))
+      moves.at(-1)!.note = { tr, en }
+      const trapSide = moves.length % 2 === 1 ? 'white' : 'black'
+      const expanded = expandLesson({
+        ...shilling(),
+        trapSide,
+        setup: moves,
+        attack: [],
+        refute: [],
+      })
+      if (!expanded.ok) throw new Error(expanded.errors.join('; '))
+      return checkNotes(expanded.value).map((p) => p.message)
+    }
+    const falsePin = (language: string) => `${language}: tells of a pin that is not there`
+
+    it('finds a pin that the opponent’s own pawn rules out', () => {
+      // Read from a real video: the pawn is still on d7, between the knight and the king.
+      const line = 'e4 c5 Nc3 g6 f4 Bg7 Nf3 Nc6 Bb5'
+      const tr = 'Fili aktif b5 karesine getirir ve c6 atını şaha açmazlar.'
+      const en = 'Develop the bishop to b5 pinning the c6 knight.'
+      expect(problemsAfter(line, tr, en)).toEqual([falsePin('tr'), falsePin('en')])
+      // With the d-pawn gone the same words are true.
+      expect(problemsAfter('e4 c5 Nc3 d6 f4 Nc6 Nf3 Nf6 Bb5', tr, en)).toEqual([])
+    })
+
+    it('accepts pins against the king or queen, and words about ending or preventing one', () => {
+      const pinned = 'e4 e5 Nf3 d6 Bc4 Bg4'
+      expect(problemsAfter(pinned, 'Fil atı vezire açmaza alır.', 'Pins the knight.')).toEqual([])
+      expect(problemsAfter(`${pinned} h3`, 'At hâlâ açmazda.', 'It is still pinned.')).toEqual([])
+      expect(
+        problemsAfter('e4 e5 Nf3 d6 h3', 'Atın açmaza alınmasını önler.', 'Stops Bg4 pinning.'),
+      ).toEqual([])
+    })
+
+    it('asks the moved piece itself for the pin it is said to make', () => {
+      const line = 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 Nc6 Bb3'
+      expect(problemsAfter(line, 'Fil atı açmaza alır.')).toEqual([falsePin('tr')])
+      expect(problemsAfter(line, 'f3 atı açmazda.')).toEqual([])
+    })
+  })
+
   it('has a neutral fallback note for every move', () => {
     const expanded = expandLesson(shilling())
     if (!expanded.ok) throw new Error('unexpected')

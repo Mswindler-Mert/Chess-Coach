@@ -48,6 +48,8 @@ export interface CuratedLesson {
   lesson: Lesson
   /** What was left out on the way, for the person who approves the lesson. */
   dropped: string[]
+  /** Titles of a plan's lines that are not in the lesson; its texts may still speak of them. */
+  leftOut: string[]
   /** Notes that did not match the board and were replaced. */
   replaced: string[]
   moves: CheckedMove[]
