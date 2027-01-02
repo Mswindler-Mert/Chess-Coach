@@ -6,10 +6,17 @@ import {
   type EngineCheck,
   type LessonEvaluator,
 } from './engineCheck'
-import { expandAny, expandLesson, expandPlan, lessonContentHash } from './expand'
+import {
+  expandAny,
+  expandLesson,
+  expandPlan,
+  lessonContentHash,
+  type PlanLines,
+  type TrapLines,
+} from './expand'
 import { readAnyLesson } from './schema'
 import { checkNotes } from './textCheck'
-import type { Lesson, PlanLesson, VideoLesson } from './types'
+import type { Lesson } from './types'
 
 export interface LessonProblems {
   lesson: Lesson | null
@@ -30,15 +37,12 @@ export function checkLessonFile(input: unknown): LessonProblems {
   return { lesson, errors }
 }
 
-type PlayableTrap = Pick<VideoLesson, 'trapSide' | 'setup' | 'attack' | 'refute'>
-type PlayablePlan = Pick<PlanLesson, 'kind' | 'side' | 'setup' | 'lines'>
-
 /** Runs the engine check that fits the kind of lesson. */
 export async function engineCheckOf(
-  lesson: PlayableTrap | PlayablePlan,
+  lesson: TrapLines | PlanLines,
   evaluate: LessonEvaluator,
 ): Promise<{ ok: true; value: EngineCheck } | { ok: false; errors: string[] }> {
-  if ('kind' in lesson) {
+  if ('lines' in lesson) {
     const plan = expandPlan(lesson)
     return plan.ok
       ? { ok: true, value: await checkPlanWithEngine(plan.value, lesson.side, evaluate) }
@@ -52,7 +56,7 @@ export async function engineCheckOf(
 
 /** The engine lock on a lesson that already passed `checkLessonFile`. */
 export async function checkLessonWithEngine(
-  lesson: (PlayableTrap | PlayablePlan) & Pick<Lesson, 'soundness'>,
+  lesson: (TrapLines | PlanLines) & Pick<Lesson, 'soundness'>,
   evaluate: LessonEvaluator,
 ): Promise<string[]> {
   const check = await engineCheckOf(lesson, evaluate)

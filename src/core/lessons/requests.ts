@@ -58,10 +58,27 @@ const REASONS: readonly [RegExp, string][] = [
   [/already has a lesson/, 'Bu videonun dersi zaten var.'],
   [/is not public/, 'Video herkese açık değil ya da silinmiş.'],
   [/not a link/, 'Bu bir YouTube video linki değil.'],
-  [/does not show one clear trap/, 'Videoda tek ve net bir açılış tuzağı bulunamadı.'],
+  [
+    /does not show one clear trap or plan/,
+    'Videoda tek ve net bir açılış tuzağı ya da planı bulunamadı.',
+  ],
+  [/disagree on the lesson/, 'İki okuma videonun tuzak mı plan mı öğrettiğinde anlaşamadı.'],
+  [
+    /disagree on who plays the plan|share no whole line/,
+    'İki okuma açılışın aynı hamlelerini vermedi.',
+  ],
   [
     /readings disagree|share no correct answer/,
     'İki okuma aynı hamleleri vermedi. Videoda birden çok tuzak olabilir.',
+  ],
+  [
+    /plan has a better move/,
+    'Videoda öğretilen hamlelerden biri Stockfish’e göre yeterince iyi değil.',
+  ],
+  [/plan ends badly/, 'Videodaki plan Stockfish’e göre kötü bir konumla bitiyor.'],
+  [
+    /(?:setup|lines)\S* \S+: the other side blunders/,
+    'Videodaki plan ancak rakip büyük bir hata yaparsa işliyor.',
   ],
   [/refute: must have/, 'Video tuzağa karşı doğru cevabı göstermiyor.'],
   [/bait is not a real mistake/, 'Tuzağa düşüren hamle Stockfish’e göre gerçek bir hata değil.'],

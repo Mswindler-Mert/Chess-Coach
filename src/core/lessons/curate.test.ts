@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import config from '../../../config/video-lessons.json'
-import { agree, curateLesson, type CurationEngine } from './curate'
+import { agree, curateLesson } from './curate'
+import type { CurationEngine } from './draft'
 import { readDraft } from './schema'
 import type { LessonVideo } from './types'
 import {
@@ -17,12 +18,12 @@ const text = { tr: 'metin', en: 'text' }
 const moves = (sans: string) => sans.split(' ').map((san) => ({ san, note: text }))
 /** What a model would answer about the Blackburne Shilling trap. */
 const answer = (over: Record<string, unknown> = {}) => ({
-  found: true,
+  kind: 'trap',
   title: text,
   opening: text,
   idea: text,
   takeaway: text,
-  trapSide: 'black',
+  side: 'black',
   setup: moves('e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5'),
   attack: [{ title: text, moves: moves('Nxf7 Qxg2 Rf1 Qxe4+') }],
   refute: [
@@ -63,7 +64,7 @@ describe('readDraft', () => {
   })
 
   it('refuses "no trap", junk and extra instructions', () => {
-    for (const bad of [{ found: false }, null, 'text', [], answer({ setup: [] })]) {
+    for (const bad of [{ kind: 'none' }, null, 'text', [], answer({ setup: [] })]) {
       expect(readDraft(bad).ok).toBe(false)
     }
     const read = readDraft(answer({ soundness: 'sound', verification: { depth: 99 } }))
@@ -179,6 +180,17 @@ describe('agree (double reading)', () => {
 })
 
 describe('curateLesson', () => {
+  it('wants both readings to see the same kind of lesson', async () => {
+    const engine = {} as CurationEngine
+    const errors = async (...reads: unknown[]) => {
+      const result = await curateLesson(source, reads, engine, options)
+      return result.ok ? '' : result.errors.join()
+    }
+    expect(await errors(answer(), { kind: 'plan' })).toMatch(/disagree on the lesson: trap \/ plan/)
+    expect(await errors(answer(), { kind: 'none' })).toMatch(/^reading 2: .*clear trap or plan/)
+    expect(await errors(answer())).toMatch(/two readings/)
+  })
+
   const source: LessonVideo = { id: 'a'.repeat(11), title: 't', channel: 'c', publishedAt: null }
   const options = { promptVersion: 1, today: '2027-01-02' }
   /** An engine that calls every position equal, except after these moves (for the side to move). */
@@ -273,6 +285,26 @@ describe('choosing videos', () => {
       'trap_______',
       'newer______',
     ])
+  })
+
+  it('finds any opening, but not games and tournaments that mention one', () => {
+    // Titles the four channels really published.
+    const lessons = [
+      'Use The Grand Prix Attack to fight The Sicilian Defense',
+      'The Pirc Defense Is an Absolute Cheat Code',
+      'New INCREDIBLE Chess Opening: The Unicorn Attack!!!!',
+      'How to DESTROY the Italian Game With Black',
+      'İskoç Açılışı Nasıl Oynanır?',
+    ]
+    const others = [
+      'Magnus Carlsen, HIZLI ŞAMPİYONADA b3 OYNAYINCA Oyun Sabo Açılışına Çok Benzedi',
+      "My GM Mom Reacts To Gukesh's INCREDIBLE Attack!!!!! (Game 10 World Chess Championship)",
+      'CHESS SPEEDRUN FROM 100 to 2000 (Episode 1)',
+      'I Lost To My Boyfriend in Chess...',
+    ]
+    const videos = [...lessons, ...others].map((title, i) => video(`v${i}`, title))
+    const picked = selectVideos(videos, { ...real, maxVideosPerRun: 10 }, new Set(), NOW)
+    expect(picked.map((v) => v.title).sort()).toEqual(lessons.sort())
   })
 
   it('never takes more than the limit', () => {

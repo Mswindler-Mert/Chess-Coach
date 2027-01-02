@@ -1,4 +1,4 @@
-# Finds trap videos, turns them into checked lessons and opens a pull request. Nothing is published
+# Finds opening videos, turns them into checked lessons and opens a pull request. Nothing is published
 # until a person merges it.
 #
 # Five jobs, so that no job has both a secret (or stranger's text) and the right to write:

@@ -50,6 +50,13 @@ describe('explainRejection', () => {
     expect(explainRejection(['the readings disagree on the setup: "e4" / "d4"'])).toMatch(
       /İki okuma/,
     )
+    const plan = (error: string) => explainRejection([error])
+    expect(plan('lines[0][3] Bd3: the plan has a better move here (loses 9%)')).toMatch(/iyi değil/)
+    expect(plan('lines[0]: the plan ends badly (30%)')).toMatch(/kötü bir konumla/)
+    expect(plan('lines[1][2] f6: the other side blunders here (loses 40%)')).toMatch(/plan ancak/)
+    expect(plan('refute[0][1] f6: the other side blunders here (loses 40%)')).toMatch(/savunma/)
+    expect(plan('the readings disagree on the lesson: trap / plan')).toMatch(/tuzak mı plan mı/)
+    expect(plan('the readings share no whole line of the plan')).toMatch(/aynı hamlelerini/)
     expect(explainRejection([])).toBe('Video derse çevrilemedi.')
   })
 })

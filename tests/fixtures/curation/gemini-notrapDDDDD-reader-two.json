@@ -5,7 +5,7 @@
     "role": "model",
     "parts": [
      {
-      "text": "{\"found\": false}"
+      "text": "{\"kind\": \"none\"}"
      }
     ]
    },
