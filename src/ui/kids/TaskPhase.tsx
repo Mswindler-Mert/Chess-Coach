@@ -37,6 +37,7 @@ import {
   currentQuestion,
   helpLevel,
   markHinted,
+  smallQuestion,
   taskOf,
   type Session,
 } from '../../core/kids/session'
@@ -67,6 +68,8 @@ interface View {
   /** The session after this answer; it starts with the next button press. */
   next: Session | null
   say: KidLine | null
+  /** Said before the question itself: this one is smaller, or the whole one again. */
+  intro: KidLine | null
   /** Above it, when half of a wrong move was right. */
   title: KidLine | null
   selected: Square | null
@@ -86,7 +89,13 @@ interface View {
   gateMisses: number
 }
 
-const open = (stop: KidStop, session: Session, serial: number, fast: number): View | null => {
+const open = (
+  stop: KidStop,
+  session: Session,
+  serial: number,
+  fast: number,
+  afterSmall = false,
+): View | null => {
   const question = currentQuestion(stop, session)
   if (!question) return null
   const gate = fast >= FAST_WRONGS ? lookFirst(question) : null
@@ -97,6 +106,7 @@ const open = (stop: KidStop, session: Session, serial: number, fast: number): Vi
     phase: 'ask',
     next: null,
     say: gate ? gate.say : session.streak > 0 ? 'kids.ask.more' : null,
+    intro: smallQuestion(stop, session) ? 'kids.ask.small' : afterSmall ? 'kids.ask.whole' : null,
     title: null,
     selected: null,
     looking: null,
@@ -183,6 +193,8 @@ export function TaskPhase({
   const { board } = view.play
   const item = currentItem(session)!
   const task = taskOf(stop, item.task)
+  const small = smallQuestion(stop, session) !== null
+  const lastMoveOnly = small && task.kind === 'move' && task.boards.some(({ then }) => then)
   const quiz = session.mode !== 'learn'
   const wrongHelp = helpLevel(session)
   const help = wrongHelp === 0 && session.hinted ? 1 : wrongHelp
@@ -208,7 +220,7 @@ export function TaskPhase({
       return true
     }
     const right = verdict.kind === 'right'
-    const next = right ? answerRight(session) : answerWrong(stop, session)
+    const next = right ? answerRight(stop, session) : answerWrong(stop, session)
     const fast = !right && Date.now() - view.openedAt <= FAST_MS
     onSession(next)
     playAnswer(right)
@@ -305,7 +317,7 @@ export function TaskPhase({
 
   const goOn = () => {
     const next = view.next!
-    const opened = open(stop, next, view.serial + 1, view.fast)
+    const opened = open(stop, next, view.serial + 1, view.fast, small)
     if (opened) setView(opened)
     else onEnd(next)
   }
@@ -319,7 +331,7 @@ export function TaskPhase({
 
   return (
     <PlayFrame
-      title={task.say}
+      title={lastMoveOnly ? 'kids.task.mate' : task.say}
       turn={view.serial}
       says={lines}
       pose={phase === 'right' ? 'jump' : phase === 'wrong' || help > 0 ? 'think' : 'stand'}
@@ -623,7 +635,7 @@ function linesFor(question: Question, view: View, help: number, quiz: boolean, v
     if (quiz) lines.push(session.mode === 'star' ? 'kids.star.failed' : 'kids.quiz.failed')
   } else if (say) lines.push(say)
   else if (help > 0) lines.push(hintLine(question, state.board, selected, help))
-  else lines.push(askLine(question, values))
+  else lines.push(...(view.intro ? [view.intro] : []), askLine(question, values))
   return lines
 }
 

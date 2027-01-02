@@ -1,6 +1,7 @@
 import { wayMoves } from './attack'
 import { colorAt, legalMoves } from './board'
 import { questionCount, questionOf, type Question } from './question'
+import { shrink } from './shrink'
 import type { KidStop, KidTask } from './types'
 
 /** `learn`: the whole stop. `skip`: "I know this" in three questions. `star`: two for the third star. */
@@ -17,6 +18,11 @@ export interface SessionItem {
   first: boolean | null
   /** How often it was shown the answer and sent to the end of the line. */
   returned: number
+  /**
+   * Set when it comes back after the answer was shown: first the same idea in a small position. How
+   * many small ones were wrong; gone once the whole question is due.
+   */
+  small?: number
   done: boolean
 }
 
@@ -37,6 +43,8 @@ export interface Session {
 
 /** A question whose answer was shown comes back once; after that the child moves on. */
 const MAX_RETURNS = 2
+/** After this many small questions the whole one comes, solved or not. */
+const MAX_SMALL = 2
 /** From this many possible moves on, guessing is hopeless and one right answer is enough. */
 const MANY_MOVES = 20
 
@@ -80,9 +88,17 @@ export function startSession(stop: KidStop, mode: SessionMode, seed = 0): Sessio
 export const currentItem = (session: Session): SessionItem | null =>
   session.failed ? null : (session.items[session.queue[0] ?? -1] ?? null)
 
+/** The small question that comes before the whole one, if there is one now. */
+export function smallQuestion(stop: KidStop, session: Session): Question | null {
+  const item = currentItem(session)
+  if (item?.small === undefined || item.small >= MAX_SMALL) return null
+  return shrink(questionOf(taskOf(stop, item.task), item.serial))
+}
+
 export function currentQuestion(stop: KidStop, session: Session): Question | null {
   const item = currentItem(session)
-  return item ? questionOf(taskOf(stop, item.task), item.serial) : null
+  if (!item) return null
+  return smallQuestion(stop, session) ?? questionOf(taskOf(stop, item.task), item.serial)
 }
 
 export const isFinished = (session: Session): boolean =>
@@ -124,17 +140,35 @@ function advance(session: Session, item: SessionItem, back: boolean): Session {
   }
 }
 
+/** The same question again, or a small one before it: nothing that happened so far counts. */
+const replaced = (session: Session, item: SessionItem): Session => ({
+  ...session,
+  ...fresh,
+  items: session.items.map((old, i) => (i === session.queue[0] ? item : old)),
+})
+
 /** The child solved the position on screen. */
-export function answerRight(session: Session): Session {
+export function answerRight(stop: KidStop, session: Session): Session {
   const item = currentItem(session)
   if (!item) return session
+  if (smallQuestion(stop, session)) {
+    const { small: _solved, ...whole } = item
+    return replaced(session, whole)
+  }
   const first = item.first ?? (session.wrongs === 0 && !session.hinted)
   if (helpLevel(session) === 2) {
     const returned = item.returned + 1
     const back = returned < MAX_RETURNS
     return advance(
       session,
-      { ...item, first: false, returned, serial: item.serial + 1, done: !back },
+      {
+        ...item,
+        first: false,
+        returned,
+        serial: item.serial + 1,
+        done: !back,
+        ...(back ? { small: 0 } : {}),
+      },
       back,
     )
   }
@@ -154,9 +188,14 @@ export function answerRight(session: Session): Session {
 export function answerWrong(stop: KidStop, session: Session): Session {
   const item = currentItem(session)
   if (!item) return session
+  if (smallQuestion(stop, session)) {
+    return replaced(session, { ...item, small: item.small! + 1, serial: item.serial + 1 })
+  }
   const task = taskOf(stop, item.task)
+  // Whoever is at the whole question stays there.
+  const { small: _past, ...whole } = item
   const next: SessionItem = {
-    ...item,
+    ...whole,
     first: false,
     serial: keepsBoard(task) ? item.serial : item.serial + 1,
   }
@@ -186,6 +225,7 @@ export function fitsStop(stop: KidStop, session: Session): boolean {
     session.mode === 'learn' &&
     session.items.length === stop.tasks.length &&
     session.items.every((item, i) => item.task === stop.tasks[i]!.id) &&
-    session.queue.every((i) => i in session.items)
+    session.queue.every((i) => i in session.items) &&
+    session.items.every(({ small = 0 }) => Number.isInteger(small) && small >= 0)
   )
 }

@@ -1662,6 +1662,8 @@ export const tr = {
   'kids.ask.castleCheck': 'Şahına bakan var mı?',
   'kids.ask.castleThrough': 'Şahın geçeceği karelere bak.',
   'kids.ask.castleWay': 'Önemli olan şahın yolu.',
+  'kids.ask.small': 'Önce daha kolayı!',
+  'kids.ask.whole': 'Şimdi tamamını çöz!',
   'kids.hint.piece': 'Parlayan taşına bak.',
   'kids.hint.ways': 'Gidebileceği yerler yandı.',
   'kids.hint.show': 'Oka bak ve sen oyna.',

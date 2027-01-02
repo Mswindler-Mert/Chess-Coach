@@ -1684,6 +1684,8 @@ export const en: Record<MessageKey, string> = {
   'kids.ask.castleCheck': 'Is a piece looking at your king?',
   'kids.ask.castleThrough': 'Look at the squares the king will cross.',
   'kids.ask.castleWay': 'What counts is the king’s way.',
+  'kids.ask.small': 'First an easier one!',
+  'kids.ask.whole': 'Now solve the whole one!',
   'kids.hint.piece': 'Look at the glowing piece.',
   'kids.hint.ways': 'The places it can go are lit.',
   'kids.hint.show': 'Look at the arrow and play it.',
