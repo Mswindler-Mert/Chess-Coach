@@ -16,7 +16,7 @@
     "text": "Kaleye vardın!"
   },
   "arrive.won": {
-    "v": "7bd582fa",
+    "v": "91557e2f",
     "text": "Bütün yolu yürüdün ve Vaşak’ı yendin!"
   },
   "ask.castle": {
@@ -40,11 +40,11 @@
     "text": "Şahın geçeceği karelere bak."
   },
   "ask.castleWay": {
-    "v": "1c6edd8e",
+    "v": "4217a370",
     "text": "Önemli olan şahın yolu."
   },
   "ask.check": {
-    "v": "02f7f0c6",
+    "v": "89666662",
     "text": "Taşın Vaşak’ın şahına nereden bakar?"
   },
   "ask.checkTake": {
@@ -60,7 +60,7 @@
     "text": "Vaşak kaçtı. Şimdi bitir!"
   },
   "ask.king": {
-    "v": "4418258e",
+    "v": "32259079",
     "text": "Vaşak’ın taşları nereye bakıyor?"
   },
   "ask.ladder": {
@@ -80,7 +80,7 @@
     "text": "Güzel! Bir tane daha."
   },
   "ask.noStalemate": {
-    "v": "0f33bcd2",
+    "v": "87300726",
     "text": "Dikkat: Vaşak’ın hamlesi kalmazsa pat olur."
   },
   "ask.other": {
@@ -112,7 +112,7 @@
     "text": "Baktığı yerler yandı."
   },
   "ask.small": {
-    "v": "fc0321fd",
+    "v": "798589bf",
     "text": "Önce daha kolayı!"
   },
   "ask.start": {
@@ -164,7 +164,7 @@
     "text": "Kale geri alır."
   },
   "castle.between": {
-    "v": "fc77cb50",
+    "v": "fee7095d",
     "text": "Arada taş var."
   },
   "castle.check": {
@@ -184,7 +184,7 @@
     "text": "Doğru, olmaz. Şahın geçtiği kareye bakan var."
   },
   "castle.notThat": {
-    "v": "19d47133",
+    "v": "323f5ece",
     "text": "Roku bozan o değil."
   },
   "castle.oneStep": {
@@ -236,7 +236,7 @@
     "text": "İki taşın da gitti."
   },
   "chase.rules": {
-    "v": "519e175b",
+    "v": "21fe5e74",
     "text": "Vaşak’ın yalnız şahı kaldı. Kenara it ve mat et!"
   },
   "chase.stalemate": {
@@ -388,7 +388,7 @@
     "text": "Dur, önce bak! Sana hangi taş şah çekti? Ona dokun."
   },
   "gate.checker": {
-    "v": "74d150eb",
+    "v": "6bfae539",
     "text": "Dur, önce bak! Vaşak’ın şahına kim bakıyor? Ona dokun."
   },
   "gate.done": {
@@ -408,11 +408,11 @@
     "text": "Bu değil. Kim kime bakıyor?"
   },
   "gate.own": {
-    "v": "030c1a17",
+    "v": "53750c1d",
     "text": "Dur, önce bak! Şahın nerede? Ona dokun."
   },
   "gate.save": {
-    "v": "a66b169f",
+    "v": "acae2bf9",
     "text": "Dur, önce bak! Vaşak’ın hangi taşı sana saldırıyor? Ona dokun."
   },
   "gate.take": {
@@ -536,7 +536,7 @@
     "text": "Şah çektin ama…"
   },
   "half.escaped": {
-    "v": "600c169a",
+    "v": "e547e02a",
     "text": "Kurtuldun ama…"
   },
   "hint.castle": {
@@ -576,7 +576,7 @@
     "text": "Kırmızı karede pat olur ya da taşın gider."
   },
   "hint.tap": {
-    "v": "be3c636f",
+    "v": "5b9e01f5",
     "text": "Parlayana dokun."
   },
   "hint.viewer": {
@@ -628,11 +628,11 @@
     "text": "Hamle kalmadı, berabere."
   },
   "hunt.taken": {
-    "v": "1ed5ee81",
+    "v": "b4b0dbe6",
     "text": "Taşını aldı. Bayrak Vaşak’ın."
   },
   "hunt.theirs": {
-    "v": "f9aa7a67",
+    "v": "61fdbdcd",
     "text": "Bu bayrak Vaşak’ın."
   },
   "intro.off": {
@@ -644,7 +644,7 @@
     "text": "Şu kaleyi en yukarı kaydır."
   },
   "intro.title": {
-    "v": "1a4f908a",
+    "v": "9f871d4f",
     "text": "Oyun ne?"
   },
   "intro.win": {
@@ -780,7 +780,7 @@
     "text": "Vaşak kaleni aldı."
   },
   "match.mate": {
-    "v": "4952028f",
+    "v": "0cfd46f9",
     "text": "Mat! Maçı sen kazandın!"
   },
   "match.mated": {
@@ -824,11 +824,11 @@
     "text": "Tek çaren var: o taşı al."
   },
   "match.push": {
-    "v": "05fde410",
+    "v": "5e1986d1",
     "text": "Vaşak’ın az taşı kaldı. Şahını kenara it."
   },
   "match.queened": {
-    "v": "31dccb62",
+    "v": "f5ee48c5",
     "text": "Piyonun vezir oldu!"
   },
   "match.resigned": {
@@ -876,7 +876,7 @@
     "text": "Şah yalnız bir adım gider."
   },
   "no.n": {
-    "v": "f04732bb",
+    "v": "653c5b79",
     "text": "At L çizer."
   },
   "no.p": {
@@ -956,7 +956,7 @@
     "text": "Şahını kurtardın!"
   },
   "praise.knight": {
-    "v": "511aefc8",
+    "v": "91d6a15c",
     "text": "Tam bir L!"
   },
   "praise.knightCheck": {
@@ -964,7 +964,7 @@
     "text": "Duvarın üstünden şah!"
   },
   "praise.lynxEyes": {
-    "v": "d7bb87be",
+    "v": "95d494d6",
     "text": "Vaşak’ın gözünden gördün!"
   },
   "praise.mate": {
@@ -1076,7 +1076,7 @@
     "text": "Doğru, oynayabilir."
   },
   "rescue.saved": {
-    "v": "244b7526",
+    "v": "31a49b30",
     "text": "Doğru, böyle kurtulur."
   },
   "rescue.stalemate": {
@@ -1092,7 +1092,7 @@
     "text": "Hepsini düzelttin!"
   },
   "setup.army": {
-    "v": "edf011be",
+    "v": "bc0256b1",
     "text": "Topladığın taşlar burada. Orduyu dizelim!"
   },
   "setup.b": {
@@ -1176,7 +1176,7 @@
     "text": "Fil nereye gider?"
   },
   "setup.where.k": {
-    "v": "d444d38f",
+    "v": "cf6ba2ab",
     "text": "Şah nereye gider?"
   },
   "setup.where.n": {
@@ -1204,7 +1204,7 @@
     "text": "Üçüncü yıldızı aldın!"
   },
   "stop.check-hunt": {
-    "v": "d688f434",
+    "v": "6ea3b587",
     "text": "Şah avı"
   },
   "stop.check-or-mate": {
@@ -1224,7 +1224,7 @@
     "text": "İlk maç"
   },
   "stop.free-or-trap": {
-    "v": "8795675a",
+    "v": "c0597197",
     "text": "Bedava mı, tuzak mı?"
   },
   "stop.give-check": {
@@ -1236,12 +1236,16 @@
     "text": "Mat et"
   },
   "stop.good-trade": {
-    "v": "158f44cd",
+    "v": "7c2148f5",
     "text": "Kârlı mı?"
   },
   "stop.guard-or-block": {
     "v": "f0884605",
     "text": "Koru ya da kapat"
+  },
+  "stop.knight": {
+    "v": "c09d8cdf",
+    "text": "At"
   },
   "stop.last-chase": {
     "v": "a872143c",
@@ -1256,11 +1260,11 @@
     "text": "Piyon savaşı"
   },
   "stop.queen-king": {
-    "v": "e197e3ee",
+    "v": "bbea820b",
     "text": "Vezir ve şah"
   },
   "stop.rook-bishop": {
-    "v": "64fa5e25",
+    "v": "335713d6",
     "text": "Kale ve fil"
   },
   "stop.run-or-take": {
@@ -1274,10 +1278,6 @@
   "stop.set-up": {
     "v": "5f6cebff",
     "text": "Orduyu diz"
-  },
-  "stop.stalemate": {
-    "v": "58535625",
-    "text": "Pat tuzağı"
   },
   "stop.who-sees-whom": {
     "v": "71d700a4",
@@ -1376,7 +1376,7 @@
     "text": "Şahın hangisini güvenle alabilir?"
   },
   "task.kingToLight": {
-    "v": "a4863a1e",
+    "v": "ea783590",
     "text": "Şahı ışığa yürüt"
   },
   "task.knightChecked": {
@@ -1392,7 +1392,7 @@
     "text": "Işık yakın ama üç zıplama ister"
   },
   "task.knightOverWall": {
-    "v": "7b696968",
+    "v": "52aa455b",
     "text": "Atla duvarın üstünden atla"
   },
   "task.knightRuns": {
@@ -1428,15 +1428,15 @@
     "text": "Kalelerinle sırayla sür, mat et!"
   },
   "task.lynxKnightSees": {
-    "v": "de3b9b88",
+    "v": "3b4593d1",
     "text": "Vaşak’ın atı hangi ikisini alabilir?"
   },
   "task.lynxPawnSees": {
-    "v": "0616ce43",
+    "v": "885c6773",
     "text": "Vaşak’ın piyonu kimi alabilir?"
   },
   "task.lynxRookSees": {
-    "v": "01fcfac2",
+    "v": "66fb80a5",
     "text": "Vaşak’ın kalesi kimi alabilir?"
   },
   "task.lynxSees": {
@@ -1536,7 +1536,7 @@
     "text": "Hatırla: şah çek"
   },
   "task.recallEscape": {
-    "v": "ba226f7e",
+    "v": "f8cebe89",
     "text": "Hatırla: şahtan kurtul"
   },
   "task.recallFree": {
@@ -1552,7 +1552,7 @@
     "text": "Hatırla: atı iki zıplamada ışığa götür"
   },
   "task.recallMate": {
-    "v": "e788539b",
+    "v": "0d9cfcbf",
     "text": "Hatırla: mat et!"
   },
   "task.recallRook": {
@@ -1596,7 +1596,7 @@
     "text": "Kalenle şah çek ama kaptırma"
   },
   "task.rookSees": {
-    "v": "ec358b6d",
+    "v": "eff3e470",
     "text": "Kalen kimi alabilir?"
   },
   "task.rookTakesAttacker": {
@@ -1644,7 +1644,7 @@
     "text": "Tek hamlede taş al"
   },
   "task.takeWithSmall": {
-    "v": "c4f96b3e",
+    "v": "d79bb1f6",
     "text": "Atı hangi taşınla alırsın?"
   },
   "task.whichMate": {
@@ -1768,7 +1768,7 @@
     "text": "Dur! Arada hep bir kare kalır."
   },
   "watch.knight": {
-    "v": "5a396bd9",
+    "v": "eb1959bf",
     "text": "At L çizer: iki kare, sonra yana bir."
   },
   "watch.ladder": {
@@ -1784,7 +1784,7 @@
     "text": "Sırayla, merdiven gibi!"
   },
   "watch.lynxSees": {
-    "v": "55b119ee",
+    "v": "dd456218",
     "text": "Vaşak’ın taşları da sana bakar!"
   },
   "watch.mate": {
@@ -1796,7 +1796,7 @@
     "text": "Hayır! Şah çekilmiyor. Buna “pat” denir."
   },
   "watch.noMove": {
-    "v": "1e38a508",
+    "v": "3cdce60d",
     "text": "Vaşak’ın gidecek yeri kalmadı. Mat mı?"
   },
   "watch.pawnOne": {
@@ -1864,7 +1864,7 @@
     "text": "Ya da şah çekeni alabilirsin."
   },
   "watch.takeIt": {
-    "v": "efff646d",
+    "v": "afa7f46c",
     "text": "Ya da saldıranı alırsın."
   },
   "watch.tapWay": {
@@ -1908,7 +1908,7 @@
     "text": "Onu koruyan var."
   },
   "wrong.kingRuns": {
-    "v": "05ec3bb8",
+    "v": "5be17106",
     "text": "Şah kaçar."
   },
   "wrong.limit": {
@@ -1916,7 +1916,7 @@
     "text": "Hamlen bitti."
   },
   "wrong.noTake": {
-    "v": "0dfa6b1b",
+    "v": "6e6d3e8d",
     "text": "Hiç taş almadın."
   },
   "wrong.notCheck": {

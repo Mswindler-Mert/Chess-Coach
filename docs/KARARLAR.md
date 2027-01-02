@@ -1209,7 +1209,7 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 
 - Kayıtlar VoxCPM2 (`openbmb/VoxCPM2`, Apache-2.0) ile üretildi; yapay zekâ sesidir, gerçek bir kişinin sesi değildir. Bu,
   README'de ve kayıt varken büyüklerin ekranında yazar.
-- Yalnız Türkçe vardır; İngilizcede ses düğmesi görünmez. "At" durağının tek kelimelik adı anlaşılır çıkmadığı için kaydı
-  yoktur, yazıyla kalır.
+- Yalnız Türkçe vardır; İngilizcede ses düğmesi görünmez. "Pat tuzağı" durağının adı anlaşılır çıkmadığı için kaydı yoktur,
+  yazıyla kalır.
 - Daha iyi bir kayıt gelince aynı adla bir klasöre konup `npm run voice -- <klasör>` çalıştırılır; değişen dosyanın özeti
   adresinde olduğu için cihazlardaki eski kayıt kendiliğinden yenilenir.

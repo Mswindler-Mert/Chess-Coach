@@ -30,6 +30,6 @@ describe('the recordings in public/voice', () => {
       .filter(([id]) => id.startsWith('kids.') && isSpoken(id as KidLine))
       .filter(([, text]) => !text.includes('{') && !texts.has(text))
       .map(([id]) => voiceName(id as KidLine))
-    expect(silent).toEqual(['stop.knight'])
+    expect(silent).toEqual(['stop.stalemate'])
   })
 })
