@@ -189,4 +189,4 @@ Analiz sonuçları IndexedDB'ye kaydedilir; aynı oyun iki kez analiz edilmez.
 - Tarayıcı eklentisinde (`extension/`) motor, değerlendirme ya da hamle önerisi bulunmaz; süren maçtan veri alınmaz (Fair Play).
 - İçe aktarma kullanıcı onaylamadan kayıt yazmaz. Dış bağlantı yalnız `https://www.chess.com/` ve `https://lichess.org/`.
 - Video dersi iş akışında hiçbir işte API anahtarı ve yazma yetkisi birlikte bulunmaz; dersler PR onayıyla yayınlanır.
-  Repo herkese açık olduğu için yalnız sahibin `Video dersi:` issue'su iş akışını çalıştırır.
+  Repo herkese açık olduğu için yalnız sahibin `Video dersi:` ve `Video kanalı:` issue'ları iş akışı çalıştırır.

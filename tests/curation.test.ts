@@ -2,6 +2,7 @@ import { LESSON_REQUEST_TITLE, lessonRequestUrl, videoIdFromLink } from '../src/
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { check as checkFormat, resolveConfig } from 'prettier'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -13,6 +14,8 @@ import {
   safeMarkdown,
 } from '../scripts/lib/curation'
 import { startCurationEngine } from '../scripts/lib/curationEngine'
+import { changeChannels } from '../scripts/lib/channels'
+import { addChannel, CHANNEL_REQUEST_TITLE } from '../src/core/lessons/channels'
 import {
   ANSWER_SCHEMA,
   geminiAnswer,
@@ -103,6 +106,8 @@ describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
     expect(await readdir(join(dir, 'lessons'))).toEqual(['report.md'])
     await expect(findVideos({ ...options, link: 'https://evil.example/x' })).rejects.toThrow('link')
     await expect(findVideos({ ...options, link: 'privateEEEE' })).rejects.toThrow('not public')
+    // What the workflow tells the person who asked.
+    expect(await readFile(join(dir, 'answer.md'), 'utf8')).toMatch(/tek ve net bir açılış tuzağı/)
   })
 
   it('skips videos that already wait in a pull request', async () => {
@@ -338,11 +343,12 @@ describe('video-lessons workflow', async () => {
   )
 
   it('never gives one job both the key and the right to write', () => {
-    expect([...jobs.keys()]).toEqual(['find', 'read', 'check', 'propose'])
+    expect([...jobs.keys()]).toEqual(['find', 'read', 'check', 'propose', 'answer'])
     const having = (pattern: RegExp) => [...jobs].filter(([, j]) => pattern.test(j)).map(([n]) => n)
     expect(having(/secrets\./)).toEqual(['read'])
-    expect(having(/: write/)).toEqual(['propose'])
-    expect(having(/npm |node /)).not.toContain('propose')
+    expect(having(/: write/)).toEqual(['propose', 'answer'])
+    expect(having(/contents: write/)).toEqual(['propose'])
+    for (const job of ['propose', 'answer']) expect(having(/npm |node /)).not.toContain(job)
     expect(yaml).toMatch(/^permissions: \{\}$/m)
   })
 
@@ -367,5 +373,48 @@ describe('video-lessons workflow', async () => {
         expect(script).not.toContain('${{')
       }
     }
+  })
+})
+
+describe('video-channels workflow', async () => {
+  const yaml = await readFile('.github/workflows/video-channels.yml', 'utf8')
+
+  it('runs only for the owner, without the key, and writes only without npm', () => {
+    expect(yaml).toMatch(/^permissions: \{\}$/m)
+    expect(yaml).toContain("github.event.issue.author_association == 'OWNER' &&")
+    expect(yaml).toContain(`startsWith(github.event.issue.title, '${CHANNEL_REQUEST_TITLE}')`)
+    expect(yaml).not.toContain('secrets.')
+    const [resolve, rest] = yaml.split('\n  propose:')
+    expect(resolve).not.toMatch(/: write/)
+    expect(rest).not.toMatch(/npm |node /)
+    for (const [, script] of yaml.matchAll(/run: (\|\n(?: {10}.*\n)+|.*\n)/g)) {
+      expect(script).not.toContain('${{')
+    }
+  })
+
+  it('looks up a handle and keeps the config in the form Prettier writes', async () => {
+    const id = `UC${'a'.repeat(22)}`
+    const pages: Record<string, string> = {
+      'https://www.youtube.com/@Some.One': `<link rel="canonical" href="https://www.youtube.com/channel/${id}">`,
+      [`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`]: `<author>\n <name>${'Long "name" '.repeat(9)}</name>`,
+    }
+    const fetcher = (async (url: string) =>
+      new Response(pages[url] ?? '', { status: pages[url] ? 200 : 404 })) as unknown as typeof fetch
+    const before = await readFile('config/video-lessons.json', 'utf8')
+    const after = await changeChannels(before, 'add https://youtube.com/@Some.One', fetcher)
+    expect(readCurationConfig(JSON.parse(after)).channels.at(-1)).toMatchObject({
+      channelId: id,
+      enabled: true,
+    })
+    const options = { ...(await resolveConfig('package.json')), filepath: 'config/x.json' }
+    expect(await checkFormat(after, options)).toBe(true)
+    // Names around the line limit, where the form changes.
+    for (let length = 20; length <= 28; length++) {
+      expect(await checkFormat(addChannel(before, id, 'x'.repeat(length)), options)).toBe(true)
+    }
+    expect(await changeChannels(after, `remove ${id}`, fetcher)).toBe(before)
+    await expect(changeChannels(after, `add ${id}`, fetcher)).rejects.toThrow('followed already')
+    await expect(changeChannels(before, 'add @nobody-here', fetcher)).rejects.toThrow('HTTP 404')
+    await expect(changeChannels(before, 'add @x; rm -rf', fetcher)).rejects.toThrow('request')
   })
 })

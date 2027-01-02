@@ -1,11 +1,12 @@
 # Finds trap videos, turns them into checked lessons and opens a pull request. Nothing is published
 # until a person merges it.
 #
-# Four jobs, so that no job has both a secret (or stranger's text) and the right to write:
+# Five jobs, so that no job has both a secret (or stranger's text) and the right to write:
 #   find    no key, read only      which videos
 #   read    GEMINI_API_KEY         what the videos show (two independent readings)
 #   check   no key, read only      chess.js + Stockfish lock on those untrusted answers
 #   propose write, no key, no npm  copies the finished files into a pull request
+#   answer  issues only, no npm    tells the person who asked how it went
 name: Video lessons
 
 on:
@@ -24,8 +25,8 @@ on:
 permissions: {}
 
 concurrency:
-  # A stranger's issue starts nothing, and must not push a waiting run out of the queue either.
-  group: video-lessons${{ github.event_name == 'issues' && github.event.issue.author_association != 'OWNER' && '-ignored' || '' }}
+  # Any other issue starts nothing, and must not push a waiting run out of the queue either.
+  group: video-lessons${{ github.event_name == 'issues' && !(github.event.issue.author_association == 'OWNER' && startsWith(github.event.issue.title, 'Video dersi:')) && '-ignored' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -58,6 +59,12 @@ jobs:
           KNOWN_BRANCHES="$(git ls-remote --heads origin 'refs/heads/video-ders/*')"
           export KNOWN_BRANCHES
           node --import ./scripts/ts-hooks.mjs scripts/curate.ts find
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: answer
+          path: curation/answer.md
+          retention-days: 7
       - if: steps.find.outputs.count != '0'
         uses: actions/upload-artifact@v7
         with:
@@ -89,6 +96,12 @@ jobs:
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node --import ./scripts/ts-hooks.mjs scripts/curate.ts read
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: answer
+          path: curation/answer.md
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: reads
@@ -123,6 +136,12 @@ jobs:
           path: curation
       - id: check
         run: node --import ./scripts/ts-hooks.mjs scripts/curate.ts check
+      - if: steps.check.outputs.count == '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: answer
+          path: curation/answer.md
+          retention-days: 7
       - if: steps.check.outputs.count != '0'
         uses: actions/upload-artifact@v7
         with:
@@ -169,3 +188,39 @@ jobs:
           git push origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" \
             --title "Video dersleri: $COUNT yeni ders" --body-file "$FILES/report.md"
+
+  # Every request gets an answer, also when a step failed. The app reads the state of the issue:
+  # open with a comment = waits for approval, closed as "not planned" = no lesson.
+  answer:
+    needs: [find, read, check, propose]
+    if: ${{ !cancelled() && github.event_name == 'issues' && needs.find.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - if: needs.propose.result != 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: answer
+          path: ${{ runner.temp }}/answer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          BRANCH: ${{ needs.check.outputs.branch }}
+          PROPOSED: ${{ needs.propose.result }}
+          ANSWER: ${{ runner.temp }}/answer/answer.md
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$PROPOSED" == success ]]; then
+            link="$(gh pr list --head "$BRANCH" --json url --jq '.[0].url')"
+            gh issue comment "$ISSUE" --body "Ders hazır. Bakıp birleştirince uygulamada çıkar: $link"
+            exit 0
+          fi
+          if [[ -s "$ANSWER" ]]; then why="$(head -c 500 "$ANSWER")"; else why='Bir adım yarıda kaldı.'; fi
+          gh issue comment "$ISSUE" --body "Bu videodan ders çıkmadı. $why Ayrıntı: $RUN"
+          gh issue close "$ISSUE" --reason 'not planned'

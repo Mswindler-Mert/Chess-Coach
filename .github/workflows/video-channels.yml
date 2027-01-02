@@ -1,0 +1,89 @@
+# Changes the list of followed YouTube channels from the app's "follow" and "stop" buttons. They open
+# a prefilled issue; the new list goes into a pull request and counts once a person merges it.
+#
+# As in video-lessons.yml, the job that runs our code on outside text cannot write, and the one that
+# writes runs no npm.
+name: Video channels
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  resolve:
+    # Issues are open to everyone, so only the owner's own, with the button's title, count.
+    if: >-
+      github.event.issue.author_association == 'OWNER' &&
+      startsWith(github.event.issue.title, 'Video kanalı:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - env:
+          CHANNEL_REQUEST: ${{ github.event.issue.body }}
+        run: node --import ./scripts/ts-hooks.mjs scripts/curate.ts channel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: channels
+          path: curation/video-lessons.json
+          retention-days: 7
+
+  propose:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: channels
+          path: ${{ runner.temp }}/channels
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: video-kanal/${{ github.run_id }}
+          FILE: ${{ runner.temp }}/channels/video-lessons.json
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          [[ -f "$FILE" && ! -L "$FILE" ]] || { echo "Not a plain file"; exit 1; }
+          cp -- "$FILE" config/video-lessons.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add config/video-lessons.json
+          git commit -m 'chore(lessons): change the followed channels'
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title 'Video kanalları: takip listesi' \
+            --body "$(printf 'Uygulamadan istenen değişiklik. Birleştirince haftalık tarama yeni listeyle çalışır.\n\nCloses #%s' "$ISSUE")"
+
+  answer:
+    needs: [resolve, propose]
+    if: ${{ !cancelled() && needs.resolve.result != 'skipped' && needs.propose.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh issue comment "$ISSUE" --body "Takip listesi değişmedi: kanal bulunamadı ya da liste zaten böyle. Ayrıntı: $RUN"
+          gh issue close "$ISSUE" --reason 'not planned'

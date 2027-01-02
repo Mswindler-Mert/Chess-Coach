@@ -12,7 +12,7 @@ export interface CurationConfig {
   channels: { name: string; channelId: string; enabled: boolean }[]
 }
 
-const CHANNEL_ID = /^UC[\w-]{22}$/
+export const CHANNEL_ID = /^UC[\w-]{22}$/
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Reads `config/video-lessons.json`. Throws, since a person wrote it and should see the problem. */
@@ -131,9 +131,24 @@ export function videoIdFromLink(input: string): string | null {
       : host === 'youtube.com'
         ? url.pathname === '/watch'
           ? url.searchParams.get('v')
-          : url.pathname.match(/^\/(?:live|embed)\/([\w-]+)$/)?.[1]
+          : url.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]+)$/)?.[1]
         : null
   return isVideoId(id) ? id : null
+}
+
+/**
+ * Video id in what Android's share sheet sends (`share_target` in `vite.config.ts`): YouTube puts
+ * the link into `text`, sometimes after the title.
+ */
+export function sharedVideoId(search: string): string | null {
+  const params = new URLSearchParams(search)
+  for (const name of ['url', 'text', 'title']) {
+    for (const word of (params.get(name) ?? '').split(/\s+/)) {
+      const id = word.startsWith('https://') ? videoIdFromLink(word) : null
+      if (id) return id
+    }
+  }
+  return null
 }
 
 /** Title the workflow looks for; see `.github/workflows/video-lessons.yml`. */
