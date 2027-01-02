@@ -54,17 +54,23 @@ export function streakOf(log: ActivityLog, today: Date): Streak {
     .sort((a, b) => a - b)
   let best = 0
   let run = 0
+  let sinceRest = 0
   let prev: number | null = null
   let lastRest: number | null = null
   // A single missed day is bridged when the last rest day is at least a week back.
   const canRest = (missed: number) => lastRest === null || missed - lastRest >= REST_EVERY
   for (const day of days) {
-    if (prev !== null && day - prev === 1) run++
-    else if (prev !== null && day - prev === 2 && canRest(prev + 1)) {
+    if (prev !== null && day - prev === 1) {
       run++
+      sinceRest++
+    } else if (prev !== null && day - prev === 2) {
+      // If the previous rest day is too recent, drop it from the streak instead of resetting to 1.
+      run = canRest(prev + 1) ? run + 1 : sinceRest + 1
+      sinceRest = 1
       lastRest = prev + 1
     } else {
       run = 1
+      sinceRest = 1
       lastRest = null
     }
     best = Math.max(best, run)
@@ -72,8 +78,10 @@ export function streakOf(log: ActivityLog, today: Date): Streak {
   }
   // Today is still open: yesterday's streak holds, and so does one that needs a rest day.
   const gap = prev === null ? Infinity : now - prev
-  const resting = gap === 2 && canRest(now - 1)
-  const current = gap <= 1 || resting ? run : 0
+  const resting = gap === 2
+  let current = 0
+  if (gap <= 1) current = run
+  else if (resting) current = canRest(now - 1) ? run : sinceRest
   return {
     current,
     best,

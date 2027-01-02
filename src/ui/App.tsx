@@ -201,11 +201,7 @@ export default function App() {
         />
       )}
       {route.name === 'pack' && (
-        <PackPage
-          key={`${route.username}/${route.theme ?? ''}`}
-          username={route.username}
-          initialTheme={route.theme}
-        />
+        <PackPage key={route.username} username={route.username} theme={route.theme} />
       )}
       {route.name === 'endgames' && (
         <EndgamesPage

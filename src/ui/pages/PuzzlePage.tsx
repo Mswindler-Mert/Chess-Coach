@@ -126,7 +126,7 @@ function PuzzleTrainer({
   const [patterns, setPatterns] = useState<ErrorPattern[]>([])
 
   useEffect(() => {
-    if (!set) return
+    if (!set || gameId) return
     const controller = new AbortController()
     loadErrorPatterns(set.puzzles, now, { signal: controller.signal })
       .then((found) => {
@@ -136,7 +136,7 @@ function PuzzleTrainer({
         if (!isAbortError(error)) throw error
       })
     return () => controller.abort()
-  }, [set, now])
+  }, [set, now, gameId])
 
   const srSummary = useMemo(
     () => (set && progress ? summarizeLeitner(filteredPuzzles, progress, now) : null),
@@ -307,7 +307,7 @@ function PuzzleTrainer({
           session={session}
           goal={gameId ? filtered : SESSION_GOAL}
           gameHref={gameHref}
-          pattern={patternOf(current.id, patterns)}
+          pattern={gameId ? null : patternOf(current.id, patterns)}
           onPracticePattern={(motif) => onFilter({ ...filter, motif })}
           onAnswered={onAnswered}
           onPrev={onPrev}

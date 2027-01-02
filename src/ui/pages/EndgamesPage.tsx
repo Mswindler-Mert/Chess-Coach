@@ -278,6 +278,13 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   const [hinted, setHinted] = useState(false)
   const promoted = useRef(false)
   const attempt = useRef(0)
+  const hintReq = useRef(0)
+  const phaseRef = useRef<Phase>(phase)
+
+  const updatePhase = useCallback((next: Phase) => {
+    phaseRef.current = next
+    setPhase(next)
+  }, [])
 
   useEffect(() => {
     void getSharedEngine().catch(() => undefined)
@@ -303,6 +310,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     // move list makes it long again, which pushes the board off screen after the first move.
     window.scrollTo(0, 0)
     attempt.current++
+    hintReq.current++
     chess.current = new Chess(lesson.fen)
     promoted.current = false
     setFen(lesson.fen)
@@ -317,22 +325,31 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setHintLoading(false)
     setStatusSeen(false)
     setHinted(false)
-    setPhase({ status: 'playing', thinking: false })
-  }, [lesson.fen])
+    updatePhase({ status: 'playing', thinking: false })
+  }, [lesson.fen, updatePhase])
 
   async function requestHint() {
     if (!canMove || hintLoading) return
     setHintLoading(true)
     const run = attempt.current
+    const req = ++hintReq.current
+    const currentFen = chess.current.fen()
+    const startPlies = chess.current.history().length
+    const history = chess.current.history({ verbose: true }).map((m) => m.lan)
+    const isStale = () =>
+      run !== attempt.current ||
+      req !== hintReq.current ||
+      phaseRef.current.status !== 'playing' ||
+      chess.current.history().length !== startPlies ||
+      chess.current.fen() !== currentFen
     try {
       const engine = await getSharedEngine()
-      const currentFen = chess.current.fen()
-      const history = chess.current.history({ verbose: true }).map((m) => m.lan)
+      if (isStale()) return
       const res = await engine.evaluate(
         { startFen: lesson.fen, moves: history, fen: currentFen },
         { depth: ENGINE_DEPTH, priority: 'interactive', maxTimeMs: 1500 },
       )
-      if (run !== attempt.current) return
+      if (isStale()) return
       setLiveEval({ score: res.score, turn: sideToMove(currentFen) })
       if (res.bestMove) {
         const described = describeMove(currentFen, res.bestMove)
@@ -353,7 +370,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
         )
       }
     } finally {
-      if (run === attempt.current) setHintLoading(false)
+      if (run === attempt.current && req === hintReq.current) setHintLoading(false)
     }
   }
 
@@ -379,7 +396,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
   function finish(result: EndgameResult, moves: number) {
     if (result.outcome === 'continue') return false
     playSound(result.outcome === 'success' ? 'correct' : 'wrong')
-    setPhase({ status: 'done', result })
+    updatePhase({ status: 'done', result })
     void recordEndgameAttempt(lesson.id, result.outcome === 'success' && !hinted, moves)
     void recordActivity()
     return true
@@ -399,8 +416,10 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     const moves = userMoves + 1
     setUserMoves(moves)
     setSelected(null)
+    hintReq.current++
     setHintMove(null)
     setHintExplanation(null)
+    setHintLoading(false)
     setViewPly(null)
     const userUci = move.lan
     const afterUser = chess.current.fen()
@@ -411,7 +430,7 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
     setFen(afterUser)
     if (finish(judge(moves, null), moves)) return true
 
-    setPhase({ status: 'playing', thinking: true })
+    updatePhase({ status: 'playing', thinking: true })
     const run = attempt.current
     void (async () => {
       try {
@@ -471,10 +490,10 @@ function Play({ lesson, username }: { lesson: EndgameLesson; username: string })
           setFen(afterBot)
         }
         if (finish(judge(moves, null), moves)) return
-        setPhase({ status: 'playing', thinking: false })
+        updatePhase({ status: 'playing', thinking: false })
       } catch (error) {
         if (run !== attempt.current) return
-        setPhase({
+        updatePhase({
           status: 'error',
           message: error instanceof Error ? error.message : String(error),
         })

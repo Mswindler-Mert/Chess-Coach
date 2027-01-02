@@ -8,7 +8,7 @@ import { PACK_THEMES, type PackPuzzle, type PackTheme } from '../../core/pack/ty
 import { loadPackStats, nextPackPuzzle, savePackResult } from '../../db/pack'
 import { t, type MessageKey } from '../../i18n'
 import { LevelBadge } from '../Levels'
-import { routeHref } from '../router'
+import { redirect } from '../router'
 import { playMoveSan, playSound } from '../sound'
 import { useBoardColors } from '../theme'
 
@@ -91,16 +91,10 @@ function needsUnderpromotionPicker(expectedUci: string | undefined): boolean {
   return promo === 'r' || promo === 'b' || promo === 'n'
 }
 
-export function PackPage({
-  username: rawUsername,
-  initialTheme,
-}: {
-  username: string
-  initialTheme?: string
-}) {
+export function PackPage({ username: rawUsername, theme }: { username: string; theme?: string }) {
   const username = normalizeUsername(rawUsername)
   if (!username) return <p className="text-rose-400">{t('home.username.invalid')}</p>
-  return <PackTrainer key={username} username={username} initialTheme={initialTheme} />
+  return <PackTrainer key={username} username={username} theme={parsePackTheme(theme)} />
 }
 
 /** Endgame puzzles have their own level and rating; every other theme belongs to the puzzles. */
@@ -115,12 +109,17 @@ interface PackAttempt {
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'empty' }
-  | { kind: 'ready'; puzzle: PackPuzzle; review: boolean; instanceId: number }
+  | { kind: 'error'; theme: PackTheme | null }
+  | { kind: 'empty'; theme: PackTheme | null }
+  | {
+      kind: 'ready'
+      puzzle: PackPuzzle
+      review: boolean
+      instanceId: number
+      theme: PackTheme | null
+    }
 
-function PackTrainer({ username, initialTheme }: { username: string; initialTheme?: string }) {
-  const [theme, setTheme] = useState<PackTheme | null>(() => parsePackTheme(initialTheme))
+function PackTrainer({ username, theme }: { username: string; theme: PackTheme | null }) {
   const [stats, setStats] = useState<PackStats>(NEW_STATS)
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
 
@@ -130,6 +129,7 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
   const trackRef = useRef<PuzzleTrack>(trackOf(theme))
   const fetchSeqRef = useRef(0)
   const instanceSeqRef = useRef(0)
+  const pendingSaveRef = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     mountedRef.current = true
@@ -139,11 +139,13 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
   }, [])
 
   const fetchNext = useCallback(
-    async (targetTheme: PackTheme | null, ratingForQuery?: number) => {
+    async (targetTheme: PackTheme | null, loadStats: boolean) => {
       const seq = ++fetchSeqRef.current
       try {
-        let rating = ratingForQuery
-        if (rating === undefined) {
+        await pendingSaveRef.current
+        if (!mountedRef.current || seq !== fetchSeqRef.current) return
+        let rating = statsRef.current.rating
+        if (loadStats) {
           const loaded = await loadPackStats(username, trackOf(targetTheme))
           if (!mountedRef.current || seq !== fetchSeqRef.current) return
           statsRef.current = loaded
@@ -158,7 +160,7 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
         })
         if (!mountedRef.current || seq !== fetchSeqRef.current) return
         if (!next) {
-          setLoadState({ kind: 'empty' })
+          setLoadState({ kind: 'empty', theme: targetTheme })
           return
         }
         excludeRef.current.add(next.puzzle.id)
@@ -168,63 +170,71 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
           puzzle: next.puzzle,
           review: next.review,
           instanceId,
+          theme: targetTheme,
         })
       } catch {
         if (!mountedRef.current || seq !== fetchSeqRef.current) return
-        setLoadState({ kind: 'error' })
+        setLoadState({ kind: 'error', theme: targetTheme })
       }
     },
     [username],
   )
 
   useEffect(() => {
-    const id = window.setTimeout(() => void fetchNext(theme), 0)
+    trackRef.current = trackOf(theme)
+    fetchSeqRef.current++
+    const id = window.setTimeout(() => void fetchNext(theme, true), 0)
     return () => window.clearTimeout(id)
   }, [theme, fetchNext])
 
   const loadNext = useCallback(() => {
     setLoadState({ kind: 'loading' })
-    void fetchNext(theme, statsRef.current.rating)
+    void fetchNext(theme, false)
   }, [fetchNext, theme])
 
   function onThemeChange(nextTheme: PackTheme | null) {
     if (nextTheme === theme) return
     setLoadState({ kind: 'loading' })
     trackRef.current = trackOf(nextTheme)
-    setTheme(nextTheme)
-    const href = routeHref({
+    redirect({
       name: 'pack',
       username,
       ...(nextTheme ? { theme: nextTheme } : {}),
     })
-    window.history.replaceState(null, '', href)
   }
 
   const handleRecordResult = useCallback(
     (puzzle: PackPuzzle, review: boolean, { correct, hinted }: PackAttempt) => {
       const track = trackOf(theme)
-      void savePackResult(username, puzzle, correct, statsRef.current, {
+      const prev = pendingSaveRef.current
+      const save = savePackResult(username, puzzle, correct, statsRef.current, {
         review,
         hinted,
         track,
         now: Date.now(),
-      }).then((updated) => {
-        // A theme picked meanwhile may belong to the other section, which has its own numbers.
-        if (!mountedRef.current || track !== trackRef.current) return
-        statsRef.current = updated
-        setStats(updated)
       })
+        .then((updated) => {
+          // A theme picked meanwhile may belong to the other section, which has its own numbers.
+          if (!mountedRef.current || track !== trackRef.current) return
+          statsRef.current = updated
+          setStats(updated)
+        })
+        .catch(() => undefined)
+      pendingSaveRef.current = prev.then(() => save)
     },
     [username, theme],
   )
 
+  const shownState: LoadState =
+    loadState.kind !== 'loading' && loadState.theme !== theme ? { kind: 'loading' } : loadState
+
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {loadState.kind === 'ready' ? (
+      {shownState.kind === 'ready' ? (
         <PackBoard
-          key={loadState.instanceId}
-          puzzle={loadState.puzzle}
-          review={loadState.review}
+          key={shownState.instanceId}
+          puzzle={shownState.puzzle}
+          review={shownState.review}
           stats={stats}
           theme={theme}
           onThemeChange={onThemeChange}
@@ -237,13 +247,13 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
             <StatsAndThemeBar stats={stats} theme={theme} onThemeChange={onThemeChange} />
           </div>
 
-          {loadState.kind === 'loading' && (
+          {shownState.kind === 'loading' && (
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-300">
               {t('pack.loading')}
             </div>
           )}
 
-          {loadState.kind === 'error' && (
+          {shownState.kind === 'error' && (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-rose-800/60 bg-rose-950/25 p-5 text-sm text-rose-200">
               <p>{t('pack.error')}</p>
               <button
@@ -256,7 +266,7 @@ function PackTrainer({ username, initialTheme }: { username: string; initialThem
             </div>
           )}
 
-          {loadState.kind === 'empty' && (
+          {shownState.kind === 'empty' && (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-300">
               <p>{t('pack.empty')}</p>
               <div className="flex flex-wrap gap-2">

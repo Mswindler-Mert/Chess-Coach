@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { normalizeUsername } from '../../core/api/username'
 import { applyGameFilter } from '../../core/games/filter'
 import { opponentOf, type Game } from '../../core/games/model'
 import { summarize, type DashboardSummary } from '../../core/stats/dashboard'
 import type { PlayerDiagnosis } from '../../core/stats/diagnosis'
 import type { FourteenDayComparison, SkillRadarReport } from '../../core/stats/skills'
-import { DAILY_GOAL, needsWarmup, type ActivityLog, type PlanItem } from '../../core/training/daily'
+import {
+  DAILY_GOAL,
+  dayKey,
+  needsWarmup,
+  type ActivityLog,
+  type PlanItem,
+} from '../../core/training/daily'
 import { buildHeatmap, type HeatLevel } from '../../core/training/heatmap'
 import { isAbortError } from '../../core/util/chunked'
 import { listAnalysisSummaries, type AnalysisSummary } from '../../db/analyses'
@@ -63,19 +69,23 @@ export function OverviewPage({ username: rawUsername }: { username: string }) {
 }
 
 function OverviewCockpit({ username }: { username: string }) {
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [bundle, setBundle] = useState<OverviewBundle | null>(null)
   const [syncing, setSyncing] = useState(true)
   const runner = useAnalysisRunner()
   const analyzing = runner.status === 'running' && runner.username === username
 
   const reloadRef = useRef<() => Promise<void>>(() => Promise.resolve())
-  const signalRef = useRef<AbortSignal | null>(null)
+  const mountedRef = useRef(true)
+
+  const refreshDayIfChanged = useCallback(() => {
+    const current = Date.now()
+    setNow((prev) => (dayKey(new Date(prev)) === dayKey(new Date(current)) ? prev : current))
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    signalRef.current = signal
     let inFlight = false
     let pending = false
     let didPrimeFromCache = false
@@ -151,18 +161,6 @@ function OverviewCockpit({ username }: { username: string }) {
 
     reloadRef.current = scheduleLoad
     void scheduleLoad()
-    syncUserGames(username)
-      .then(async () => {
-        await setLastUsername(username)
-        if (!signal.aborted) await scheduleLoad()
-      })
-      .catch(() => {
-        // Offline or API error: still display cached data.
-      })
-      .finally(() => {
-        if (!signal.aborted) setSyncing(false)
-        void autoAnalyzeAfterSync(username)
-      })
 
     const unsubscribe = analysisRunner.onSavedThrottled(() => void scheduleLoad())
     return () => {
@@ -171,6 +169,33 @@ function OverviewCockpit({ username }: { username: string }) {
       reloadRef.current = () => Promise.resolve()
     }
   }, [username, now])
+
+  useEffect(() => {
+    mountedRef.current = true
+    syncUserGames(username)
+      .then(async () => {
+        await setLastUsername(username)
+        if (mountedRef.current) await reloadRef.current()
+      })
+      .catch(() => {
+        // Offline or API error: still display cached data.
+      })
+      .finally(() => {
+        if (mountedRef.current) setSyncing(false)
+        void autoAnalyzeAfterSync(username)
+      })
+    return () => {
+      mountedRef.current = false
+    }
+  }, [username])
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshDayIfChanged()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [refreshDayIfChanged])
 
   const heatmap = useMemo(
     () => (bundle ? buildHeatmap(bundle.log, new Date(now), 16, DAILY_GOAL) : null),
@@ -227,10 +252,12 @@ function OverviewCockpit({ username }: { username: string }) {
           disabled={syncing}
           onClick={() => {
             setSyncing(true)
+            refreshDayIfChanged()
             void syncUserGames(username)
               .then(() => reloadRef.current())
+              .catch(() => undefined)
               .finally(() => {
-                if (!signalRef.current?.aborted) setSyncing(false)
+                if (mountedRef.current) setSyncing(false)
               })
           }}
           className="min-h-9 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white disabled:opacity-50"

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { desktopRoute, parseRoute, routeHref, type Route } from './router'
+import { describe, expect, it, vi } from 'vitest'
+import { desktopRoute, parseRoute, redirect, routeHref, type Route } from './router'
 
 describe('router', () => {
   const routes: Route[] = [
@@ -91,5 +91,22 @@ describe('desktopRoute', () => {
   it('leaves every other route alone', () => {
     const route: Route = { name: 'puzzles', username, focus: 'endgame' }
     expect(desktopRoute(route)).toBe(route)
+  })
+})
+
+describe('redirect', () => {
+  it('replaces the current location with the route hash', () => {
+    const replace = vi.fn<(href: string) => void>()
+    vi.stubGlobal('window', { location: { replace } })
+    try {
+      redirect({ name: 'pack', username: 'mswindler07', theme: 'endgame' })
+      redirect({ name: 'pack', username: 'mswindler07' })
+      expect(replace.mock.calls).toEqual([
+        ['#/u/mswindler07/pack/endgame'],
+        ['#/u/mswindler07/pack'],
+      ])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

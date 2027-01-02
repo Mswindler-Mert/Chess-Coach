@@ -6,9 +6,13 @@ import { findVideos, READ_LOG, readTwice } from '../scripts/lib/curation'
 import { mockFetch } from '../scripts/lib/mockFetch'
 import {
   addTry,
+  exhaustedReader,
   finishedIds,
   KEEP_DAYS,
+  loadReadLog,
+  markQuotaDay,
   MAX_TRIES,
+  parseQuotaDays,
   parseReadLog,
   readToday,
   type ReadLog,
@@ -47,6 +51,20 @@ describe('read log', () => {
         JSON.stringify({ elephantAAA: good, 'not an id': good, disagreeBBB: { tries: 1 } }),
       ),
     ).toEqual({ elephantAAA: good })
+    expect(
+      parseQuotaDays(
+        JSON.stringify({
+          elephantAAA: good,
+          quota: { 'reader-two': '2026-12-24', 'bad model': '2026-12-24', ok: 'not-a-day' },
+        }),
+      ),
+    ).toEqual({ 'reader-two': '2026-12-24' })
+  })
+
+  it('tracks exhausted readers per UTC day', () => {
+    const quota = markQuotaDay({}, 'reader-two', NOW)
+    expect(exhaustedReader(quota, ['reader-one', 'reader-two'], NOW)).toBe('reader-two')
+    expect(exhaustedReader(quota, ['reader-one', 'reader-two'], NOW + DAY)).toBeNull()
   })
 })
 
@@ -93,11 +111,59 @@ describe('looking at the channels every day', async () => {
     expect(await findVideos({ ...run, now: NOW, link })).toHaveLength(1)
   })
 
-  it('does not blame a video for a used-up quota', async () => {
+  it('does not blame a video for a used-up quota and stops before trying the rest', async () => {
     const run = await setup()
-    await findVideos({ ...run, now: NOW })
-    const full = (async () => new Response('{}', { status: 429 })) as unknown as typeof fetch
-    await readTwice({ ...run, fetch: full, apiKey: 'k', sleep, clock: () => NOW })
+    const videos = await findVideos({ ...run, now: NOW })
+    expect(videos).toHaveLength(3)
+    const calls: string[] = []
+    const full = (async (input: string | URL | Request) => {
+      calls.push(String(input instanceof Request ? input.url : input))
+      return new Response('{}', { status: 429 })
+    }) as typeof fetch
+    expect(await readTwice({ ...run, fetch: full, apiKey: 'k', sleep, clock: () => NOW })).toBe(0)
+    // Only the first video's first reader is retried (1 + 2 retries); the other videos are skipped.
+    expect(calls).toHaveLength(3)
+    // Every video still gets a reads file and no tries are recorded in the read log.
+    for (const video of videos) {
+      const text = await readFile(join(run.work, `reads-${video.id}.json`), 'utf8')
+      const saved = JSON.parse(text) as { error?: string }
+      expect(saved.error).toContain('HTTP 429')
+    }
+    expect(await loadReadLog(join(run.work, READ_LOG))).toEqual({})
+    expect(await findVideos({ ...run, now: NOW + DAY })).toHaveLength(3)
+  })
+
+  it('skips the first reader on the same day after the second hits HTTP 429', async () => {
+    const run = await setup()
+    const videos = await findVideos({ ...run, now: NOW })
+    expect(videos).toHaveLength(3)
+    const parts = [{ text: '{}' }]
+    const ok = () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts } }] })
+    const calls: string[] = []
+    const partialQuota = (async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input)
+      calls.push(url)
+      if (url.includes('reader-two')) return new Response('{}', { status: 429 })
+      return ok()
+    }) as typeof fetch
+
+    expect(
+      await readTwice({ ...run, fetch: partialQuota, apiKey: 'k', sleep, clock: () => NOW }),
+    ).toBe(0)
+    // Video 1 called reader-one once and retried reader-two three times; the rest were skipped.
+    expect(calls.filter((u) => u.includes('reader-one'))).toHaveLength(1)
+    expect(calls.filter((u) => u.includes('reader-two'))).toHaveLength(3)
+    expect(await loadReadLog(join(run.work, READ_LOG))).toEqual({})
+
+    // Another readTwice on the same UTC day stops immediately without touching reader-one.
+    calls.length = 0
+    expect(
+      await readTwice({ ...run, fetch: partialQuota, apiKey: 'k', sleep, clock: () => NOW }),
+    ).toBe(0)
+    expect(calls).toHaveLength(0)
+
+    // Same-day channel scan also stands down; the next UTC day resumes with all 3 videos.
+    expect(await findVideos({ ...run, now: NOW })).toEqual([])
     expect(await findVideos({ ...run, now: NOW + DAY })).toHaveLength(3)
   })
 })

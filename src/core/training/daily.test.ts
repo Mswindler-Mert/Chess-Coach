@@ -8,6 +8,7 @@ import {
   dayKey,
   LOG_DAYS,
   needsWarmup,
+  REST_EVERY,
   streakOf,
   todayCategoryProgress,
 } from './daily'
@@ -89,11 +90,100 @@ describe('streakOf', () => {
   })
 
   it('gives the next rest day only a week after the last one', () => {
-    expect(streakOf(logOf(15, 17, 18, 19, 20, 22), TODAY)).toMatchObject({ current: 1, best: 5 })
+    expect(streakOf(logOf(15, 17, 18, 19, 20, 22), TODAY)).toMatchObject({
+      current: 5,
+      best: 5,
+      rested: true,
+    })
     expect(streakOf(logOf(13, 15, 16, 17, 18, 19, 20, 22), TODAY)).toMatchObject({
       current: 8,
       rested: true,
     })
+  })
+
+  it('drops an older rest day instead of resetting a newer valid streak', () => {
+    const janLog: ActivityLog = {
+      '2026-01-01': 1,
+      '2026-01-03': 1,
+      '2026-01-04': 1,
+      '2026-01-05': 1,
+      '2026-01-06': 1,
+      '2026-01-07': 1,
+    }
+    expect(streakOf(janLog, day(2026, 1, 9))).toEqual({
+      current: 5,
+      best: 6,
+      today: 0,
+      rested: true,
+    })
+    expect(streakOf({ ...janLog, '2026-01-09': 1 }, day(2026, 1, 9))).toEqual({
+      current: 6,
+      best: 6,
+      today: 1,
+      rested: true,
+    })
+  })
+
+  it('matches the longest valid streak definition on every 12-day pattern', () => {
+    const totalDays = 12
+    const keys = Array.from({ length: totalDays }, (_, i) => dayKey(day(2026, 1, i + 1)))
+    const today = day(2026, 1, totalDays)
+
+    const validSpan = (mask: number, start: number, end: number): boolean => {
+      let prevRest = -Infinity
+      for (let d = start; d <= end; d++) {
+        if ((mask & (1 << d)) !== 0) continue
+        if (d - prevRest < REST_EVERY) return false
+        prevRest = d
+      }
+      return true
+    }
+
+    const countActive = (mask: number, start: number, end: number): number => {
+      let count = 0
+      for (let d = start; d <= end; d++) {
+        if ((mask & (1 << d)) !== 0) count++
+      }
+      return count
+    }
+
+    for (let mask = 0; mask < 1 << totalDays; mask++) {
+      const log: ActivityLog = {}
+      for (let d = 0; d < totalDays; d++) {
+        if ((mask & (1 << d)) !== 0) log[keys[d]!] = 1
+      }
+
+      let best = 0
+      for (let start = 0; start < totalDays; start++) {
+        if ((mask & (1 << start)) === 0) continue
+        for (let end = start; end < totalDays; end++) {
+          if ((mask & (1 << end)) === 0) continue
+          if (validSpan(mask, start, end)) {
+            best = Math.max(best, countActive(mask, start, end))
+          }
+        }
+      }
+
+      const todayIdx = totalDays - 1
+      const endIdx = (mask & (1 << todayIdx)) !== 0 ? todayIdx : todayIdx - 1
+      let current = 0
+      let rested = false
+      for (let start = 0; start <= endIdx; start++) {
+        if ((mask & (1 << start)) === 0) continue
+        if (validSpan(mask, start, endIdx)) {
+          current = countActive(mask, start, endIdx)
+          rested = (mask & (1 << (todayIdx - 1))) === 0 && start < todayIdx - 1
+          break
+        }
+      }
+
+      expect(streakOf(log, today)).toEqual({
+        current,
+        best,
+        today: (mask & (1 << todayIdx)) !== 0 ? 1 : 0,
+        rested,
+      })
+    }
   })
 })
 

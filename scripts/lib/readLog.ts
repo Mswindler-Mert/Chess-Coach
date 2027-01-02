@@ -16,12 +16,18 @@ export interface VideoRecord {
   done: boolean
 }
 
+/** UTC day ("YYYY-MM-DD") when each model last hit HTTP 429. */
+export type QuotaDays = Record<string, string>
+
 /** A video that could not be read (busy service, timeout) gets this many chances. */
 export const MAX_TRIES = 2
 /** Far longer than `maxAgeDays`, after which a video is not looked at anyway. */
 export const KEEP_DAYS = 400
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const QUOTA_KEY = 'quota'
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+const MODEL_RE = /^[\w.-]+$/
 export const utcDay = (now: number): string => new Date(now).toISOString().slice(0, 10)
 
 const isRecord = (value: unknown): value is VideoRecord => {
@@ -30,7 +36,7 @@ const isRecord = (value: unknown): value is VideoRecord => {
     typeof v === 'object' &&
     v !== null &&
     typeof v.day === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(v.day) &&
+    DAY_RE.test(v.day) &&
     Number.isInteger(v.tries) &&
     typeof v.done === 'boolean'
   )
@@ -54,9 +60,35 @@ export function parseReadLog(text: string): ReadLog {
   )
 }
 
+/** Models that hit HTTP 429, keyed by model name to their UTC day; invalid entries are dropped. */
+export function parseQuotaDays(text: string): QuotaDays {
+  let input: unknown
+  try {
+    input = JSON.parse(text)
+  } catch {
+    return {}
+  }
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {}
+  const raw = (input as Record<string, unknown>)[QUOTA_KEY]
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {}
+  return Object.fromEntries(
+    Object.entries(raw).flatMap(([model, day]) =>
+      MODEL_RE.test(model) && typeof day === 'string' && DAY_RE.test(day) ? [[model, day]] : [],
+    ),
+  )
+}
+
 export async function loadReadLog(path: string): Promise<ReadLog> {
   try {
     return parseReadLog(await readFile(path, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+export async function loadQuotaDays(path: string): Promise<QuotaDays> {
+  try {
+    return parseQuotaDays(await readFile(path, 'utf8'))
   } catch {
     return {}
   }
@@ -77,8 +109,27 @@ export function addTry(log: ReadLog, id: string, done: boolean, now: number): Re
   }
 }
 
-export const saveReadLog = (path: string, log: ReadLog): Promise<void> =>
-  writeFile(path, `${JSON.stringify(log, null, 2)}\n`)
+/** Records a model's HTTP 429 for the UTC day of `now`, keeping only entries from that day. */
+export function markQuotaDay(quota: QuotaDays, model: string, now: number): QuotaDays {
+  const today = utcDay(now)
+  const kept = Object.entries(quota).filter(([, day]) => day === today)
+  return { ...Object.fromEntries(kept), [model]: today }
+}
+
+/** The first configured reader that already hit HTTP 429 on the UTC day of `now`, if any. */
+export const exhaustedReader = (
+  quota: QuotaDays,
+  readers: readonly string[],
+  now: number,
+): string | null => {
+  const today = utcDay(now)
+  return readers.find((model) => quota[model] === today) ?? null
+}
+
+export const saveReadLog = (path: string, log: ReadLog, quota?: QuotaDays): Promise<void> => {
+  const data = quota && Object.keys(quota).length > 0 ? { ...log, [QUOTA_KEY]: quota } : log
+  return writeFile(path, `${JSON.stringify(data, null, 2)}\n`)
+}
 
 /** Videos the daily look at the channels must leave alone. */
 export const finishedIds = (log: ReadLog): string[] =>
