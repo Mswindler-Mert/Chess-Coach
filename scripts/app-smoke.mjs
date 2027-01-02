@@ -337,7 +337,7 @@ await check('newest lesson on the first screen', async () => {
 await check('lessons and channels are read from the web', async () => {
   await go(`#/u/${USER}/videos?request=smokeTest05`, `${input}?.value`, 'request box')
   return until(
-    `caches.open('site-data').then((c) => c.keys()).then((keys) => {
+    `caches.keys().then((names) => caches.open(names.find((n) => n.startsWith('site-data-')) ?? 'site-data')).then((c) => c.keys()).then((keys) => {
       const urls = keys.map((k) => k.url)
       return urls.some((u) => u.endsWith('/Chess-Coach/lessons/index.json')) &&
         urls.some((u) => u.endsWith('/config/video-lessons.json')) && urls.length
