@@ -1460,6 +1460,7 @@ export const tr = {
   'phone.step.review': 'Son oyunun',
   'phone.step.done': '{step}, bitti',
   'phone.today.streak': '{days} gün',
+  'phone.today.rested': 'dün mola',
   'phone.today.steps': 'Bugünün adımları',
   'phone.today.start': 'Başla',
   'phone.today.again': 'Bulmaca çöz',

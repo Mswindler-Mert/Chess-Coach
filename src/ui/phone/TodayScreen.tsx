@@ -93,9 +93,7 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
           ? t(sync.error, { username })
           : null
     : next
-      ? streak.rested
-        ? t('daily.rested')
-        : null
+      ? null
       : t('phone.today.done')
 
   return (
@@ -104,7 +102,14 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
         {streak.current > 0 && (
           <span className="flex shrink-0 items-center gap-1.5 text-xl font-extrabold text-(--ph-main)">
             <Icon name="flame" />
-            {t('phone.today.streak', { days: streak.current })}
+            <span className="flex flex-col leading-tight">
+              {t('phone.today.streak', { days: streak.current })}
+              {streak.rested && (
+                <span className="text-sm font-bold text-(--ph-muted)">
+                  {t('phone.today.rested')}
+                </span>
+              )}
+            </span>
           </span>
         )}
         <a
