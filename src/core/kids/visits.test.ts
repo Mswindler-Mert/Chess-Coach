@@ -68,6 +68,18 @@ describe('questions', () => {
     expect(log.visit.questions[0]).toMatchObject({ wrongs: 5, fast: 4 })
     expect(log.visit.questions[0]!.tries).toHaveLength(3)
   })
+  it('keeps slow answers rather than fast ones, with what the fox said', () => {
+    let log = begin()
+    for (const fast of [true, true, true, false, false, true]) {
+      log = markWrong(log, T0, fast, { ...TRIED, say: 'kids.wrong.limit', serial: 1 })
+    }
+    const { tries } = log.visit.questions[0]!
+    expect(tries.map((tried) => tried.fast ?? false)).toEqual([true, false, false])
+    expect(readVisit(JSON.parse(JSON.stringify(log.visit)))).toEqual(log.visit)
+    const odd = { ...TRIED, say: '<b>', serial: -1, fast: 'yes' }
+    const questions = [{ ...log.visit.questions[0]!, tries: [odd] }]
+    expect(readVisit({ ...log.visit, questions })?.questions[0]!.tries).toEqual([TRIED])
+  })
   it('puts a question that comes back with its first time', () => {
     let log = markWrong(begin('5.1'), T0, false)
     log = markRight(goTo(log, '5.2', T0), T0)

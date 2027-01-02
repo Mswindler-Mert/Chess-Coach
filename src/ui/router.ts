@@ -52,6 +52,8 @@ export type Route =
   /** Kids mode, without a user name. No `view`: its title screen. */
   | { name: 'kids'; view?: 'start' | 'map' }
   | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
+  /** One question from the grown-up's page, by its code; nothing is recorded there. */
+  | { name: 'kids'; view: 'look'; id: string }
   /** How the kids mode is going, for the grown-up. */
   | { name: 'journey' }
 
@@ -96,7 +98,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'kids') {
     const [, view, id] = parts
     if (view === 'start' || view === 'map') return { name: 'kids', view }
-    if ((view === 'stop' || view === 'star' || view === 'game') && id) {
+    if ((view === 'stop' || view === 'star' || view === 'game' || view === 'look') && id) {
       return { name: 'kids', view, id }
     }
     return { name: 'kids' }

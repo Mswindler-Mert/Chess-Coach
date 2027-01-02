@@ -101,21 +101,24 @@ describe('small questions', () => {
     for (const [square, piece] of Object.entries(q.board)) {
       expect(whole.board[square as Square]).toBe(piece)
     }
-    for (const [square, piece] of Object.entries(whole.board)) {
-      if (piece[1] === 'K') expect(q.board[square as Square]).toBe(piece)
-    }
+    const kings = Object.entries(whole.board).filter(([, piece]) => piece[1] === 'K')
+    for (const [square, king] of kings) expect(q.board[square as Square]).toBe(king)
     const gone = count(whole.board) - count(q.board)
     expect(gone > 1 || (gone === 1 && count(q.board) <= 5)).toBe(true)
   })
 
   it.each(fewer)('%s: who takes back in the whole question still does', (_, q, whole) => {
-    for (const m of movesOf(chessOf(whole.board))) {
-      const move = { from: m.from, to: m.to }
-      const before = judgeMove(whole, startPlay(whole), move)
-      if (before.kind !== 'wrong') continue
-      if (before.reply) expect(q.board[before.reply.from]).toBe(whole.board[before.reply.from])
-      if (!q.board[m.from] || Boolean(q.board[m.to]) !== Boolean(whole.board[m.to])) continue
-      const after = judgeMove(q, startPlay(q), move)
+    const wrong = movesOf(chessOf(whole.board)).flatMap(({ from, to }) => {
+      const before = judgeMove(whole, startPlay(whole), { from, to })
+      return before.kind === 'wrong' ? [{ from, to, before }] : []
+    })
+    const taking = wrong.flatMap(({ before }) => (before.reply ? [before.reply.from] : []))
+    expect(taking.filter((square) => q.board[square] !== whole.board[square])).toEqual([])
+    const same = wrong.filter(
+      ({ from, to }) => q.board[from] && Boolean(q.board[to]) === Boolean(whole.board[to]),
+    )
+    for (const { from, to, before } of same) {
+      const after = judgeMove(q, startPlay(q), { from, to })
       expect(after).toMatchObject({ kind: 'wrong', say: before.say })
       expect('reply' in after && after.reply).toEqual('reply' in before && before.reply)
     }

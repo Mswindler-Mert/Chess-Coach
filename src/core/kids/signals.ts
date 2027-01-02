@@ -48,6 +48,7 @@ export interface QuestionReport {
   id: string
   wrongs: number
   hints: number
+  slowWrongs: number
   /** Slow wrong answers plus hints. */
   trouble: number
   firstMs: number | null
@@ -105,6 +106,7 @@ function questionsOf(visits: readonly Visit[]): QuestionReport[] {
     id,
     wrongs,
     hints,
+    slowWrongs: wrongs - fast,
     trouble: wrongs - fast + hints,
     firstMs,
     tries,

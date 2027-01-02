@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { adviceFor } from '../../core/kids/advice'
 import { journeyOf, type Journey, type Mark, type StopReport } from '../../core/kids/signals'
 import type { WrongTry } from '../../core/kids/visits'
 import { listKidVisits } from '../../db/kids'
 import { formatNumber, t } from '../../i18n'
 import { BackupPanel } from '../BackupPanel'
 import {
+  adviceCode,
   leftAt,
   markText,
   placeName,
@@ -16,7 +18,8 @@ import {
 } from '../journeyText'
 import { keepStorage } from '../kids/keep'
 import { MiniBoard } from '../MiniBoard'
-import { navigate } from '../router'
+import { hasRecordings } from '../kids/voice'
+import { navigate, routeHref, type Route } from '../router'
 
 // Calm for what went well: the themes turn emerald into their own colour, some of them into red.
 const MARK_STYLES: Record<Mark, string> = {
@@ -26,10 +29,16 @@ const MARK_STYLES: Record<Mark, string> = {
 }
 const MAX_BOARDS = 3
 
+const lookAt = (code: string): Route => ({ name: 'kids', view: 'look', id: code })
+/** The full address, for a message to another phone. */
+const linkTo = (code: string): string =>
+  new URL(import.meta.env.BASE_URL + routeHref(lookAt(code)), window.location.origin).href
+
 /** How the kids mode is going, for the grown-up: where it was hard, where it was dull. */
 export function JourneyPage() {
   const [journey, setJourney] = useState<Journey | null>(null)
   const [kept, setKept] = useState(true)
+  const [voiced, setVoiced] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -38,8 +47,11 @@ export function JourneyPage() {
       .catch(() => [])
       .then((visits) => current && setJourney(journeyOf(visits, Date.now())))
     void keepStorage().then((keeps) => current && setKept(keeps))
+    const leave = new AbortController()
+    void hasRecordings(leave.signal).then((found) => current && setVoiced(found))
     return () => {
       current = false
+      leave.abort()
     }
   }, [])
 
@@ -66,7 +78,7 @@ export function JourneyPage() {
           <>
             <section className="flex flex-col items-start gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
               <p className="text-lg leading-7 text-slate-100">{summaryText(journey)}</p>
-              <ShareButton text={shareText(journey)} />
+              <ShareButton text={shareText(journey, linkTo)} />
             </section>
             <ul className="flex flex-col gap-2">
               {journey.stops.map((report) => (
@@ -86,7 +98,9 @@ export function JourneyPage() {
           <BackupPanel onImported={() => window.location.reload()} />
         </section>
       )}
-      <p className="text-sm text-slate-400">{t('journey.private')}</p>
+      <p className="text-sm text-slate-400">
+        {t('journey.private')} {voiced && t('journey.voice')}
+      </p>
     </div>
   )
 }
@@ -194,6 +208,7 @@ function Details({ report }: { report: StopReport }) {
           {t(`journey.reason.${reason}`)} {tooEasy && t('journey.tooEasy')}
         </p>
       )}
+      <Hint report={report} />
       {facts.length > 0 && (
         <ul className="flex flex-col gap-1">
           {facts.map((fact) => (
@@ -233,6 +248,40 @@ function Details({ report }: { report: StopReport }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** What may be behind it, one question to ask and one position to set up. */
+function Hint({ report }: { report: StopReport }) {
+  const advice = adviceFor(report)
+  if (!advice) return null
+  const { slip, example } = advice
+  const code = adviceCode(report.stopId, advice)
+  return (
+    <section className="flex flex-col gap-2 rounded-lg bg-slate-800/60 p-4 text-base">
+      <p className="text-slate-100">{t(`journey.see.${slip}`)}</p>
+      <p>{t('journey.advice.ask', { question: t(`journey.try.${slip}`) })}</p>
+      {example && (
+        <figure className="flex flex-col gap-2">
+          <figcaption>{t('journey.advice.board')}</figcaption>
+          <div className="max-w-64">
+            <MiniBoard
+              fen={example.tried.board}
+              orientation="white"
+              lights={example.tried.lights}
+            />
+          </div>
+        </figure>
+      )}
+      {code && (
+        <a
+          href={routeHref(lookAt(code))}
+          className="self-start rounded-lg border border-slate-600 px-4 py-2.5 font-semibold text-slate-100 hover:border-slate-400"
+        >
+          {t('journey.advice.open')}
+        </a>
+      )}
+    </section>
   )
 }
 

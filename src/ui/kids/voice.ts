@@ -190,8 +190,12 @@ async function fetchAhead(files: readonly string[], signal: AbortSignal): Promis
   }
 }
 
-/** The voice for as long as the kids mode is open. */
-export function useVoiceFiles(): void {
+/** Whether the fox has a voice in this language. */
+export const hasRecordings = async (signal: AbortSignal): Promise<boolean> =>
+  LANGUAGES.includes(getLanguage()) && recordingsOf(await loadIndex(signal)).size > 0
+
+/** The voice for as long as the kids mode is open; `ahead` also fetches what may come later. */
+export function useVoiceFiles(ahead: boolean): void {
   const { on, files } = useVoice()
 
   useEffect(() => {
@@ -208,12 +212,12 @@ export function useVoiceFiles(): void {
   }, [])
 
   useEffect(() => {
-    if (!on || files.size === 0) return
+    if (!ahead || !on || files.size === 0) return
     const leave = new AbortController()
     // Offline, or the page is closing: the next visit goes on from there.
     void fetchAhead([...files.values()], leave.signal).catch(() => undefined)
     return () => leave.abort()
-  }, [on, files])
+  }, [ahead, on, files])
 
   useEffect(() => {
     const tapped = () => {

@@ -1,3 +1,4 @@
+import { createContext } from 'react'
 import { KID_GAMES } from '../../core/kids/stops'
 import type { Route } from '../router'
 
@@ -7,3 +8,6 @@ export const placeRoute = (id: string): Route => ({
   view: KID_GAMES.includes(id) ? 'game' : 'stop',
   id,
 })
+
+/** Where the cross in the corner leads. */
+export const CloseContext = createContext<Route>({ name: 'kids', view: 'map' })

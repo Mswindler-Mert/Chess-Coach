@@ -19,6 +19,7 @@ import {
   judgeTap,
   lookFirst,
   nextMove,
+  questionCount,
   rescueBy,
   riskyWays,
   sightOf,
@@ -230,6 +231,8 @@ export function TaskPhase({
         board: toFen(board).split(' ')[0]!,
         move: tried,
         lights: lightsFor(question, view),
+        ...('say' in verdict && verdict.say ? { say: verdict.say } : {}),
+        serial: item.serial % questionCount(task),
       })
     }
     setView({

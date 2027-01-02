@@ -1,6 +1,9 @@
-import { nodeOf } from '../core/kids/path'
+import { adviceFor, type Advice } from '../core/kids/advice'
+import { nodeOf, type NodeId } from '../core/kids/path'
+import { codeOf } from '../core/kids/pick'
 import type { Journey, Mark, StopReport } from '../core/kids/signals'
 import { stopOf } from '../core/kids/stops'
+import type { WrongTry } from '../core/kids/visits'
 import { hasMessage, t } from '../i18n'
 
 const MINUTE = 60_000
@@ -46,12 +49,73 @@ export const markText = (mark: Mark): string => t(`journey.mark.${mark}`)
 export function summaryText({ playedMs, days, hardest }: Journey): string {
   const played = t('journey.played', { days, minutes: Math.max(1, Math.round(playedMs / MINUTE)) })
   const node = hardest && nodeOf(hardest)
-  return `${played} ${node ? t('journey.hardest', { name: t(node.name) }) : t('journey.smooth')}`
+  // Some names are questions and bring their own mark.
+  const hard = node && t('journey.hardest', { name: t(node.name) }).replace('?.', '?')
+  return `${played} ${hard ?? t('journey.smooth')}`
 }
 
 const lineOf = ({ stopId, playedMs, mark }: StopReport): string =>
   [placeName(stopId), playedText(playedMs), mark && markText(mark)].filter(Boolean).join(' · ')
 
-/** Plain text to send to somebody. */
-export const shareText = (journey: Journey): string =>
-  [t('journey.title'), summaryText(journey), '', ...journey.stops.map(lineOf)].join('\n')
+/** The king first, as one sets up a position. */
+const PIECES = ['k', 'q', 'r', 'b', 'n', 'p'] as const
+
+/** "Beyaz: şah g1, kale a1. Siyah: şah g8.", to set up without a picture. */
+export function piecesText({ board, lights }: WrongTry): string {
+  const found: Record<'white' | 'black', string[][]> = { white: [], black: [] }
+  board.split('/').forEach((row, i) => {
+    let file = 0
+    for (const sign of row) {
+      if (Number(sign) > 0) {
+        file += Number(sign)
+        continue
+      }
+      const piece = sign.toLowerCase() as (typeof PIECES)[number]
+      const side = found[sign === piece ? 'black' : 'white']
+      ;(side[PIECES.indexOf(piece)] ??= []).push(
+        `${t(`piece.${piece}`)} ${'abcdefgh'[file]}${8 - i}`,
+      )
+      file++
+    }
+  })
+  const sides = (['white', 'black'] as const).flatMap((side) =>
+    found[side].length > 0 ? [`${t(`color.${side}`)}: ${found[side].flat().join(', ')}.`] : [],
+  )
+  const goal =
+    lights.length > 0 ? [`${t('journey.advice.lights', { squares: lights.join(', ') })}.`] : []
+  return [...sides, ...goal].join(' ')
+}
+
+/** The code that opens the question of an advice; null when the lessons have changed since. */
+export function adviceCode(stopId: NodeId, { example }: Advice): string | null {
+  if (!example || !stopOf(stopId)?.tasks.some(({ id }) => id === example.task)) return null
+  const { task, tried } = example
+  return codeOf({ stopId, questions: [{ task, serial: tried.serial ?? 0 }] })
+}
+
+/** What may help at the hardest place, for a message. */
+function adviceLines(report: StopReport, link: (code: string) => string): string[] {
+  const advice = adviceFor(report)
+  if (!advice) return []
+  const { slip, example } = advice
+  const code = adviceCode(report.stopId, advice)
+  return [
+    '',
+    `${placeName(report.stopId)}: ${t(`journey.see.${slip}`)}`,
+    t('journey.advice.ask', { question: t(`journey.try.${slip}`) }),
+    ...(example ? [t('journey.advice.pieces', { pieces: piecesText(example.tried) })] : []),
+    ...(code ? [`${t('journey.advice.open')}: ${link(code)}`] : []),
+  ]
+}
+
+/** Plain text to send to somebody; `link` makes the address of a question. */
+export function shareText(journey: Journey, link: (code: string) => string): string {
+  const hardest = journey.stops.find(({ stopId }) => stopId === journey.hardest)
+  return [
+    t('journey.title'),
+    summaryText(journey),
+    '',
+    ...journey.stops.map(lineOf),
+    ...(hardest ? adviceLines(hardest, link) : []),
+  ].join('\n')
+}

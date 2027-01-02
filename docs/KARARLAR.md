@@ -1178,3 +1178,19 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   taşlarını getirir, 16. durakta aynı ordu dizilir. Raf kayda yazılmaz, biten duraklardan hesaplanır.
 - **"Kaleye vardın" ekranı:** ilk maç ilk kez bitince, sonra yalnız yeni bir yıldız gelince açılır. Kaybeden de yolu bitirmiş
   sayılır; cümle kazandığını söylemez. Ana düğme haritada yıldızı eksik ilk durağa götürür.
+
+### Çocuk modu, küçülen soru ve büyüklere not (2027-01-02)
+
+- **Küçülen soru (`shrink.ts`):** cevabı gösterilen soru sona gidip dönünce önce küçük hâli gelir: iki hamlelik matta yalnız son
+  hamle, tek cevaplı hamle sorularında ilgisiz taşlar çıkmış konum. Kalan her hamle önceki sözle ve aynı karşılıkla yanlış
+  kalmalıdır; şahlar, çözümün taşları ve cezalandıran taşlar çıkmaz. En az iki taş çıkmalı, ya da bir
+  taş çıkınca en çok beş taş kalmalıdır; yoksa soru eskisi gibi döner. Dokunarak cevaplanan sorular, yürüyüşler ve rok küçültülmez.
+- Küçük soru en çok iki kez gelir, sonra bütünü gelir. İçindeki yanlış sayılmaz; yıldız ve ipucu hesabı değişmez. Her küçük
+  sorunun cevabı testte yalnız chess.js ile yeniden bulunur.
+- **Büyüklere not (`advice.ts`):** yalnız "Takıldı" işaretli durakta, aynı türden en az iki yavaş yanlış varsa: ne görmüyor
+  olabileceği, sorulacak tek soru, kurulacak tek konum. Hızlı yanlıştan sonuç çıkmaz, söz hep "olabilir" der. Bunun için
+  ziyaret kaydındaki her yanlışa tilkinin sözü, konum numarası ve hızlı olup olmadığı eklendi (isteğe bağlı alanlar, yedek
+  sürümü aynı).
+- **Soru kodu (`pick.ts`):** "6-52" = durak, görev, konum. Bağlantılara başka bir şey girmez; olmayan soru sessizce atılır.
+  `#/kids/look/<kod>` soruyu çocuğun gördüğü gibi açar, hiçbir kayıt okumaz ve yazmaz, cihazı çocuk moduna çevirmez.
+- Ses kaydı varsa büyüklerin ekranı tilkinin sesinin yapay zekâ ile üretildiğini yazar.

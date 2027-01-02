@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { routeHref } from '../router'
 import { FOX, FOX_FACE, LYNX, PlaySceneContext, SCENES, type FoxPose, type Scene } from './art'
 import { useKidLayout } from './layout'
+import { CloseContext } from './places'
 import { STAR_S } from './sounds'
 import { STAR_PATH } from './star'
 import { u } from './units'
@@ -64,11 +65,12 @@ export function StarIcon({ size }: { size: number }) {
 }
 
 export function CloseLink() {
+  const to = useContext(CloseContext)
   return (
     <a
       className="kid-square-btn"
-      href={routeHref({ name: 'kids', view: 'map' })}
-      aria-label={t('kids.close')}
+      href={routeHref(to)}
+      aria-label={t(to.name === 'kids' ? 'kids.close' : 'journey.look.close')}
     >
       <svg
         aria-hidden="true"

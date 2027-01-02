@@ -15,6 +15,12 @@ export interface WrongTry {
   move: string
   /** Squares that shone as goals. */
   lights: readonly string[]
+  /** What the fox said about it, as the id of the text. */
+  say?: string
+  /** Which position of the task it was. */
+  serial?: number
+  /** Came too soon to have looked. */
+  fast?: boolean
 }
 
 /** How one question went. Positions of the same task are counted together. */
@@ -146,6 +152,13 @@ const withNote = (log: Log, edit: (note: QuestionNote) => QuestionNote): Log => 
   })
 }
 
+/** A fast answer says little, so it makes room for a slow one. */
+function withTry(tries: readonly WrongTry[], tried: WrongTry): WrongTry[] {
+  if (tries.length < MAX_TRIES) return [...tries, tried]
+  const fast = tried.fast ? -1 : tries.findIndex((old) => old.fast)
+  return fast < 0 ? [...tries] : [...tries.filter((_, i) => i !== fast), tried]
+}
+
 const firstAnswer = (note: QuestionNote, log: Log): number =>
   note.firstMs ?? log.visit.playedMs - log.askedMs
 
@@ -165,7 +178,7 @@ export function markWrong(log: Log, now: number, fast: boolean, tried?: WrongTry
     wrongs: note.wrongs + 1,
     fast: note.fast + (fast ? 1 : 0),
     firstMs: firstAnswer(note, next),
-    tries: tried && note.tries.length < MAX_TRIES ? [...note.tries, tried] : note.tries,
+    tries: tried ? withTry(note.tries, fast ? { ...tried, fast } : tried) : note.tries,
   }))
   return { ...change(noted, { fastRun: Math.max(noted.visit.fastRun, run) }), run }
 }
@@ -237,7 +250,15 @@ function readNote(v: unknown): QuestionNote | null {
   for (const tried of v.tries as unknown[]) {
     if (!isObject(tried) || !isBoard(tried.board) || !isMove(tried.move)) return null
     if (!isLights(tried.lights)) return null
-    tries.push({ board: tried.board, move: tried.move, lights: tried.lights })
+    const { board, move, lights, say, serial, fast } = tried
+    tries.push({
+      board,
+      move,
+      lights,
+      ...(isId(say) ? { say } : {}),
+      ...(isCount(serial) ? { serial } : {}),
+      ...(fast === true ? { fast } : {}),
+    })
   }
   const { id, wrongs, fast, hints, right, firstMs } = v
   return { id, wrongs, fast, hints, right, firstMs, tries }

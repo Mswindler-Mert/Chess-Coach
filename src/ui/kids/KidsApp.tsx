@@ -18,6 +18,7 @@ import { Game } from './Game'
 import { JournalContext, useRecorder } from './journal'
 import { keepStorage } from './keep'
 import { KidLayoutContext, useMeasuredLayout } from './layout'
+import { LookScreen } from './LookScreen'
 import { MapScreen } from './MapScreen'
 import { rememberKids } from './profile'
 import { wakeKidSounds } from './sounds'
@@ -46,15 +47,9 @@ function useFreeRotation() {
 export function KidsApp({ route }: { route: KidsRoute }) {
   const room = useRef<HTMLDivElement>(null)
   const layout = useMeasuredLayout(room)
-  const { all, update } = useKidProgress()
+  const looking = route.view === 'look'
   useFreeRotation()
-  useVoiceFiles()
-  useEffect(() => {
-    if (isTrial()) return
-    rememberKids(true)
-    // Weeks of play are in here; the grown-up's page tells when the browser does not promise.
-    void keepStorage()
-  }, [])
+  useVoiceFiles(!looking)
   useEffect(() => {
     document.addEventListener('pointerdown', wakeKidSounds, true)
     document.addEventListener('pointerup', wakeKidSounds, true)
@@ -71,11 +66,23 @@ export function KidsApp({ route }: { route: KidsRoute }) {
     >
       <div className="kid-room" ref={room}>
         <KidLayoutContext value={layout}>
-          {all && <Screen route={route} all={all} update={update} />}
+          {looking ? <LookScreen key={route.id} code={route.id} /> : <Journey route={route} />}
         </KidLayoutContext>
       </div>
     </div>
   )
+}
+
+/** Everything that belongs to the child who plays on this device. */
+function Journey({ route }: { route: Exclude<KidsRoute, { view: 'look' }> }) {
+  const { all, update } = useKidProgress()
+  useEffect(() => {
+    if (isTrial()) return
+    rememberKids(true)
+    // Weeks of play are in here; the grown-up's page tells when the browser does not promise.
+    void keepStorage()
+  }, [])
+  return all && <Screen route={route} all={all} update={update} />
 }
 
 function Screen({
@@ -83,7 +90,7 @@ function Screen({
   all,
   update,
 }: {
-  route: KidsRoute
+  route: Exclude<KidsRoute, { view: 'look' }>
   all: KidProgressMap
   update: UpdateKid
 }) {

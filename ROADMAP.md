@@ -91,4 +91,5 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Büyükler için "Çocuğun yolculuğu": süre, takılınan ve sıkılmış olabilecek yerler.
 - [x] Ses altyapısı: `npm run voice` ile eklenen kayıtlar çalar, internetsiz de.
 - [x] Oyun hissi: kalıcı kayıt, oyun sesleri, ordu rafı, "Kaleye vardın" ekranı.
+- [x] Takılan soru önce küçük hâliyle döner; büyüklere kısa not ve aynı soruyu açan bağlantı.
 - [ ] Seslendirme kayıtları (lisansı uygun bir ses seçilince).

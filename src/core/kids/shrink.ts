@@ -93,7 +93,7 @@ function withFewer(question: Choice): Choice | null {
   const holds = (small: Choice): boolean => {
     if (solve(small).join() !== uci(answer)) return false
     const after = [...verdicts(small)]
-    const wrong = after.filter(([, { wrong }]) => wrong)
+    const wrong = after.filter(([, verdict]) => verdict.wrong)
     return (
       after.every(([key, { text }]) => (before.get(key)?.text ?? text) === text) &&
       (wrong.length >= WRONG_MOVES ||
