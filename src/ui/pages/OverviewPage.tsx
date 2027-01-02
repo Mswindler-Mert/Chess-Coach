@@ -29,6 +29,7 @@ import { routeHref, type Route } from '../router'
 import { SkillRadarSection } from '../SkillRadarSection'
 import { formatErrorPattern } from '../moveText'
 import { LessonSuggestionCard } from '../LessonSuggestionCard'
+import { LevelsCard } from '../Levels'
 import type { ErrorPattern } from '../../core/training/errorPatterns'
 
 export interface OverviewBundle {
@@ -308,6 +309,8 @@ function OverviewCockpit({ username }: { username: string }) {
           </span>
         </div>
       </section>
+
+      <LevelsCard username={username} />
 
       <LessonSuggestionCard username={username} now={now} />
 

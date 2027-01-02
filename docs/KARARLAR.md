@@ -1116,3 +1116,17 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
+
+### Bölüm seviyeleri (2027-01-02)
+
+- **Seviye ile puan ayrı.** Seviye emeği gösterir, hiç düşmez: ipucusuz çözülen 5 yeni bulmaca = 1 seviye (`core/levels`). Puan gücü
+  gösterir, yanlışta düşer. İkisi yan yana yazar. Kilit yok.
+- **Sayılmayanlar:** tekrar gelen bulmaca ve ipucuyla çözülen bulmaca (ertesi gün tekrar gelir). İpucu aldıktan sonra yapılan yanlış yine
+  yanlıştır. Oyun sonu dersi ipucuyla kazanılırsa "çözüldü" olmaz.
+- **Bulmaca ve oyun sonu ayrı ilerler** (`packStats`, `endgameStats`). Paketteki "Oyun sonu" teması oyun sonu bölümüne, öteki temalar
+  bulmacaya yazar. Oyun sonu ilk kez açılınca bulmaca puanından başlar. 7 temel ders "ara sınav" olarak sayılır, seviyeyi değiştirmez.
+- **Açılışta seviye yok**, çünkü 18 varyasyon var: "Aklında 5/18". Yalnız "Kendin dene"de hatasız ve ipucusuz biten sayılır
+  (`openingKnown`); eski "tamamlandı" işaretleri durur ama sayılmaz, çünkü rehberli öğrenmeyi de içeriyorlardı.
+- **Sorular kolaylaştı:** yeni bulmaca puanın 190 altından seçilir (`EASIER_BY`). Elo hesabına göre beklenen doğru oranı %50 yerine %75.
+  Gerçek oran kullanıcıyla ölçülmedi.
+- **Yedek:** iki yeni alan, `packStats` gibi sürüm 2 içinde isteğe bağlı; eski dosyalar okunur. Birleştirmede seviye düşmez.

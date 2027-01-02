@@ -186,7 +186,7 @@
 /* The path of the day; node sizes shrink on short phones so the path still fits. */
 .ph-path {
   --node: 76px;
-  --node-now: 112px;
+  --node-now: 96px;
   position: relative;
   width: 100%;
   max-width: 350px;
