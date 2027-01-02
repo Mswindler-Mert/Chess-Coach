@@ -6,6 +6,7 @@ import { analysisRunner } from '../../engine/runner'
 import { t } from '../../i18n'
 import { useAnalysisRunner } from '../analysisStyles'
 import { routeHref, type Route } from '../router'
+import { LessonCard } from './LessonCard'
 import { Icon, Notice, PieceIcon, ScreenHeader } from './parts'
 import { pathLine, pathPoints } from './pathLayout'
 import type { GameSync } from './useGameSync'
@@ -108,6 +109,7 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
       </ScreenHeader>
 
       <main className="flex flex-1 flex-col gap-4 px-5 pb-6">
+        <LessonCard username={username} />
         <div
           className="ph-path"
           style={{ minHeight: path.length * 68, maxHeight: path.length * 112 }}
