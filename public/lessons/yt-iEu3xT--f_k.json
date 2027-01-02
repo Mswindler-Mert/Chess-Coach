@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "id": "yt-iEu3xT--f_k",
+  "addedAt": "2027-01-01",
+  "video": {
+    "id": "iEu3xT--f_k",
+    "title": "Legal's Mate Trap: Chess Opening TRICK to Fool Your Opponent & Win Fast: Secret Moves & Strategy",
+    "channel": "Chess Talk",
+    "publishedAt": null
+  },
+  "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },
+  "opening": { "tr": "İtalyan Oyunu - Legal Tuzağı", "en": "Italian Game - Legal Trap" },
+  "idea": {
+    "tr": "Beyaz, atla e5 piyonunu alarak vezirini d1'de görünürde boşa koyar. Siyah filiyle veziri alırsa, beyaz fil ve atlarla iki hamlede mat eder.",
+    "en": "White seemingly leaves the queen en prise on d1 by capturing the e5 pawn with the knight. If Black grabs the queen with the bishop, White delivers checkmate in two moves with the bishop and knights."
+  },
+  "takeaway": {
+    "tr": "Bedava görünen bir veziri almadan önce rakibin şah çekişlerini ve özellikle f7 karesindeki mat ağlarını mutlaka kontrol et.",
+    "en": "Before grabbing a seemingly free queen, always check for forcing checks and mating nets targeting the f7 square."
+  },
+  "trapSide": "white",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Beyaz merkezde alan kazanır ve vezir ile filin yolunu açar.",
+        "en": "White claims space in the center and opens diagonals for the queen and bishop."
+      },
+      "timestampSec": 50
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah da merkez kontrolü için aynı hamleyle karşılık verir.",
+        "en": "Black mirrors White to fight for control of the center."
+      },
+      "timestampSec": 51
+    },
+    {
+      "san": "Nf3",
+      "note": {
+        "tr": "Beyaz şah kanadındaki atını geliştirir ve e5 piyonuna saldırır.",
+        "en": "White develops the kingside knight and immediately attacks the pawn on e5."
+      },
+      "timestampSec": 53
+    },
+    {
+      "san": "Nc6",
+      "note": {
+        "tr": "Siyah e5 piyonunu korumak için atını c6 karesine geliştirir.",
+        "en": "Black develops a knight to c6 to defend the e5 pawn."
+      },
+      "timestampSec": 54
+    },
+    {
+      "san": "Bc4",
+      "note": {
+        "tr": "Beyaz filini siyah şahın yanındaki zayıf f7 piyonuna doğrultarak geliştirir.",
+        "en": "White develops the bishop toward the vulnerable f7 pawn next to Black's king."
+      },
+      "timestampSec": 56
+    },
+    {
+      "san": "d6",
+      "note": {
+        "tr": "Siyah e5 piyonunu destekler ve diğer filinin çaprazını açar.",
+        "en": "Black adds support to the e5 pawn and opens the diagonal for the bishop on c8."
+      },
+      "timestampSec": 58
+    },
+    {
+      "san": "Nc3",
+      "note": {
+        "tr": "Beyaz diğer atını da merkeze doğru geliştirir.",
+        "en": "White continues development by bringing the other knight toward the center."
+      },
+      "timestampSec": 71
+    },
+    {
+      "san": "Bg4",
+      "note": {
+        "tr": "Siyah filini geliştirip f3 atını d1'deki vezire açmaza alır.",
+        "en": "Black develops the bishop and pins the f3 knight against the queen on d1."
+      },
+      "timestampSec": 76
+    },
+    {
+      "san": "h3",
+      "note": {
+        "tr": "Beyaz file nereye gideceğini sorar. Tuzağı kurmadan önce fili g4 karesinden uzaklaştırmak şarttır.",
+        "en": "White asks the bishop where it wants to go. Pushing h3 first is essential to kick the bishop off g4 before springing the trap."
+      },
+      "timestampSec": 89
+    },
+    {
+      "san": "Bh5",
+      "note": {
+        "tr": "Siyah açmazı korumak için filini geri çeker ve doğrudan tuzağa yürür.",
+        "en": "Black retreats to keep the pin, walking straight into White's trap."
+      },
+      "timestampSec": 101
+    },
+    {
+      "san": "Nxe5",
+      "note": {
+        "tr": "Beyaz e5 piyonunu alır ve d1'deki vezirini yem olarak boşa koyar. Siyah veziri almayıp atıyla e5'i alırsa Beyaz h5'teki fili alır ve bir piyon önde kalır.",
+        "en": "White captures the e5 pawn, leaving the queen on d1 seemingly hanging as bait. If Black takes on e5 with the knight instead, White takes the bishop on h5 and stays a pawn ahead."
+      },
+      "timestampSec": 110
+    }
+  ],
+  "attack": [
+    {
+      "id": "attack-1",
+      "title": { "tr": "Siyah veziri alırsa", "en": "If Black takes the queen" },
+      "moves": [
+        {
+          "san": "Bxd1",
+          "note": {
+            "tr": "Siyah yemi yutar ve d1'deki veziri alır.",
+            "en": "Black falls for the bait and captures the queen on d1."
+          },
+          "timestampSec": 117
+        },
+        {
+          "san": "Bxf7+",
+          "note": {
+            "tr": "Beyaz zayıf f7 karesine şah çekerek saldırır.",
+            "en": "White strikes the vulnerable f7 square with check."
+          },
+          "timestampSec": 121
+        },
+        {
+          "san": "Ke7",
+          "note": {
+            "tr": "f7 karesi e5'teki at tarafından korunduğu için siyah şahın tek yasal hamlesi budur.",
+            "en": "Black's king has only one legal move because f7 is protected by the knight on e5."
+          },
+          "timestampSec": 123
+        },
+        {
+          "san": "Nd5#",
+          "note": {
+            "tr": "Mat! Atlar ve fil siyah şahın tüm kaçış karelerini kapatır.",
+            "en": "Checkmate! The knights and bishop cover every escape square around the black king."
+          },
+          "timestampSec": 126
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "refute-1",
+      "title": { "tr": "f3'teki atı almak", "en": "Capture the knight on f3" },
+      "moves": [
+        {
+          "san": "Bxf3",
+          "note": {
+            "tr": "Siyah filini geri çekmek yerine f3'teki atla değişerek tuzağa düşmekten tamamen kurtulur.",
+            "en": "Instead of retreating the bishop, Black's best move is to trade it for the knight on f3, avoiding the trap altogether."
+          },
+          "timestampSec": 93,
+          "acceptAlso": ["Be6"]
+        }
+      ],
+      "fromPly": 9
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 3,
+    "checkedAt": "2027-01-01",
+    "contentHash": "9a04a3bb3b6a54ca"
+  }
+}
