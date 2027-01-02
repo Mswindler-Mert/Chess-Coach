@@ -87,5 +87,5 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Nehir bölgesi ve Taş toplama.
 - [x] Orman bölgesi ve Şah avı.
 - [x] Dağ bölgesi ve Son kovalamaca.
-- [ ] Kale bölgesi: orduyu dizme ve ilk maç.
+- [x] Kale bölgesi: orduyu dizme ve ilk maç.
 - [ ] Seslendirme (lisansı uygun bir ses seçilince).

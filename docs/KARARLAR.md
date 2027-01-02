@@ -1094,3 +1094,19 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Son kovalamaca:** 30 hamle, yalnız mat kazandırır. Bir taş gidince oyun sürer. Tekrar eden konum beraberlik değildir;
   tilki öbür taşı ya da şahı getirmeyi söyler. Vaşak alabildiğini alır, yoksa rastgele kaçar: bilgisayar denemesinde
   dikkatli %80 (104 oyun), bakmadan şah çeken %10 (4776), rastgele %2 (6129) mat etti.
+
+### Çocuk modu, Kale (2027-01-02)
+
+- **Orduyu dizme (`setup.ts`)** görevlerden önce gelen ayrı bir bölümdür: tilkiyle, aklından, Vaşak'ın karıştırdığı iki taşı
+  bulma. Taşlar raftan dokunarak ya da sürükleyerek konur; kalınan tur kaydedilir.
+- **Rok görevi (`castle`):** çocuk ya şahıyla rok yapar ya da roku bozan taşa dokunur. Aynı soruda iki cevap da çıkabildiği
+  için hep rok denemek çözmez. Kendi taşına dokunmak yalnız "rok yap" denen görevlerde sayılmaz. Rok konumları aynalanmaz
+  (kısa ve uzun taraf yer değiştirir). Rokun olup olmadığı testte chess.js'in rok haklarıyla hesaplanır.
+- **İlk maç (`match.ts`):** tam kurallı oyun chess.js'ten gelir, geçerken alma iki tarafta da yok, piyon hep vezir olur.
+  Kayıt hamle listesidir; her hamleden sonra yazılır, yarıda kalan maç sürer.
+- **Vaşak ilk maçta Stockfish kullanmaz:** hamlelerinin %40'ını düşünür (öndeyken %15), kalanını rastgele oynar; ilk 10
+  hamlede mat etmez. Bilgisayar denemesinde hamlelerinin %70'ini düşünen çocuk %77 (35 maç), yarısını düşünen %50 (30), rastgele
+  oynayan %0 (33) mat etti.
+- **Yardım sayılı:** 5 fener (Vaşak'ın baktığı kareler), 3 geri alma; kaybedilen maç da geri alınabilir. 30. hamleden sonra 10
+  puan geride kalan Vaşak teslim olmayı önerir, kabul etmek zorunlu değildir.
+- **Yıldızlar:** bitirmek 1., kazanmak 2., bir daha kazanmak 3. yıldız. Kaybetmek de yolculuğu bitirir.
