@@ -368,6 +368,7 @@ export const tr = {
   'viewer.review.threatsLegend': 'Kırmızı halka: alınırsa malzeme kaybettiren taş.',
 
   'daily.title': 'Bugünün antrenmanı',
+  'daily.rested': 'Dün mola günündü, serin sürüyor.',
   'daily.streak': '🔥 {days} günlük seri',
   'daily.noStreak': 'Bugün bir alıştırma çöz, seri başlasın.',
   'daily.best': 'en uzun: {days} gün',

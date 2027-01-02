@@ -384,6 +384,7 @@ function OverviewCockpit({ username }: { username: string }) {
               · {t('overview.heatmap.last7', { count: heatmap.last7Days })}
             </span>
           </div>
+          {streak.rested && <p className="text-sm text-lime-300">{t('daily.rested')}</p>}
         </div>
 
         <div className="overflow-x-auto pb-0.5">
