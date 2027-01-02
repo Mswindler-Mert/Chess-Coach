@@ -26,6 +26,12 @@ export const DashboardPage = lazyPage(() =>
 export const RivalsPage = lazyPage(() => import('./pages/RivalsPage').then((m) => m.RivalsPage))
 export const ImportPage = lazyPage(() => import('./pages/ImportPage').then((m) => m.ImportPage))
 
+/** Kids mode; grown-ups never load it. */
+export const KidsApp = lazyPage(() => import('./kids/KidsApp').then((m) => m.KidsApp))
+
+/** How the kids mode is going, for the grown-up. */
+export const JourneyPage = lazyPage(() => import('./pages/JourneyPage').then((m) => m.JourneyPage))
+
 /** The phone view; wide screens never load it. */
 export const PhoneApp = lazyPage(() => import('./phone/PhoneApp').then((m) => m.PhoneApp))
 

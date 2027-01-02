@@ -12,6 +12,8 @@ import {
   type Backup,
   type PracticeProgress,
 } from '../core/backup/backup'
+import { mergeKidProgress } from '../core/kids/progress'
+import { mergeVisits } from '../core/kids/visits'
 import { VISION_MODES } from '../core/training/vision'
 import { analysisStore } from './analysisStore'
 import { broadcast } from './crossTab'
@@ -91,13 +93,16 @@ function mergedPractice(here: PracticeProgress, file: PracticeProgress): Setting
 
 /** Everything worth carrying to another device, as one object. */
 export async function exportBackup(now: number): Promise<Backup> {
-  const [analyses, puzzleProgress, endgameProgress, activityLog, practice] = await Promise.all([
-    db.analyses.toArray(),
-    db.puzzleProgress.toArray(),
-    getEndgameProgress(),
-    getActivityLog(),
-    readPractice(),
-  ])
+  const [analyses, puzzleProgress, endgameProgress, activityLog, practice, kids, kidVisits] =
+    await Promise.all([
+      db.analyses.toArray(),
+      db.puzzleProgress.toArray(),
+      getEndgameProgress(),
+      getActivityLog(),
+      readPractice(),
+      db.kidProgress.toArray(),
+      db.kidVisits.toArray(),
+    ])
   const usernames = [...new Set(analyses.map((a) => a.username))].sort()
   return {
     format: BACKUP_FORMAT,
@@ -109,6 +114,9 @@ export async function exportBackup(now: number): Promise<Backup> {
     endgameProgress,
     activityLog,
     ...practice,
+    // An unfinished visit only means something on this device.
+    kidProgress: kids.map((record) => ({ ...record, save: null })),
+    kidVisits,
   }
 }
 
@@ -125,9 +133,7 @@ export interface ImportResult {
 export async function importBackup(backup: Backup): Promise<ImportResult> {
   const result = await db.transaction(
     'rw',
-    db.analyses,
-    db.puzzleProgress,
-    db.settings,
+    [db.analyses, db.puzzleProgress, db.settings, db.kidProgress, db.kidVisits],
     async () => {
       const storedAnalyses = await db.analyses.bulkGet(backup.analyses.map((a) => a.gameId))
       const analysisMap = new Map(
@@ -154,6 +160,18 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
         (p) => p.lastAttemptAt,
       )
       await db.puzzleProgress.bulkPut(progress)
+
+      const storedKids = await db.kidProgress.bulkGet(backup.kidProgress.map((k) => k.stopId))
+      await db.kidProgress.bulkPut(
+        backup.kidProgress.map((record, i) => {
+          const here = storedKids[i]
+          return here ? mergeKidProgress(here, record) : record
+        }),
+      )
+
+      const visits = mergeVisits(await db.kidVisits.toArray(), backup.kidVisits)
+      await db.kidVisits.clear()
+      await db.kidVisits.bulkPut(visits)
 
       const [endgames, log, practice] = await Promise.all([
         getEndgameProgress(),

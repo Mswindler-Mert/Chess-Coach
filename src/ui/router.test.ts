@@ -42,6 +42,16 @@ describe('router', () => {
     { name: 'hanging', username: 'mswindler07', mode: 'reflex' },
     { name: 'hanging', username: 'mswindler07', mode: 'check' },
     { name: 'mates', username: 'mswindler07' },
+    { name: 'journey' },
+    { name: 'kids' },
+    { name: 'kids', view: 'start' },
+    { name: 'kids', view: 'map' },
+    { name: 'kids', view: 'stop', id: 'rook-bishop' },
+    { name: 'kids', view: 'star', id: 'knight' },
+    { name: 'kids', view: 'game', id: 'pawn-war' },
+    { name: 'kids', view: 'look', id: '6-52' },
+    { name: 'kids', view: 'challenge' },
+    { name: 'kids', view: 'challenge', id: '6-52-31' },
     { name: 'vision', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape' },
@@ -97,7 +107,8 @@ describe('desktopRoute', () => {
 describe('redirect', () => {
   it('replaces the current location with the route hash', () => {
     const replace = vi.fn<(href: string) => void>()
-    vi.stubGlobal('window', { location: { replace } })
+    const history = { state: { entry: true }, replaceState: vi.fn<(state: unknown) => void>() }
+    vi.stubGlobal('window', { location: { replace }, history })
     try {
       redirect({ name: 'pack', username: 'mswindler07', theme: 'endgame' })
       redirect({ name: 'pack', username: 'mswindler07' })
@@ -105,6 +116,8 @@ describe('redirect', () => {
         ['#/u/mswindler07/pack/endgame'],
         ['#/u/mswindler07/pack'],
       ])
+      // The mark of the first page stays with its place in the history.
+      expect(history.replaceState).toHaveBeenLastCalledWith({ entry: true }, '')
     } finally {
       vi.unstubAllGlobals()
     }

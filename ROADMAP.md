@@ -83,3 +83,17 @@ Arkadaşlardan Lichess kullananlar için.
 
 - [x] Telefon görünümü: Bugün, Çöz, Oyunlarım, Önceki oyunlar, Daha fazla (lacivert, Ayarlar'dan Karbon).
 - [ ] Android uygulaması (APK).
+
+## R10 – Çocuk modu
+
+- [x] Ayrı profil, durak motoru, harita, ilk bölge (Çayır) ve Piyon savaşı.
+- [x] Nehir bölgesi ve Taş toplama.
+- [x] Orman bölgesi ve Şah avı.
+- [x] Dağ bölgesi ve Son kovalamaca.
+- [x] Kale bölgesi: orduyu dizme ve ilk maç.
+- [x] Büyükler için "Çocuğun yolculuğu": süre, takılınan ve sıkılmış olabilecek yerler.
+- [x] Ses altyapısı: `npm run voice` ile eklenen kayıtlar çalar, internetsiz de.
+- [x] Oyun hissi: kalıcı kayıt, oyun sesleri, ordu rafı, "Kaleye vardın" ekranı.
+- [x] Takılan soru önce küçük hâliyle döner; büyüklere kısa not ve aynı soruyu açan bağlantı.
+- [x] Meydan okuma: büyüklerin seçtiği en çok üç soru, haritada küçük bir bayrakla.
+- [x] Seslendirme kayıtları: tilkinin yapay zekâ ile üretilmiş sesi (yalnız Türkçe).

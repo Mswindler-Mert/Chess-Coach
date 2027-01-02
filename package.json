@@ -16,6 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lessons": "node --import ./scripts/ts-hooks.mjs scripts/lessons.ts",
+    "kids:lines": "node --import ./scripts/ts-hooks.mjs scripts/kid-lines.ts",
+    "voice": "node --import ./scripts/ts-hooks.mjs scripts/voice.ts",
     "puzzles": "node --import ./scripts/ts-hooks.mjs scripts/puzzle-pack.ts",
     "curate:mock": "node --import ./scripts/ts-hooks.mjs scripts/curate.ts mock",
     "predev": "node scripts/copy-engine.mjs",

@@ -50,7 +50,17 @@ export default defineConfig({
           'lessons/*.json',
         ],
         // Lichess puzzle bands are cached on first use instead of up front.
+        // So are the pictures of the kids mode.
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/kid-[^/]+\.webp$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'kids-pictures',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 40 },
+            },
+          },
           {
             urlPattern: /\/puzzles\/[^/]+\.json$/,
             handler: 'StaleWhileRevalidate',

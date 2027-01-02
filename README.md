@@ -43,6 +43,7 @@ npm run lint       # oxlint
 npm run format     # Prettier ile biçimlendir
 npm run build      # üretim derlemesi (dist/)
 npm run lessons    # video derslerini Stockfish ile doğrula, index.json'u yenile
+npm run voice -- <klasör> # çocuk modunun ses kayıtlarını (mp3) ekle
 npm run curate:mock # video → ders hattını kayıtlı yanıtlarla dene (ağ ve anahtar gerekmez)
 ```
 
@@ -78,3 +79,7 @@ tests/fixtures/  # Testler için örnek PGN'ler
 
 [GPL-3.0](LICENSE). Uygulama, GPL-3.0 lisanslı [Stockfish](https://stockfishchess.org/) motorunu
 içereceği için aynı lisansla dağıtılır.
+
+Çocuk modunda tilkinin sesi (`public/voice/tr`) yapay zekâ ile,
+[VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (`openbmb/VoxCPM2`, Apache-2.0) kullanılarak üretildi; gerçek bir
+kişinin sesi değildir.

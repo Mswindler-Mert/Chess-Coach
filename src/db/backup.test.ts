@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readBackup, type Backup } from '../core/backup/backup'
+import { newProgress, withFinish, type KidProgress } from '../core/kids/progress'
+import { finish, goTo, markWrong, openLog, type Visit } from '../core/kids/visits'
 import { exportBackup, importBackup } from './backup'
 
-// Just enough of the database for a backup: `settings` holds the progress, the other tables are empty.
-const { settings } = vi.hoisted(() => ({ settings: new Map<string, unknown>() }))
+// Just enough of the database for a backup: `settings` and the two kids tables hold the progress, the
+// other tables are empty.
+const { settings, kids, visits } = vi.hoisted(() => ({
+  settings: new Map<string, unknown>(),
+  kids: new Map<string, KidProgress>(),
+  visits: new Map<string, Visit>(),
+}))
 
 vi.mock('./schema', () => {
   const emptyTable = {
@@ -19,6 +26,20 @@ vi.mock('./schema', () => {
     db: {
       analyses: emptyTable,
       puzzleProgress: emptyTable,
+      kidProgress: {
+        toArray: async () => [...kids.values()],
+        bulkGet: async (ids: string[]) => ids.map((id) => kids.get(id)),
+        bulkPut: async (list: KidProgress[]) => {
+          for (const row of list) kids.set(row.stopId, structuredClone(row))
+        },
+      },
+      kidVisits: {
+        toArray: async () => [...visits.values()],
+        clear: async () => visits.clear(),
+        bulkPut: async (list: Visit[]) => {
+          for (const row of list) visits.set(row.id, structuredClone(row))
+        },
+      },
       settings: {
         get: async (key: string) => rows().find((row) => row.key === key),
         put,
@@ -67,7 +88,49 @@ async function toFile(): Promise<Backup> {
 }
 
 describe('backup round trip', () => {
-  beforeEach(() => settings.clear())
+  beforeEach(() => {
+    settings.clear()
+    kids.clear()
+    visits.clear()
+  })
+
+  it('carries the kids mode along and never takes a star away', async () => {
+    kids.set('knight', withFinish(newProgress('knight'), true, '2027-01-02'))
+    kids.set('pawn', { ...newProgress('pawn'), startedOn: '2027-01-02', lostRounds: 1 })
+    const backup = await toFile()
+    const unfinished = { ...newProgress('pawn'), startedOn: '2027-01-01' }
+    kids.clear()
+    kids.set('pawn', unfinished)
+    kids.set('rook-bishop', withFinish(newProgress('rook-bishop'), true, '2027-01-01'))
+    await importBackup(backup)
+    expect(kids.get('knight')).toMatchObject({ finishedOn: '2027-01-02', secondStar: true })
+    expect(kids.get('pawn')).toEqual({ ...unfinished, lostRounds: 1 })
+    expect(kids.get('rook-bishop')?.secondStar).toBe(true)
+  })
+
+  it('carries the visits of the kids mode along and keeps those on this device', async () => {
+    const visit = (stop: string, at: number): Visit => {
+      const log = goTo(openLog(stop, 'learn', false, at), '3.1', at)
+      const tried = { board: '8/8/8/8/8/8/8/N7', move: 'a1b3', lights: ['c2'] }
+      return finish(markWrong(log, at + 9_000, false, tried), at + 20_000).visit
+    }
+    const there = visit('knight', 1_000_000)
+    const here = visit('pawn', 2_000_000)
+    visits.set(there.id, there)
+    const backup = await toFile()
+    visits.clear()
+    visits.set(here.id, here)
+    await importBackup(backup)
+    await importBackup(backup)
+    expect([...visits.values()]).toEqual([there, here])
+  })
+
+  it('leaves the kids mode alone when the file has none', async () => {
+    const backup = await toFile()
+    kids.set('knight', withFinish(newProgress('knight'), true, '2027-01-02'))
+    await importBackup(backup)
+    expect(kids.get('knight')?.secondStar).toBe(true)
+  })
 
   it('carries all progress to an empty device', async () => {
     fill(progress)

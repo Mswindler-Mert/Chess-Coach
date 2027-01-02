@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { newProgress, withFinish } from '../kids/progress'
+import { openLog } from '../kids/visits'
 import type { PuzzleProgress } from '../training/leitner'
 import {
   BACKUP_FORMAT,
@@ -72,6 +74,8 @@ const backup: Backup = {
   reflexBest: { u: { bestScore: 90, bestStreak: 7 } },
   dailyBreakdown: { '2026-11-22': { puzzles: 3, openings: 1, sparring: 0 } },
   packStats: { u: { rating: 1120, solved: 8, attempts: 10, streak: 3, best: 5 } },
+  kidProgress: [withFinish(newProgress('knight'), true, '2027-01-02')],
+  kidVisits: [openLog('knight', 'learn', false, 5).visit],
   endgameStats: { u: { rating: 1040, solved: 2, attempts: 3, streak: 1, best: 2 } },
   openingKnown: { 'italian:main': true },
 }
@@ -107,14 +111,24 @@ describe('readBackup', () => {
         reflexBest: {},
         dailyBreakdown: {},
         packStats: {},
+        kidProgress: [],
+        kidVisits: [],
         endgameStats: {},
         openingKnown: {},
       },
     })
   })
 
+  it('reads version 2 files, which have no kids mode', () => {
+    const { kidProgress: _none, kidVisits: _nor, ...versionTwo } = { ...backup, version: 2 }
+    expect(readBackup(JSON.stringify(versionTwo))).toEqual({
+      ok: true,
+      backup: { ...backup, kidProgress: [], kidVisits: [] },
+    })
+  })
+
   it.each(['packStats', 'endgameStats', 'openingKnown'] as const)(
-    'reads version 2 files that have no %s yet',
+    'reads files that have no %s yet',
     (field) => {
       const { [field]: _omitted, ...older } = backup
       expect(readBackup(JSON.stringify(older))).toEqual({
@@ -123,6 +137,24 @@ describe('readBackup', () => {
       })
     },
   )
+
+  it('reads version 3 files, which have stops but no visits', () => {
+    const { kidVisits: _none, ...versionThree } = { ...backup, version: 3 }
+    expect(readBackup(JSON.stringify(versionThree))).toEqual({
+      ok: true,
+      backup: { ...backup, kidVisits: [] },
+    })
+  })
+
+  it('combines a stop that is listed twice', () => {
+    const twice = [
+      withFinish(newProgress('knight'), false, '2027-01-01'),
+      withFinish(newProgress('knight'), true, '2027-01-02'),
+    ]
+    const result = readBackup(JSON.stringify({ ...backup, kidProgress: twice }))
+    if (!result.ok) throw new Error(result.error)
+    expect(result.backup.kidProgress).toEqual([{ ...twice[0], secondStar: true }])
+  })
 
   it.each([
     ['openingProgress', { 'italian:main': 'yes' }],
@@ -135,6 +167,11 @@ describe('readBackup', () => {
     ['dailyBreakdown', { '2026-11-22': 4 }],
     ['dailyBreakdown', { '2026-11-22': { puzzles: 'many' } }],
     ['dailyBreakdown', undefined],
+    ['kidProgress', undefined],
+    ['kidProgress', { knight: true }],
+    ['kidProgress', [{ stopId: 'knight' }]],
+    ['kidVisits', undefined],
+    ['kidVisits', [{ id: 'knight:5' }]],
     ['packStats', null],
     ['packStats', { u: { rating: 200, solved: 0, attempts: 0, streak: 0, best: 0 } }],
     ['packStats', { u: { rating: 1000, solved: 5, attempts: 2, streak: 0, best: 0 } }],

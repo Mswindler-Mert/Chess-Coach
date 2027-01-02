@@ -1,0 +1,1962 @@
+{
+  "arrive.all": {
+    "v": "8b724157",
+    "text": "Bütün yıldızlar sende!"
+  },
+  "arrive.missing": {
+    "v": "fb724e42",
+    "text": "Haritada seni bekleyen yıldızlar var."
+  },
+  "arrive.played": {
+    "v": "8f29f1da",
+    "text": "Bütün yolu yürüdün, maçı da sonuna kadar oynadın!"
+  },
+  "arrive.title": {
+    "v": "aed6723f",
+    "text": "Kaleye vardın!"
+  },
+  "arrive.won": {
+    "v": "91557e2f",
+    "text": "Bütün yolu yürüdün ve Vaşak’ı yendin!"
+  },
+  "ask.castle": {
+    "v": "f19e1e79",
+    "text": "Şahını iki kare götür, kale yanına atlar."
+  },
+  "ask.castleBetween": {
+    "v": "f79ea40f",
+    "text": "Şahla kale arasına bak."
+  },
+  "ask.castleCheck": {
+    "v": "af616834",
+    "text": "Şahına bakan var mı?"
+  },
+  "ask.castleLong": {
+    "v": "a8e7aec6",
+    "text": "Uzun rok. Şah yine iki kare gider."
+  },
+  "ask.castleThrough": {
+    "v": "c1bc2b89",
+    "text": "Şahın geçeceği karelere bak."
+  },
+  "ask.castleWay": {
+    "v": "4217a370",
+    "text": "Önemli olan şahın yolu."
+  },
+  "ask.check": {
+    "v": "89666662",
+    "text": "Taşın Vaşak’ın şahına nereden bakar?"
+  },
+  "ask.checkTake": {
+    "v": "fc1568fd",
+    "text": "Hem şah çek hem taş al."
+  },
+  "ask.escape": {
+    "v": "91656003",
+    "text": "Önce bak: sana kim şah çekti?"
+  },
+  "ask.finish": {
+    "v": "f514fe9a",
+    "text": "Vaşak kaçtı. Şimdi bitir!"
+  },
+  "ask.king": {
+    "v": "32259079",
+    "text": "Vaşak’ın taşları nereye bakıyor?"
+  },
+  "ask.ladder": {
+    "v": "9121464a",
+    "text": "İki hamlede mat. Arada Vaşak da oynar."
+  },
+  "ask.looks": {
+    "v": "66e6cac7",
+    "text": "Kırmızı: oraya bakıyor."
+  },
+  "ask.mate": {
+    "v": "fca46e4f",
+    "text": "Şah çek ve bütün kaçışları kapat."
+  },
+  "ask.more": {
+    "v": "314fdad0",
+    "text": "Güzel! Bir tane daha."
+  },
+  "ask.noStalemate": {
+    "v": "87300726",
+    "text": "Dikkat: Vaşak’ın hamlesi kalmazsa pat olur."
+  },
+  "ask.other": {
+    "v": "3b5414b2",
+    "text": "Biri tamam, diğerini de bul."
+  },
+  "ask.reach": {
+    "v": "81d7ce21",
+    "text": "Işığa kaç hamlede varırsın?"
+  },
+  "ask.rescueMate": {
+    "v": "ccdafa5f",
+    "text": "Kurtulamazsa “Mat!”a bas."
+  },
+  "ask.rescueStalemate": {
+    "v": "d204493a",
+    "text": "Oynayamazsa “Pat!”a bas."
+  },
+  "ask.safeCheck": {
+    "v": "5bba86f4",
+    "text": "Önce bak: orada taşını alan var mı?"
+  },
+  "ask.save": {
+    "v": "bf64da06",
+    "text": "Önce bak: sana kim saldırıyor?"
+  },
+  "ask.sight": {
+    "v": "8d438d79",
+    "text": "Baktığı yerler yandı."
+  },
+  "ask.small": {
+    "v": "798589bf",
+    "text": "Önce daha kolayı!"
+  },
+  "ask.start": {
+    "v": "77e57508",
+    "text": "Beyazlar senin."
+  },
+  "ask.step": {
+    "v": "fa467e45",
+    "text": "Devam et."
+  },
+  "ask.take": {
+    "v": "0b87503a",
+    "text": "Hangisini kimse korumuyor?"
+  },
+  "ask.tap": {
+    "v": "7edd2f8d",
+    "text": "Doğru olana dokun."
+  },
+  "ask.trade": {
+    "v": "a0976bdc",
+    "text": "Ne verirsin, ne alırsın?"
+  },
+  "ask.whole": {
+    "v": "d3f7f805",
+    "text": "Şimdi tamamını çöz!"
+  },
+  "back.b": {
+    "v": "72d81c2e",
+    "text": "Fil geri alır."
+  },
+  "back.k": {
+    "v": "acbeae0c",
+    "text": "Şah geri alır."
+  },
+  "back.n": {
+    "v": "99b1dd7a",
+    "text": "At geri alır."
+  },
+  "back.p": {
+    "v": "6ad6b89c",
+    "text": "Piyon geri alır."
+  },
+  "back.q": {
+    "v": "d2938eb2",
+    "text": "Vezir geri alır."
+  },
+  "back.r": {
+    "v": "3501ae50",
+    "text": "Kale geri alır."
+  },
+  "castle.between": {
+    "v": "fee7095d",
+    "text": "Arada taş var."
+  },
+  "castle.check": {
+    "v": "7d8fc915",
+    "text": "Şah çekilirken rok olmaz."
+  },
+  "castle.noBetween": {
+    "v": "57b0b8d1",
+    "text": "Doğru, olmaz. Arada taş var."
+  },
+  "castle.noCheck": {
+    "v": "c0cc1ffd",
+    "text": "Doğru, olmaz. Şah çekilirken rok olmaz."
+  },
+  "castle.noThrough": {
+    "v": "78a93a70",
+    "text": "Doğru, olmaz. Şahın geçtiği kareye bakan var."
+  },
+  "castle.notThat": {
+    "v": "323f5ece",
+    "text": "Roku bozan o değil."
+  },
+  "castle.oneStep": {
+    "v": "314e5a77",
+    "text": "Bu rok değil. Rokta şah iki kare gider."
+  },
+  "castle.possible": {
+    "v": "1e81efaa",
+    "text": "Rok olur, hiçbir taş bozmuyor."
+  },
+  "castle.rookIsFine": {
+    "v": "0bca92a3",
+    "text": "Kaleye bakması engel değil. Rok olur!"
+  },
+  "castle.through": {
+    "v": "9d5b28a0",
+    "text": "Şahın geçtiği kareye bakan var."
+  },
+  "castle.twoSteps": {
+    "v": "0744e758",
+    "text": "Rokta şah yana iki kare gider."
+  },
+  "castle.useKing": {
+    "v": "6153c103",
+    "text": "Roku şahınla yap. Kale kendi gelir."
+  },
+  "chase.king": {
+    "v": "7b9ad2f6",
+    "text": "Şahını da getir, yardım etsin!"
+  },
+  "chase.lantern": {
+    "v": "4e9e458b",
+    "text": "Fener yandı: kırmızı karede taşın gider ya da pat olur."
+  },
+  "chase.lost": {
+    "v": "a540c9cd",
+    "text": "Bir taşın gitti. Öbürüyle sürdür!"
+  },
+  "chase.moves": {
+    "v": "bd63b404",
+    "text": "Hamlelerin bitti."
+  },
+  "chase.other": {
+    "v": "17c767c3",
+    "text": "Öbür taşını da getir!"
+  },
+  "chase.pieces": {
+    "v": "1870d692",
+    "text": "İki taşın da gitti."
+  },
+  "chase.rules": {
+    "v": "21fe5e74",
+    "text": "Vaşak’ın yalnız şahı kaldı. Kenara it ve mat et!"
+  },
+  "chase.stalemate": {
+    "v": "ca340c9a",
+    "text": "Pat oldu, berabere. Kazanıyordun!"
+  },
+  "collect.draw": {
+    "v": "1d150e98",
+    "text": "Puanlar eşit, berabere."
+  },
+  "collect.rules": {
+    "v": "b654cc39",
+    "text": "10 hamlede en çok puanı topla. Başla!"
+  },
+  "collect.takeBack": {
+    "v": "8c331d99",
+    "text": "Hamleler bitti ama geri alabilirsin!"
+  },
+  "dare.done": {
+    "v": "cbbbca15",
+    "text": "Meydan okumayı tamamladın!"
+  },
+  "dare.praise": {
+    "v": "0d52b480",
+    "text": "Bayrak artık senin!"
+  },
+  "dare.say": {
+    "v": "8b9cfd5b",
+    "text": "Birkaç soru seni bekliyor. Oynayalım mı?"
+  },
+  "dare.title": {
+    "v": "2f185d89",
+    "text": "Sana bir meydan okuma geldi!"
+  },
+  "done.check-or-mate": {
+    "v": "2738c433",
+    "text": "Şah mı mat mı, görüyorsun!"
+  },
+  "done.escape-check": {
+    "v": "e07c21ed",
+    "text": "Şahtan kurtulmanın üç yolunu biliyorsun!"
+  },
+  "done.free-or-trap": {
+    "v": "d67a7b21",
+    "text": "Tuzakları görüyorsun!"
+  },
+  "done.give-check": {
+    "v": "bff88853",
+    "text": "Şah çekmeyi biliyorsun!"
+  },
+  "done.give-mate": {
+    "v": "d99fe651",
+    "text": "Mat ediyorsun!"
+  },
+  "done.good-trade": {
+    "v": "199ca4de",
+    "text": "Kârlı alışveriş yapıyorsun!"
+  },
+  "done.guard-or-block": {
+    "v": "a766f9b3",
+    "text": "Taşların birbirini koruyor!"
+  },
+  "done.knight": {
+    "v": "7e594cb6",
+    "text": "At ordunda!"
+  },
+  "done.pawn": {
+    "v": "dbd1eb02",
+    "text": "Piyonu vezir yapıyorsun!"
+  },
+  "done.queen-king": {
+    "v": "3e5c8827",
+    "text": "Vezir ve şah artık senin!"
+  },
+  "done.rook-bishop": {
+    "v": "bf1becec",
+    "text": "Düz ve çapraz gidiyorsun!"
+  },
+  "done.run-or-take": {
+    "v": "5d53dd8f",
+    "text": "Taşını tehlikeden kurtarıyorsun!"
+  },
+  "done.safe-check": {
+    "v": "dc4eff99",
+    "text": "Şah çekiyor, taşını kaptırmıyorsun!"
+  },
+  "done.set-up": {
+    "v": "155f1f99",
+    "text": "Ordunu diziyor ve rok yapıyorsun!"
+  },
+  "done.stalemate": {
+    "v": "acc3d0ab",
+    "text": "Pat tuzağını görüyorsun!"
+  },
+  "done.who-sees-whom": {
+    "v": "b9b312c9",
+    "text": "Kim kimi alabilir, görüyorsun!"
+  },
+  "end.army": {
+    "v": "34c10103",
+    "text": "Ordun büyüyor!"
+  },
+  "end.armyFull": {
+    "v": "17db15d2",
+    "text": "Ordun tamam! Yol kaleye gidiyor."
+  },
+  "end.camp": {
+    "v": "d6bb396f",
+    "text": "Bugün çok yol aldık. Kamp kuralım!"
+  },
+  "end.skipped": {
+    "v": "15caf593",
+    "text": "Bunları zaten biliyordun!"
+  },
+  "explore.done": {
+    "v": "d2061914",
+    "text": "Hepsini topladın!"
+  },
+  "explore.say": {
+    "v": "73f5fbc7",
+    "text": "Işıkları topla. Yanlış yok, dene!"
+  },
+  "game.lantern": {
+    "v": "50c4adeb",
+    "text": "Fener yandı: kırmızı karede taşını alırlar."
+  },
+  "game.lost": {
+    "v": "6c58ebb2",
+    "text": "Bu turu Vaşak kazandı."
+  },
+  "game.lynx": {
+    "v": "11659ecc",
+    "text": "Vaşak düşünüyor."
+  },
+  "game.passed": {
+    "v": "0fc28d52",
+    "text": "İyi savaştın! Yol açıldı."
+  },
+  "game.won": {
+    "v": "f481e385",
+    "text": "Kazandın!"
+  },
+  "game.yours": {
+    "v": "ef2dd032",
+    "text": "Sıra sende."
+  },
+  "gate.check": {
+    "v": "e4c5f67f",
+    "text": "Dur, önce bak! Sana hangi taş şah çekti? Ona dokun."
+  },
+  "gate.checker": {
+    "v": "6bfae539",
+    "text": "Dur, önce bak! Vaşak’ın şahına kim bakıyor? Ona dokun."
+  },
+  "gate.done": {
+    "v": "2ab48ada",
+    "text": "Evet! Şimdi oyna."
+  },
+  "gate.king": {
+    "v": "7744c597",
+    "text": "Dur, önce bak! Şahının yanına hangi taş bakıyor? Ona dokun."
+  },
+  "gate.look": {
+    "v": "91d86acc",
+    "text": "Dur, önce bak! Kim kime bakıyor? Bakan taşa dokun."
+  },
+  "gate.no": {
+    "v": "d2c114ec",
+    "text": "Bu değil. Kim kime bakıyor?"
+  },
+  "gate.own": {
+    "v": "53750c1d",
+    "text": "Dur, önce bak! Şahın nerede? Ona dokun."
+  },
+  "gate.save": {
+    "v": "acae2bf9",
+    "text": "Dur, önce bak! Vaşak’ın hangi taşı sana saldırıyor? Ona dokun."
+  },
+  "gate.take": {
+    "v": "66f69319",
+    "text": "Dur, önce bak! Vaşak hangi taşıyla geri alır? Ona dokun."
+  },
+  "gate.where": {
+    "v": "51fd10dc",
+    "text": "Dur, önce bak! Vaşak’ın şahı nerede? Ona dokun."
+  },
+  "goal.check-hunt": {
+    "v": "31c9a7ea",
+    "text": "Üç farklı taşla şah çeken kazanır."
+  },
+  "goal.check-or-mate": {
+    "v": "a8712fb7",
+    "text": "Kaçış kalmış mı, gör."
+  },
+  "goal.collect": {
+    "v": "a32aa6c5",
+    "text": "10 hamlede çok puan toplayan kazanır."
+  },
+  "goal.escape-check": {
+    "v": "85ddae76",
+    "text": "Kaç, kapat ya da al."
+  },
+  "goal.first-game": {
+    "v": "2e63ff84",
+    "text": "Vaşak’la gerçek maç."
+  },
+  "goal.free-or-trap": {
+    "v": "457cc5d0",
+    "text": "Korunmayan taşı al."
+  },
+  "goal.give-check": {
+    "v": "05fc6bcf",
+    "text": "Rakip şahı tehdit et."
+  },
+  "goal.give-mate": {
+    "v": "8c545cd0",
+    "text": "Oyunu tek hamlede bitir."
+  },
+  "goal.good-trade": {
+    "v": "4c8a45d9",
+    "text": "Taşların değerini öğren."
+  },
+  "goal.guard-or-block": {
+    "v": "c9a6b603",
+    "text": "Taşına yardım getir."
+  },
+  "goal.knight": {
+    "v": "0fa1a873",
+    "text": "Taşların üstünden atla."
+  },
+  "goal.last-chase": {
+    "v": "72264062",
+    "text": "Yalnız şahı kenara it ve mat et."
+  },
+  "goal.pawn": {
+    "v": "f34d5415",
+    "text": "Karşıya varan piyon vezir olur."
+  },
+  "goal.pawn-war": {
+    "v": "bca7eccd",
+    "text": "Karşıya ilk piyonu geçiren kazanır."
+  },
+  "goal.queen-king": {
+    "v": "35d0887c",
+    "text": "En güçlü taşı ve şahı tanı."
+  },
+  "goal.rook-bishop": {
+    "v": "146ab089",
+    "text": "Düz ve çapraz git."
+  },
+  "goal.run-or-take": {
+    "v": "05ed5ad8",
+    "text": "Tehlikedeki taşını kurtar."
+  },
+  "goal.safe-check": {
+    "v": "3f9add38",
+    "text": "Şah çek ama taşını kaptırma."
+  },
+  "goal.set-up": {
+    "v": "ba6a1c3c",
+    "text": "Taşlarını yerine diz, rok yap."
+  },
+  "goal.stalemate": {
+    "v": "bd26aef7",
+    "text": "Kazanırken berabere yapma."
+  },
+  "goal.who-sees-whom": {
+    "v": "f1b34d8e",
+    "text": "Kim kimi alabilir, bul."
+  },
+  "guards.b": {
+    "v": "b6eb01c5",
+    "text": "Onu fil koruyor."
+  },
+  "guards.k": {
+    "v": "a93b2eb7",
+    "text": "Onu şah koruyor."
+  },
+  "guards.n": {
+    "v": "78a9348f",
+    "text": "Onu at koruyor."
+  },
+  "guards.p": {
+    "v": "9f840151",
+    "text": "Onu piyon koruyor."
+  },
+  "guards.q": {
+    "v": "a7a4b60c",
+    "text": "Onu vezir koruyor."
+  },
+  "guards.r": {
+    "v": "653ef975",
+    "text": "Onu kale koruyor."
+  },
+  "half.check": {
+    "v": "f999665d",
+    "text": "Şah çektin ama…"
+  },
+  "half.escaped": {
+    "v": "e547e02a",
+    "text": "Kurtuldun ama…"
+  },
+  "hint.castle": {
+    "v": "002189e4",
+    "text": "Şahına dokun. Kırmızı kareye Vaşak bakıyor."
+  },
+  "hint.check": {
+    "v": "a45fabb2",
+    "text": "Parlayan taşın şaha nereden bakar?"
+  },
+  "hint.king": {
+    "v": "112150e0",
+    "text": "Kırmızı karelere Vaşak bakıyor."
+  },
+  "hint.kingAround": {
+    "v": "26842152",
+    "text": "Parlayan şaha dokun, çevresine bak."
+  },
+  "hint.piece": {
+    "v": "03296c49",
+    "text": "Parlayan taşına bak."
+  },
+  "hint.press": {
+    "v": "be938a48",
+    "text": "Kurtuluş yok. Düğmeye bas."
+  },
+  "hint.risky": {
+    "v": "9f62bcc7",
+    "text": "Kırmızı karede taşını kaybedersin."
+  },
+  "hint.show": {
+    "v": "52e12aa4",
+    "text": "Oka bak ve sen oyna."
+  },
+  "hint.stale": {
+    "v": "782373ad",
+    "text": "Kırmızı karede pat olur ya da taşın gider."
+  },
+  "hint.tap": {
+    "v": "5b9e01f5",
+    "text": "Parlayana dokun."
+  },
+  "hint.viewer": {
+    "v": "d0c05f6e",
+    "text": "Parlayan taşa dokun, baktığı yerleri gör."
+  },
+  "hint.ways": {
+    "v": "23eec51e",
+    "text": "Gidebileceği yerler yandı."
+  },
+  "hunt.again": {
+    "v": "55578aed",
+    "text": "Şah! Bu taşın bayrağı var, başka taşla dene."
+  },
+  "hunt.draw": {
+    "v": "e899bf27",
+    "text": "Bayraklar eşit, berabere."
+  },
+  "hunt.extra": {
+    "v": "da6d543d",
+    "text": "Bayraklar eşit. Sonraki bayrak kazandırır!"
+  },
+  "hunt.inCheck": {
+    "v": "95269489",
+    "text": "Şah! Çekeni alırsan bayrak senin."
+  },
+  "hunt.mate": {
+    "v": "731e8e0b",
+    "text": "Mat! Kazandın!"
+  },
+  "hunt.mated": {
+    "v": "eaffdce6",
+    "text": "Mat! Bu turu Vaşak kazandı."
+  },
+  "hunt.mine": {
+    "v": "a1e2b2e3",
+    "text": "Bayrak senin!"
+  },
+  "hunt.pending": {
+    "v": "1c513647",
+    "text": "Şah! Taşın alınmazsa bayrak senin."
+  },
+  "hunt.rules": {
+    "v": "5248933c",
+    "text": "Üç farklı taşla güvenli şah çek. Her biri bir bayrak!"
+  },
+  "hunt.stalemate": {
+    "v": "236b4873",
+    "text": "Hamle kalmadı, berabere."
+  },
+  "hunt.taken": {
+    "v": "b4b0dbe6",
+    "text": "Taşını aldı. Bayrak Vaşak’ın."
+  },
+  "hunt.theirs": {
+    "v": "61fdbdcd",
+    "text": "Bu bayrak Vaşak’ın."
+  },
+  "intro.off": {
+    "v": "bf56ec5b",
+    "text": "Kale düz gider. Oku izle."
+  },
+  "intro.say": {
+    "v": "51c40767",
+    "text": "Şu kaleyi en yukarı kaydır."
+  },
+  "intro.title": {
+    "v": "9f871d4f",
+    "text": "Oyun ne?"
+  },
+  "intro.win": {
+    "v": "04c0c710",
+    "text": "Kale şahı yakaladı, kaçacak yeri yok. Kazandın!"
+  },
+  "looks.b": {
+    "v": "0ddada36",
+    "text": "Fil oraya bakıyor."
+  },
+  "looks.k": {
+    "v": "f238f88b",
+    "text": "Şahlar yan yana gelemez."
+  },
+  "looks.n": {
+    "v": "2fe5ae59",
+    "text": "At oraya bakıyor."
+  },
+  "looks.p": {
+    "v": "2f93419b",
+    "text": "Piyon oraya bakıyor."
+  },
+  "looks.q": {
+    "v": "c24735fe",
+    "text": "Vezir oraya bakıyor."
+  },
+  "looks.r": {
+    "v": "c7b92989",
+    "text": "Kale oraya bakıyor."
+  },
+  "lose.b": {
+    "v": "4f4aa5b7",
+    "text": "Vaşak filini alır."
+  },
+  "lose.n": {
+    "v": "9f152484",
+    "text": "Vaşak atını alır."
+  },
+  "lose.p": {
+    "v": "dc839d42",
+    "text": "Vaşak piyonunu alır."
+  },
+  "lose.q": {
+    "v": "686ab6e6",
+    "text": "Vaşak vezirini alır."
+  },
+  "lose.r": {
+    "v": "5100e1ef",
+    "text": "Vaşak kaleni alır."
+  },
+  "map.building": {
+    "v": "820db0bd",
+    "text": "Yolun burası henüz hazır değil."
+  },
+  "map.camp": {
+    "v": "d3376a4c",
+    "text": "Kamp zamanı! Yeni durak yarın açılır."
+  },
+  "map.matchAgain": {
+    "v": "6b86d4e2",
+    "text": "Bir daha kazan, üçüncü yıldızı al."
+  },
+  "map.matchWin": {
+    "v": "0b1ddd1f",
+    "text": "Maçı kazan, ikinci yıldızı al."
+  },
+  "map.starGoal": {
+    "v": "1dd17422",
+    "text": "2 yeni soru. İkisini de ilk denemede çöz."
+  },
+  "map.table": {
+    "v": "d5d2b2ab",
+    "text": "Kaledeki masa boş. Taşlarımızı toplayalım!"
+  },
+  "match.almostQueen": {
+    "v": "c3a570d1",
+    "text": "Piyonun bir adım sonra vezir olacak!"
+  },
+  "match.canUndo": {
+    "v": "7c74f66a",
+    "text": "Hamlelerini geri alabilirsin."
+  },
+  "match.castle": {
+    "v": "b2573482",
+    "text": "İstersen rok yap, şahın kenarda güvende olur."
+  },
+  "match.danger": {
+    "v": "271d18a5",
+    "text": "Dikkat, bir taşın tehlikede."
+  },
+  "match.dark": {
+    "v": "35fcf92c",
+    "text": "Fenerin söndü. Bu sefer sen bul."
+  },
+  "match.develop": {
+    "v": "db0ac0c0",
+    "text": "Şimdi at ve filleri çıkar."
+  },
+  "match.draw": {
+    "v": "818376ed",
+    "text": "Berabere bitti."
+  },
+  "match.free": {
+    "v": "22c78ae5",
+    "text": "Bedava taş var mı, bir bak."
+  },
+  "match.journey": {
+    "v": "18aa1bba",
+    "text": "Yolculuğu bitirdin! Kaledeki masa artık senin."
+  },
+  "match.light": {
+    "v": "8b7c54ae",
+    "text": "Vaşak turuncu karelere bakıyor."
+  },
+  "match.lost.b": {
+    "v": "8e1ff1dc",
+    "text": "Vaşak filini aldı."
+  },
+  "match.lost.n": {
+    "v": "ceaaf7f0",
+    "text": "Vaşak atını aldı."
+  },
+  "match.lost.p": {
+    "v": "309d34ec",
+    "text": "Vaşak piyonunu aldı."
+  },
+  "match.lost.q": {
+    "v": "e6cadedb",
+    "text": "Vaşak vezirini aldı."
+  },
+  "match.lost.r": {
+    "v": "849d16a5",
+    "text": "Vaşak kaleni aldı."
+  },
+  "match.mate": {
+    "v": "0cfd46f9",
+    "text": "Mat! Maçı sen kazandın!"
+  },
+  "match.mated": {
+    "v": "b083696b",
+    "text": "Mat. Bu maçı Vaşak kazandı."
+  },
+  "match.noCastle": {
+    "v": "5d703c6d",
+    "text": "Şahın oynadı, artık rok yapamazsın."
+  },
+  "match.offer": {
+    "v": "3e180496",
+    "text": "Vaşak teslim olmak istiyor. İstersen mat etmeyi dene."
+  },
+  "match.out.all": {
+    "v": "2f0a3850",
+    "text": "Kaç, araya gir ya da o taşı al."
+  },
+  "match.out.block": {
+    "v": "1dc66992",
+    "text": "Tek çaren var: araya gir."
+  },
+  "match.out.blockTake": {
+    "v": "458dc9a3",
+    "text": "Araya gir ya da o taşı al."
+  },
+  "match.out.run": {
+    "v": "94f8a2bc",
+    "text": "Tek çaren var: kaç."
+  },
+  "match.out.runBlock": {
+    "v": "8a0f2b7e",
+    "text": "Kaç ya da araya gir."
+  },
+  "match.out.runTake": {
+    "v": "ee86ede9",
+    "text": "Kaç ya da o taşı al."
+  },
+  "match.out.take": {
+    "v": "503e5db3",
+    "text": "Tek çaren var: o taşı al."
+  },
+  "match.push": {
+    "v": "5e1986d1",
+    "text": "Vaşak’ın az taşı kaldı. Şahını kenara it."
+  },
+  "match.queened": {
+    "v": "f5ee48c5",
+    "text": "Piyonun vezir oldu!"
+  },
+  "match.resigned": {
+    "v": "4f1d8e1a",
+    "text": "Vaşak teslim oldu. Maçı sen kazandın!"
+  },
+  "match.stalemate": {
+    "v": "d5e7dbfd",
+    "text": "Pat oldu, berabere."
+  },
+  "match.start": {
+    "v": "b47aa979",
+    "text": "Sen başla. Önce ortadaki piyonunu sür."
+  },
+  "match.takeBack": {
+    "v": "1cb478da",
+    "text": "Sen de onu alabilir misin?"
+  },
+  "match.took": {
+    "v": "b591dbaf",
+    "text": "Aldın!"
+  },
+  "match.undone": {
+    "v": "08d1b982",
+    "text": "Geri aldık. Bir daha düşün."
+  },
+  "neutral.asleep": {
+    "v": "5f03e149",
+    "text": "O taşın uyuyor. Başka taşın yardım etsin."
+  },
+  "neutral.noCapture": {
+    "v": "5a33a16a",
+    "text": "Taş almadın. Alabilen taşı bul."
+  },
+  "no.b": {
+    "v": "1ceecf37",
+    "text": "Fil çapraz gider."
+  },
+  "no.blocked": {
+    "v": "3854617a",
+    "text": "Yolu kapalı."
+  },
+  "no.k": {
+    "v": "ff86bfe5",
+    "text": "Şah yalnız bir adım gider."
+  },
+  "no.n": {
+    "v": "653c5b79",
+    "text": "At L çizer."
+  },
+  "no.p": {
+    "v": "0e030b5b",
+    "text": "Piyon düz gider, çapraz alır."
+  },
+  "no.q": {
+    "v": "e042d2f8",
+    "text": "Vezir düz ya da çapraz gider."
+  },
+  "no.r": {
+    "v": "285eea55",
+    "text": "Kale düz gider."
+  },
+  "offer.say": {
+    "v": "1863264f",
+    "text": "Hazır mısın?"
+  },
+  "praise.around": {
+    "v": "4b3205dd",
+    "text": "Yolu buldun!"
+  },
+  "praise.best": {
+    "v": "943ca869",
+    "text": "En değerlisini seçtin!"
+  },
+  "praise.blocked": {
+    "v": "1a434d6a",
+    "text": "Yolu kapattın!"
+  },
+  "praise.castle": {
+    "v": "b8b28a32",
+    "text": "Rok! Şahın güvende."
+  },
+  "praise.check": {
+    "v": "80737a04",
+    "text": "Şah!"
+  },
+  "praise.colour": {
+    "v": "fd18892a",
+    "text": "Rengini gördün!"
+  },
+  "praise.diagonal": {
+    "v": "9dc3bb9b",
+    "text": "Çaprazdan vardın!"
+  },
+  "praise.foundBoth": {
+    "v": "0a1962d9",
+    "text": "İkisini de buldun!"
+  },
+  "praise.free": {
+    "v": "d8891315",
+    "text": "Bedava olanı gördün!"
+  },
+  "praise.friend": {
+    "v": "69760a3f",
+    "text": "Arkadaşını kurtardın!"
+  },
+  "praise.guardSeen": {
+    "v": "5ca36ef8",
+    "text": "Kimin koruduğunu gördün!"
+  },
+  "praise.guarded": {
+    "v": "bd7a8ab1",
+    "text": "Artık korunuyor!"
+  },
+  "praise.jumped": {
+    "v": "bcc12cd7",
+    "text": "Duvarı aştın!"
+  },
+  "praise.king": {
+    "v": "61537e52",
+    "text": "Adım adım vardın!"
+  },
+  "praise.kingSaved": {
+    "v": "c7bcceac",
+    "text": "Şahını kurtardın!"
+  },
+  "praise.knight": {
+    "v": "91d6a15c",
+    "text": "Tam bir L!"
+  },
+  "praise.knightCheck": {
+    "v": "2a0cead9",
+    "text": "Duvarın üstünden şah!"
+  },
+  "praise.lynxEyes": {
+    "v": "95d494d6",
+    "text": "Vaşak’ın gözünden gördün!"
+  },
+  "praise.mate": {
+    "v": "8b2085f5",
+    "text": "Mat! Oyun bitti!"
+  },
+  "praise.openWay": {
+    "v": "6284c4c8",
+    "text": "Açık yolu gördün!"
+  },
+  "praise.pawnCheck": {
+    "v": "8bb53b60",
+    "text": "Piyon çaprazdan şah çekti!"
+  },
+  "praise.pawnTook": {
+    "v": "1be312b4",
+    "text": "Çaprazdan aldın!"
+  },
+  "praise.planned": {
+    "v": "07426de0",
+    "text": "Zıplamaları önceden gördün!"
+  },
+  "praise.queen": {
+    "v": "66fc04a5",
+    "text": "Vezir uçtu!"
+  },
+  "praise.queened": {
+    "v": "9d4d427c",
+    "text": "Yeni bir vezirin oldu!"
+  },
+  "praise.ran": {
+    "v": "2623cc15",
+    "text": "Güvenli kareyi buldun!"
+  },
+  "praise.safeCheck": {
+    "v": "e2de04f0",
+    "text": "Şah çektin, taşın güvende!"
+  },
+  "praise.saved": {
+    "v": "6c1a1390",
+    "text": "Atını kurtardın!"
+  },
+  "praise.small": {
+    "v": "a3093363",
+    "text": "Az verip çok aldın!"
+  },
+  "praise.straight": {
+    "v": "1bd027dc",
+    "text": "Dümdüz gittin!"
+  },
+  "praise.took": {
+    "v": "922ba65e",
+    "text": "Yolunu gördün, aldın!"
+  },
+  "praise.tookAttacker": {
+    "v": "9fc441c1",
+    "text": "Saldıranı aldın, kurtuldun!"
+  },
+  "praise.tookChecker": {
+    "v": "530fb7a2",
+    "text": "Şah çekeni aldın!"
+  },
+  "praise.tookTwo": {
+    "v": "34917ed9",
+    "text": "İkisini de aldın!"
+  },
+  "praise.trade": {
+    "v": "90cb0107",
+    "text": "Kârlı olanı gördün!"
+  },
+  "praise.twoJobs": {
+    "v": "fc525c59",
+    "text": "Tek hamlede iki iş!"
+  },
+  "praise.twoSteps": {
+    "v": "adf3349a",
+    "text": "İki adımı doğru kullandın!"
+  },
+  "quiz.failed": {
+    "v": "d2ea2abf",
+    "text": "Sorun değil, birlikte bakalım."
+  },
+  "rescue.cannotHelp": {
+    "v": "def305cb",
+    "text": "O taş yetişemez."
+  },
+  "rescue.cannotMove": {
+    "v": "bc38c5e6",
+    "text": "O taş oynayamaz."
+  },
+  "rescue.king": {
+    "v": "2671b9e2",
+    "text": "Şah nereye gidebilir?"
+  },
+  "rescue.mate": {
+    "v": "5ef980b0",
+    "text": "Mat! Oyun bitti."
+  },
+  "rescue.notMate": {
+    "v": "f0bc2b5a",
+    "text": "Mat değil, bir kurtuluş var."
+  },
+  "rescue.notStalemate": {
+    "v": "595e3a29",
+    "text": "Pat değil, oynayacak taşı var."
+  },
+  "rescue.plays": {
+    "v": "8b377ee9",
+    "text": "Doğru, oynayabilir."
+  },
+  "rescue.saved": {
+    "v": "31a49b30",
+    "text": "Doğru, böyle kurtulur."
+  },
+  "rescue.stalemate": {
+    "v": "2d4d0b85",
+    "text": "Pat! Berabere."
+  },
+  "setup.again": {
+    "v": "4eaeb89b",
+    "text": "Vaşak yine karıştırdı. Bul bakalım!"
+  },
+  "setup.allFixed": {
+    "v": "26e0c808",
+    "text": "Hepsini düzelttin!"
+  },
+  "setup.army": {
+    "v": "bc0256b1",
+    "text": "Topladığın taşlar burada. Orduyu dizelim!"
+  },
+  "setup.b": {
+    "v": "58f7f164",
+    "text": "Filler atların yanında başlar."
+  },
+  "setup.back": {
+    "v": "5fb76172",
+    "text": "Yanlış koyduysan taşa dokun, geri gelir."
+  },
+  "setup.byHeart": {
+    "v": "7aa07eaa",
+    "text": "Aklından dizdin! Ordun hazır."
+  },
+  "setup.fine.b": {
+    "v": "1e1d63ca",
+    "text": "Fil doğru yerde. Başka taşlara bak."
+  },
+  "setup.fine.k": {
+    "v": "e308c03d",
+    "text": "Şah doğru yerde. Başka taşlara bak."
+  },
+  "setup.fine.n": {
+    "v": "fb63af4b",
+    "text": "At doğru yerde. Başka taşlara bak."
+  },
+  "setup.fine.q": {
+    "v": "ca21f7f6",
+    "text": "Vezir doğru yerde. Başka taşlara bak."
+  },
+  "setup.fine.r": {
+    "v": "39e2afda",
+    "text": "Kale doğru yerde. Başka taşlara bak."
+  },
+  "setup.first": {
+    "v": "8a450acd",
+    "text": "Önce raftan bir taş seç."
+  },
+  "setup.fix": {
+    "v": "b8939fff",
+    "text": "Vaşak iki taşının yerini karıştırdı. O ikisine dokun."
+  },
+  "setup.fixed": {
+    "v": "344b2beb",
+    "text": "Düzeldi!"
+  },
+  "setup.full": {
+    "v": "8ac3bb2a",
+    "text": "Hepsi kondu. Kontrol edelim mi?"
+  },
+  "setup.k": {
+    "v": "4529bfb6",
+    "text": "Şah ortada, vezirin yanında başlar."
+  },
+  "setup.memory": {
+    "v": "7c94c553",
+    "text": "Şimdi aklından diz. Önce bir taş seç."
+  },
+  "setup.n": {
+    "v": "dcbe4f5f",
+    "text": "Atlar kalelerin yanında başlar."
+  },
+  "setup.oneMore": {
+    "v": "755fb536",
+    "text": "Bir tane daha var."
+  },
+  "setup.q": {
+    "v": "b4ee2203",
+    "text": "Vezir ortada, kendi rengindeki karede başlar."
+  },
+  "setup.r": {
+    "v": "bebf01de",
+    "text": "Kaleler iki köşede başlar."
+  },
+  "setup.ready": {
+    "v": "1f4bb585",
+    "text": "Ordun hazır!"
+  },
+  "setup.where.b": {
+    "v": "ad1594e1",
+    "text": "Fil nereye gider?"
+  },
+  "setup.where.k": {
+    "v": "cf6ba2ab",
+    "text": "Şah nereye gider?"
+  },
+  "setup.where.n": {
+    "v": "98fab3fc",
+    "text": "At nereye gider?"
+  },
+  "setup.where.q": {
+    "v": "87c16b8a",
+    "text": "Vezir nereye gider?"
+  },
+  "setup.where.r": {
+    "v": "10a262c6",
+    "text": "Kale nereye gider?"
+  },
+  "setup.with": {
+    "v": "7654bb45",
+    "text": "Hangisiyle yer değişsin?"
+  },
+  "star.failed": {
+    "v": "b50b0779",
+    "text": "Az kaldı! Yarın yine deneriz."
+  },
+  "star.won": {
+    "v": "1a3acc41",
+    "text": "Üçüncü yıldızı aldın!"
+  },
+  "stop.check-hunt": {
+    "v": "6ea3b587",
+    "text": "Şah avı"
+  },
+  "stop.check-or-mate": {
+    "v": "f0e9bcaf",
+    "text": "Şah mı, mat mı?"
+  },
+  "stop.collect": {
+    "v": "7fe5e623",
+    "text": "Taş toplama"
+  },
+  "stop.escape-check": {
+    "v": "d016f43c",
+    "text": "Şahtan kurtul"
+  },
+  "stop.first-game": {
+    "v": "0bf44475",
+    "text": "İlk maç"
+  },
+  "stop.free-or-trap": {
+    "v": "c0597197",
+    "text": "Bedava mı, tuzak mı?"
+  },
+  "stop.give-check": {
+    "v": "e12c2247",
+    "text": "Şah çek"
+  },
+  "stop.give-mate": {
+    "v": "4190f420",
+    "text": "Mat et"
+  },
+  "stop.good-trade": {
+    "v": "7c2148f5",
+    "text": "Kârlı mı?"
+  },
+  "stop.guard-or-block": {
+    "v": "f0884605",
+    "text": "Koru ya da kapat"
+  },
+  "stop.knight": {
+    "v": "c09d8cdf",
+    "text": "At"
+  },
+  "stop.last-chase": {
+    "v": "a872143c",
+    "text": "Son kovalamaca"
+  },
+  "stop.pawn": {
+    "v": "91b8281c",
+    "text": "Piyon"
+  },
+  "stop.pawn-war": {
+    "v": "5b7360b4",
+    "text": "Piyon savaşı"
+  },
+  "stop.queen-king": {
+    "v": "bbea820b",
+    "text": "Vezir ve şah"
+  },
+  "stop.rook-bishop": {
+    "v": "335713d6",
+    "text": "Kale ve fil"
+  },
+  "stop.run-or-take": {
+    "v": "5bf85180",
+    "text": "Kaç ya da al"
+  },
+  "stop.safe-check": {
+    "v": "2a234b72",
+    "text": "Güvenli şah çek"
+  },
+  "stop.set-up": {
+    "v": "5f6cebff",
+    "text": "Orduyu diz"
+  },
+  "stop.who-sees-whom": {
+    "v": "71d700a4",
+    "text": "Kim kime bakıyor?"
+  },
+  "task.bestEscape": {
+    "v": "14028a84",
+    "text": "Kaç, araya gir ya da al. En iyisi hangisi?"
+  },
+  "task.bestHelp": {
+    "v": "eda771aa",
+    "text": "Atın uyuyor. En iyi yardım ne?"
+  },
+  "task.bishopChecks": {
+    "v": "d102f0eb",
+    "text": "Filinle şah çek"
+  },
+  "task.bishopRuns": {
+    "v": "7e8733d7",
+    "text": "Filin tehlikede. Ne yaparsın?"
+  },
+  "task.bishopSees": {
+    "v": "bff0ccbd",
+    "text": "Filin kimi alabilir?"
+  },
+  "task.bishopToLight": {
+    "v": "7c8d69fc",
+    "text": "Fili ışığa götür"
+  },
+  "task.bishopWhichLight": {
+    "v": "dea5c7e2",
+    "text": "Fil hangi ışığa varabilir?"
+  },
+  "task.canEscape": {
+    "v": "bcb4eec5",
+    "text": "Vaşak nasıl kurtulur?"
+  },
+  "task.canMove": {
+    "v": "46e9aa53",
+    "text": "Vaşak ne oynayabilir?"
+  },
+  "task.castle": {
+    "v": "86bc0d58",
+    "text": "Rok yap!"
+  },
+  "task.castleLong": {
+    "v": "2008b7f4",
+    "text": "Bu sefer uzaktaki kaleyle rok yap!"
+  },
+  "task.castleOr": {
+    "v": "a612fafe",
+    "text": "Rok yap! Olmuyorsa roku bozan taşa dokun."
+  },
+  "task.castleSide": {
+    "v": "1b5235b4",
+    "text": "Hangi tarafa rok olur? O tarafa yap!"
+  },
+  "task.checkAndTake": {
+    "v": "81951c79",
+    "text": "Şah çekerek bedava taş al"
+  },
+  "task.checkBetween": {
+    "v": "dcf4d55d",
+    "text": "Şah! Araya taş koy"
+  },
+  "task.closeTheWay": {
+    "v": "d25e4a88",
+    "text": "Vezirin uyuyor. Yolu kapat"
+  },
+  "task.friendTakes": {
+    "v": "5077e719",
+    "text": "Atın uyuyor. Saldıranı başka taşınla al"
+  },
+  "task.guardFromKnight": {
+    "v": "4efbbfdb",
+    "text": "Filin uyuyor. At saldırıyor, koru"
+  },
+  "task.guardedCheck": {
+    "v": "0fa82361",
+    "text": "Atının koruduğu kareden vezirle şah çek"
+  },
+  "task.kingHelps": {
+    "v": "a9cdcbab",
+    "text": "Şahın yardım ediyor. Mat et!"
+  },
+  "task.kingRuns": {
+    "v": "3c7d0fd8",
+    "text": "Şah! Şahını kaçır"
+  },
+  "task.kingSteps": {
+    "v": "2aa46d63",
+    "text": "Şahın tehlikeli kareye basamaz. Güvenli yere git"
+  },
+  "task.kingTakes": {
+    "v": "9a2b5dcd",
+    "text": "Şahın hangisini güvenle alabilir?"
+  },
+  "task.kingToLight": {
+    "v": "ea783590",
+    "text": "Şahı ışığa yürüt"
+  },
+  "task.knightChecked": {
+    "v": "adb95bac",
+    "text": "Şah! At çekti, ne yaparsın?"
+  },
+  "task.knightChecks": {
+    "v": "a470b383",
+    "text": "Atınla şah çek"
+  },
+  "task.knightNear": {
+    "v": "20abb364",
+    "text": "Işık yakın ama üç zıplama ister"
+  },
+  "task.knightOverWall": {
+    "v": "52aa455b",
+    "text": "Atla duvarın üstünden atla"
+  },
+  "task.knightRuns": {
+    "v": "bc92ade6",
+    "text": "Atın tehlikede. Güvenli yere kaç"
+  },
+  "task.knightSafeCheck": {
+    "v": "70cf004a",
+    "text": "Atınla şah çek ama kaptırma"
+  },
+  "task.knightTakes": {
+    "v": "4ce15053",
+    "text": "Atınla taş al"
+  },
+  "task.knightTakesTwo": {
+    "v": "e0921192",
+    "text": "Atınla ikisini de al"
+  },
+  "task.knightToLight": {
+    "v": "9ed98a19",
+    "text": "Atı ışığa zıplat"
+  },
+  "task.knightTwoJumps": {
+    "v": "8776017e",
+    "text": "İki zıplamada ışığa var"
+  },
+  "task.ladderSide": {
+    "v": "e875478b",
+    "text": "Yan kenara sür, mat et!"
+  },
+  "task.ladderUp": {
+    "v": "9f971037",
+    "text": "Kalelerinle sırayla sür, mat et!"
+  },
+  "task.lynxKnightSees": {
+    "v": "3b4593d1",
+    "text": "Vaşak’ın atı hangi ikisini alabilir?"
+  },
+  "task.lynxPawnSees": {
+    "v": "885c6773",
+    "text": "Vaşak’ın piyonu kimi alabilir?"
+  },
+  "task.lynxRookSees": {
+    "v": "66fb80a5",
+    "text": "Vaşak’ın kalesi kimi alabilir?"
+  },
+  "task.lynxSees": {
+    "v": "fea91652",
+    "text": "Vaşak hangi taşına bakıyor?"
+  },
+  "task.mate": {
+    "v": "c29d0e83",
+    "text": "Mat et!"
+  },
+  "task.mateNoStalemate": {
+    "v": "6010f992",
+    "text": "Mat et ama pat yapma!"
+  },
+  "task.mateNotKnight": {
+    "v": "4f972467",
+    "text": "Mat et ama ata kanma!"
+  },
+  "task.newQueenTakes": {
+    "v": "2b3fc5d6",
+    "text": "Yeni vezirinle taş al"
+  },
+  "task.pawnCanQueen": {
+    "v": "762df0c9",
+    "text": "Hangi piyon vezir olabilir?"
+  },
+  "task.pawnCanTwo": {
+    "v": "cc1aee15",
+    "text": "Hangi piyon iki adım atabilir?"
+  },
+  "task.pawnChecks": {
+    "v": "bd92358f",
+    "text": "Hangi piyon şah çekebilir?"
+  },
+  "task.pawnGuards": {
+    "v": "f35db617",
+    "text": "Filin uyuyor. Piyonla koru"
+  },
+  "task.pawnOneMove": {
+    "v": "2ef98ba1",
+    "text": "Piyonu tek hamlede ışığa götür"
+  },
+  "task.pawnQueen": {
+    "v": "3e1b9756",
+    "text": "Piyonunu vezir yap"
+  },
+  "task.pawnTakes": {
+    "v": "87ad8893",
+    "text": "Piyonunla taş al"
+  },
+  "task.pawnTakesWhich": {
+    "v": "0631b9dd",
+    "text": "Piyonun hangisini alabilir?"
+  },
+  "task.queenAround": {
+    "v": "36ecc32c",
+    "text": "Vezirle piyonun çevresinden dolaş"
+  },
+  "task.queenChecks": {
+    "v": "b73d57be",
+    "text": "Vezirinle şah çek"
+  },
+  "task.queenMate": {
+    "v": "d51d30b6",
+    "text": "Vezirinle mat et!"
+  },
+  "task.queenNear": {
+    "v": "8d2668f0",
+    "text": "Şah! Vezir çok yaklaştı, ne yaparsın?"
+  },
+  "task.queenSafeCheck": {
+    "v": "c22372aa",
+    "text": "Vezirinle güvenli şah çek"
+  },
+  "task.queenTakes": {
+    "v": "505456a8",
+    "text": "Vezirinle taş al"
+  },
+  "task.queenToLight": {
+    "v": "897d5b7d",
+    "text": "Veziri ışığa götür"
+  },
+  "task.recallBishop": {
+    "v": "6fc949f6",
+    "text": "Hatırla: fil hangi ışığa varır?"
+  },
+  "task.recallCanEscape": {
+    "v": "593151d3",
+    "text": "Hatırla: Vaşak nasıl kurtulur?"
+  },
+  "task.recallCastledMate": {
+    "v": "d8d7c290",
+    "text": "Hatırla: Vaşak rok yapmış. Mat et!"
+  },
+  "task.recallCheck": {
+    "v": "9335da8c",
+    "text": "Hatırla: şah çek"
+  },
+  "task.recallEscape": {
+    "v": "f8cebe89",
+    "text": "Hatırla: şahtan kurtul"
+  },
+  "task.recallFree": {
+    "v": "f83bf707",
+    "text": "Hatırla: bedava taşı al"
+  },
+  "task.recallGuard": {
+    "v": "50566fd5",
+    "text": "Hatırla: atın uyuyor. Koru"
+  },
+  "task.recallKnight": {
+    "v": "3ee49b93",
+    "text": "Hatırla: atı iki zıplamada ışığa götür"
+  },
+  "task.recallMate": {
+    "v": "0d9cfcbf",
+    "text": "Hatırla: mat et!"
+  },
+  "task.recallRook": {
+    "v": "e998288f",
+    "text": "Hatırla: kaleyi ışığa götür"
+  },
+  "task.recallSafeCheck": {
+    "v": "cad4958d",
+    "text": "Hatırla: güvenli şah çek"
+  },
+  "task.recallSave": {
+    "v": "a9946d9e",
+    "text": "Hatırla: atın tehlikede. Kurtar"
+  },
+  "task.recallUnguarded": {
+    "v": "1fd4296d",
+    "text": "Hatırla: hangi taşını kimse korumuyor?"
+  },
+  "task.recallWhichFree": {
+    "v": "c259fe31",
+    "text": "Hatırla: hangisi bedava?"
+  },
+  "task.rookAround": {
+    "v": "0cb5cc84",
+    "text": "Kaleyle piyonun çevresinden dolaş"
+  },
+  "task.rookChecks": {
+    "v": "f253efe8",
+    "text": "Kalenle şah çek"
+  },
+  "task.rookGuards": {
+    "v": "a3daf2f8",
+    "text": "Atın uyuyor. Kalenle koru"
+  },
+  "task.rookNear": {
+    "v": "623b4402",
+    "text": "Şah! Kale çok yaklaştı, ne yaparsın?"
+  },
+  "task.rookSafeCheck": {
+    "v": "cf51f150",
+    "text": "Kalenle şah çek ama kaptırma"
+  },
+  "task.rookSees": {
+    "v": "eff3e470",
+    "text": "Kalen kimi alabilir?"
+  },
+  "task.rookTakesAttacker": {
+    "v": "10d476a2",
+    "text": "Kalene saldırıyorlar. Saldıranı al"
+  },
+  "task.rookToLight": {
+    "v": "8ad9e75f",
+    "text": "Kaleyi ışığa götür"
+  },
+  "task.rooksMate": {
+    "v": "f9f5e355",
+    "text": "İki kalenle mat et!"
+  },
+  "task.stepBetween": {
+    "v": "a05a7929",
+    "text": "Vezirin uyuyor. Araya gir"
+  },
+  "task.takeAndMate": {
+    "v": "572c7a33",
+    "text": "Piyonu doğru taşla al, mat et!"
+  },
+  "task.takeBest": {
+    "v": "13ddbc67",
+    "text": "Hepsi bedava. En değerlisini al"
+  },
+  "task.takeBetter": {
+    "v": "d7834e13",
+    "text": "Hangisi daha kârlı?"
+  },
+  "task.takeChecker": {
+    "v": "d9a71b3c",
+    "text": "Şah! Şah çekeni al"
+  },
+  "task.takeFree": {
+    "v": "73d1a2d7",
+    "text": "Bedava taşı al"
+  },
+  "task.takeGuarded": {
+    "v": "a2b9aa86",
+    "text": "Hepsi korunuyor. Hangisi kârlı?"
+  },
+  "task.takeOne": {
+    "v": "2c0f3543",
+    "text": "Tek hamlede taş al"
+  },
+  "task.takeWithSmall": {
+    "v": "d79bb1f6",
+    "text": "Atı hangi taşınla alırsın?"
+  },
+  "task.whichMate": {
+    "v": "a1a9c34f",
+    "text": "Hangi taşınla mat edersin?"
+  },
+  "task.whichSafeCheck": {
+    "v": "917e3ab2",
+    "text": "Hangi taşınla güvenle şah çekersin?"
+  },
+  "war.draw": {
+    "v": "d6d0c4f3",
+    "text": "Yol kapandı, berabere."
+  },
+  "war.rules": {
+    "v": "a8232071",
+    "text": "Karşıya ilk varan kazanır. Başla!"
+  },
+  "watch.asleep": {
+    "v": "74a13ca3",
+    "text": "Bu taşın uyuyor, kaçamaz."
+  },
+  "watch.behind": {
+    "v": "cf7befbb",
+    "text": "Fil ata bakıyor. Arkadaki kalenin yolu kapalı."
+  },
+  "watch.block": {
+    "v": "f5c015e5",
+    "text": "Ya da araya gir, yolu kapat."
+  },
+  "watch.blocked": {
+    "v": "475322e5",
+    "text": "Kendi taşın yolunu kapatır."
+  },
+  "watch.canRun": {
+    "v": "14d3ac13",
+    "text": "Şah! Vaşak kaçabilir mi?"
+  },
+  "watch.castleBetween": {
+    "v": "6d5c9e11",
+    "text": "Arada taş varsa olmaz."
+  },
+  "watch.castleCheck": {
+    "v": "53896649",
+    "text": "Şah çekilirken olmaz."
+  },
+  "watch.castleLong": {
+    "v": "e4b47517",
+    "text": "Uzun tarafta da şah iki kare gider."
+  },
+  "watch.castleMoved": {
+    "v": "1edb268f",
+    "text": "Şah ya da o kale önce oynadıysa da olmaz."
+  },
+  "watch.castleShort": {
+    "v": "12c9d36d",
+    "text": "Rok: şah iki kare gider, kale yanına atlar."
+  },
+  "watch.castleThrough": {
+    "v": "b87a51fc",
+    "text": "Şahın geçeceği kareye bakan varsa olmaz."
+  },
+  "watch.check": {
+    "v": "b42573c4",
+    "text": "Kale şaha bakıyor. Buna “şah” denir!"
+  },
+  "watch.danger": {
+    "v": "38b0f9e5",
+    "text": "Atın tehlikede!"
+  },
+  "watch.free": {
+    "v": "ac0700a9",
+    "text": "Şimdi onu koruyan yok. Bedava!"
+  },
+  "watch.gains": {
+    "v": "a01424bb",
+    "text": "At gitti, kale geldi: 3 verdim, 5 aldım."
+  },
+  "watch.gives": {
+    "v": "e576ce4d",
+    "text": "At 3, kale 5 eder. Kaleyi al!"
+  },
+  "watch.guard": {
+    "v": "6e33c740",
+    "text": "Başka taşınla koru: alırlarsa sen de geri alırsın."
+  },
+  "watch.inCheck": {
+    "v": "35840361",
+    "text": "Şah! Şahın tehlikede."
+  },
+  "watch.jump": {
+    "v": "6b725a0a",
+    "text": "Taşların üstünden atlar."
+  },
+  "watch.jumpOn": {
+    "v": "e7fe228c",
+    "text": "Her zıplamada renk değiştirir."
+  },
+  "watch.king": {
+    "v": "0abb17c6",
+    "text": "Şah her yöne bir adım gider."
+  },
+  "watch.kingMustRun": {
+    "v": "29c6e4fa",
+    "text": "Şah onu alamaz, kaçar."
+  },
+  "watch.kingRuns": {
+    "v": "93664ae3",
+    "text": "Kaçabilirsin."
+  },
+  "watch.kingTakes": {
+    "v": "03b79967",
+    "text": "Ama koruyanı yok. Şah onu aldı."
+  },
+  "watch.kings": {
+    "v": "5b064a61",
+    "text": "Şahlar birbirine yaklaşıyor."
+  },
+  "watch.kingsApart": {
+    "v": "39ab25e8",
+    "text": "Dur! Arada hep bir kare kalır."
+  },
+  "watch.knight": {
+    "v": "eb1959bf",
+    "text": "At L çizer: iki kare, sonra yana bir."
+  },
+  "watch.ladder": {
+    "v": "08df5218",
+    "text": "Bir kale kapıyı tutar, öbürü şah çeker."
+  },
+  "watch.ladderMate": {
+    "v": "7d8ded0b",
+    "text": "Kenara geldi, mat!"
+  },
+  "watch.ladderNext": {
+    "v": "4b08afd8",
+    "text": "Sırayla, merdiven gibi!"
+  },
+  "watch.lynxSees": {
+    "v": "dd456218",
+    "text": "Vaşak’ın taşları da sana bakar!"
+  },
+  "watch.mate": {
+    "v": "454caf42",
+    "text": "Bu sefer kaçış yok: mat! Oyun bitti."
+  },
+  "watch.noCheck": {
+    "v": "d57ce490",
+    "text": "Hayır! Şah çekilmiyor. Buna “pat” denir."
+  },
+  "watch.noMove": {
+    "v": "3cdce60d",
+    "text": "Vaşak’ın gidecek yeri kalmadı. Mat mı?"
+  },
+  "watch.pawnOne": {
+    "v": "f2796e43",
+    "text": "Sonra hep tek adım."
+  },
+  "watch.pawnQueen": {
+    "v": "38d8573b",
+    "text": "Sona varan piyon vezir olur!"
+  },
+  "watch.pawnTakes": {
+    "v": "6f3df949",
+    "text": "Ama çapraz alır."
+  },
+  "watch.pawnTwo": {
+    "v": "49e23f2b",
+    "text": "Piyon düz gider. Yalnız ilk hamlede iki adım atabilir."
+  },
+  "watch.pressMate": {
+    "v": "a8e9886e",
+    "text": "Kaçış yoksa “Mat!”a bas."
+  },
+  "watch.queenDiagonal": {
+    "v": "ddd1198c",
+    "text": "Fil gibi çapraz da gider."
+  },
+  "watch.queenGuarded": {
+    "v": "c3a6dde6",
+    "text": "Bu sefer piyon onu koruyor."
+  },
+  "watch.queenNear": {
+    "v": "36b1deb8",
+    "text": "Vezir şahın dibine girdi: şah!"
+  },
+  "watch.queenStraight": {
+    "v": "83b4bd72",
+    "text": "Vezir kale gibi düz gider."
+  },
+  "watch.ranAway": {
+    "v": "d834e4a6",
+    "text": "Kaçtı. Oyun sürer."
+  },
+  "watch.run": {
+    "v": "4e4fcf28",
+    "text": "Güvenli yere kaçabilirsin."
+  },
+  "watch.sees": {
+    "v": "83a0eb7d",
+    "text": "Kale ata bakıyor. Onu alabilir."
+  },
+  "watch.stalemate": {
+    "v": "95945ba5",
+    "text": "Pat, berabere demek. Kazanıyorken yazık olur!"
+  },
+  "watch.stepBetween": {
+    "v": "1067bee0",
+    "text": "Araya taş koyabilirsin."
+  },
+  "watch.take": {
+    "v": "bbd6cab6",
+    "text": "Rakibin üstüne konarsan onu alırsın."
+  },
+  "watch.takeChecker": {
+    "v": "d6e70039",
+    "text": "Ya da şah çekeni alabilirsin."
+  },
+  "watch.takeIt": {
+    "v": "afa7f46c",
+    "text": "Ya da saldıranı alırsın."
+  },
+  "watch.tapWay": {
+    "v": "e82579d0",
+    "text": "Kaçış varsa oraya dokun."
+  },
+  "watch.trap": {
+    "v": "fbdcbf38",
+    "text": "At bedava mı? Piyon onu koruyor."
+  },
+  "watch.trapShut": {
+    "v": "913e0973",
+    "text": "Tuzakmış! Piyon kaleni aldı."
+  },
+  "watch.values": {
+    "v": "9756754b",
+    "text": "Piyon 1, at 3, fil 3, kale 5, vezir 9."
+  },
+  "wrong.better": {
+    "v": "46f1d1e6",
+    "text": "Daha değerlisi vardı."
+  },
+  "wrong.betterWay": {
+    "v": "f925e460",
+    "text": "Daha iyisi vardı."
+  },
+  "wrong.cannotReach": {
+    "v": "c2be1480",
+    "text": "Ona ulaşamaz."
+  },
+  "wrong.colour": {
+    "v": "ea4c2810",
+    "text": "Fil hep aynı renkte kalır."
+  },
+  "wrong.exposed": {
+    "v": "13a9c5aa",
+    "text": "Şahın tehlikede kalır."
+  },
+  "wrong.guarded": {
+    "v": "e9f426dc",
+    "text": "Onu koruyan var."
+  },
+  "wrong.kingRuns": {
+    "v": "5be17106",
+    "text": "Şah kaçar."
+  },
+  "wrong.limit": {
+    "v": "a6a0d219",
+    "text": "Hamlen bitti."
+  },
+  "wrong.noTake": {
+    "v": "6e6d3e8d",
+    "text": "Hiç taş almadın."
+  },
+  "wrong.notCheck": {
+    "v": "19647ca3",
+    "text": "Bu şah değil."
+  },
+  "wrong.other": {
+    "v": "8b341c39",
+    "text": "O değildi."
+  },
+  "wrong.pawnBlocked": {
+    "v": "1b09d1f5",
+    "text": "Onun önü kapalı."
+  },
+  "wrong.pawnMoved": {
+    "v": "a4597357",
+    "text": "O piyon yola çıkmış. Artık tek adım atar."
+  },
+  "wrong.stalemate": {
+    "v": "a054e41b",
+    "text": "Pat oldu, berabere!"
+  },
+  "wrong.stepsBetween": {
+    "v": "5a1f792b",
+    "text": "Vaşak araya girer."
+  },
+  "wrong.stillCheck": {
+    "v": "ab8c48b8",
+    "text": "Şahın hâlâ tehlikede."
+  },
+  "wrong.takeNoCheck": {
+    "v": "a5c53499",
+    "text": "Taş aldın ama şah olmadı."
+  },
+  "wrong.title": {
+    "v": "b301821d",
+    "text": "Olmadı."
+  },
+  "wrong.twoMoves": {
+    "v": "1064cb14",
+    "text": "Böyle iki hamlede bitmez."
+  }
+}

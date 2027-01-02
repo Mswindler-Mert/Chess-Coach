@@ -15,6 +15,8 @@ import {
   GamesPage,
   HangingPage,
   ImportPage,
+  JourneyPage,
+  KidsApp,
   MatesPage,
   OpeningsPage,
   OverviewPage,
@@ -30,6 +32,7 @@ import {
 import { BottomNav, DesktopSidebar, MobileTopBar } from './Nav'
 import { rememberGroupSection, type NavBadgeCounts } from './navGroups'
 import { Onboarding } from './Onboarding'
+import { rememberKids } from './kids/profile'
 import { HomePage } from './pages/HomePage'
 import { usePhoneLayout } from './phone/phoneLayout'
 import { desktopRoute, useRoute } from './router'
@@ -124,7 +127,8 @@ export default function App() {
   // The tour opens from the menu only: a first visit starts with a puzzle, not with reading.
   const [onboardingOpen, setOnboardingOpen] = useState(false)
 
-  useEffect(() => preloadAllPagesIdle(), [])
+  const kids = route.name === 'kids'
+  useEffect(() => (kids ? undefined : preloadAllPagesIdle()), [kids])
 
   useEffect(() => {
     if (section) rememberGroupSection(section)
@@ -147,10 +151,20 @@ export default function App() {
         return
       }
     }
-    if (route.name === 'import') return
+    if (route.name === 'import' || route.name === 'kids') return
+    // Somebody is at their own games: the next plain start is not for the child.
+    if (routeUsername) rememberKids(false)
     startBackgroundWork(routeUsername)
     // Runs once per app start (guarded inside), with the user on screen at that moment.
   }, [route.name, routeUsername])
+
+  if (route.name === 'kids') {
+    return (
+      <Suspense fallback={<p className="p-5 text-slate-300">{t('app.loading')}</p>}>
+        <KidsApp route={route} />
+      </Suspense>
+    )
+  }
 
   if (!routeUsername) {
     return (
@@ -168,6 +182,10 @@ export default function App() {
                 timestamps={route.timestamps}
                 analyze={route.analyze}
               />
+            </Suspense>
+          ) : route.name === 'journey' ? (
+            <Suspense fallback={<p className="text-slate-400">{t('app.loading')}</p>}>
+              <JourneyPage />
             </Suspense>
           ) : (
             <HomePage />

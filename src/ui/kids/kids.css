@@ -1,0 +1,1001 @@
+/* Kids mode: one fixed screen, no scrolling. Sizes are drawing units times --u (see layout.ts). */
+
+.kid {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: #0e2246;
+  color: #ffffff;
+  font-family: 'Baloo 2 Variable', 'Baloo 2', 'Trebuchet MS', sans-serif;
+  font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.kid-room {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.kid-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* A box of the drawn size in the middle of the screen. */
+.kid-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+
+.kid :is(h1, p) {
+  margin: 0;
+}
+
+.kid :is(button, a):focus-visible {
+  outline: calc(4 * var(--u)) solid #ffffff;
+  outline-offset: calc(3 * var(--u));
+}
+
+/* Buttons */
+.kid-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  width: 100%;
+  min-height: calc(64 * var(--u));
+  padding: calc(6 * var(--u)) calc(18 * var(--u));
+  border: 0;
+  border-radius: calc(20 * var(--u));
+  background: #24508c;
+  box-shadow: 0 calc(6 * var(--u)) 0 #0a1f3d;
+  color: #ffffff;
+  font-size: calc(22 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kid-btn:active {
+  translate: 0 calc(3 * var(--u));
+  box-shadow: 0 calc(3 * var(--u)) 0 #0a1f3d;
+}
+
+.kid-btn-main {
+  background: #ffcf3f;
+  box-shadow: 0 calc(6 * var(--u)) 0 #c08a00;
+  color: #2b1d00;
+}
+
+.kid-btn-main:active {
+  box-shadow: 0 calc(3 * var(--u)) 0 #c08a00;
+}
+
+.kid-btn:disabled {
+  opacity: 0.45;
+}
+
+.kid-wide .kid-btn {
+  min-height: calc(72 * var(--u));
+  border-radius: calc(24 * var(--u));
+  font-size: calc(28 * var(--u));
+}
+
+.kid-square-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(16 * var(--u));
+  background: #24508c;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.kid-square-btn svg {
+  width: 50%;
+  height: 50%;
+}
+
+.kid-square-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* A challenge that waits on the map */
+.kid-flag {
+  background: #c2410c;
+}
+
+/* Question screen */
+.kid-play {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.kid-wide .kid-play {
+  gap: calc(56 * var(--u));
+  padding: calc(40 * var(--u));
+  align-items: center;
+}
+
+.kid-tall .kid-play {
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  padding: calc(14 * var(--u)) calc(12 * var(--u)) calc(20 * var(--u));
+}
+
+.kid-side {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding-bottom: calc(6 * var(--u));
+  box-sizing: border-box;
+}
+
+.kid-bar {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  min-height: calc(48 * var(--u));
+}
+
+.kid-steps {
+  display: flex;
+  flex: 1 1 0;
+  gap: calc(6 * var(--u));
+}
+
+.kid-steps > span {
+  flex: 1 1 0;
+  height: calc(14 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: #24508c;
+}
+
+.kid-steps > .kid-step-now {
+  background: #ffcf3f;
+}
+
+.kid-steps > .kid-step-back {
+  background: #ff9aab;
+}
+
+.kid-steps > .kid-step-done {
+  background: #6fe39b;
+}
+
+.kid-steps > .kid-step-filled {
+  background: #6fe39b;
+  animation: kid-fill 500ms ease-out;
+}
+
+.kid-score {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  font-size: calc(28 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kid-score > span {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+
+.kid-score img {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: 50%;
+  background: #24508c;
+  object-fit: cover;
+  object-position: top;
+}
+
+.kid-score small {
+  margin-left: auto;
+  font-size: calc(20 * var(--u));
+}
+
+.kid-score > .kid-flags {
+  gap: calc(4 * var(--u));
+}
+
+.kid-flags i {
+  display: grid;
+  width: calc(32 * var(--u));
+  height: calc(36 * var(--u));
+  place-items: center;
+  border-radius: calc(8 * var(--u));
+  background: #24508c;
+}
+
+.kid-flags i[data-on] {
+  background: #6fe39b;
+}
+
+.kid-flags svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.kid-tall .kid-score {
+  font-size: calc(22 * var(--u));
+}
+
+.kid-tall .kid-score img {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+.kid-tall .kid-flags i {
+  width: calc(26 * var(--u));
+  height: calc(30 * var(--u));
+}
+
+.kid-tall .kid-score small {
+  font-size: calc(16 * var(--u));
+}
+
+.kid-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+}
+
+.kid-wide .kid-title {
+  min-height: calc(92 * var(--u));
+  margin: calc(20 * var(--u)) 0 calc(14 * var(--u));
+}
+
+.kid-tall .kid-title {
+  flex: 1 1 auto;
+  min-height: calc(62 * var(--u));
+  max-height: calc(90 * var(--u));
+}
+
+.kid-title h1 {
+  font-weight: 800;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.kid-bubble {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: center;
+  background: #1b4175;
+}
+
+.kid-wide .kid-bubble {
+  min-height: calc(132 * var(--u));
+  padding: calc(18 * var(--u)) calc(26 * var(--u));
+  border-radius: calc(28 * var(--u));
+  font-size: calc(30 * var(--u));
+  line-height: calc(38 * var(--u));
+}
+
+.kid-tall .kid-bubble {
+  flex: 1 1 0;
+  min-height: calc(92 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(22 * var(--u));
+  font-size: calc(20 * var(--u));
+  line-height: calc(26 * var(--u));
+}
+
+/* The tip that points at the fox. */
+.kid-bubble::after {
+  content: '';
+  position: absolute;
+  background: #1b4175;
+}
+
+.kid-wide .kid-bubble::after {
+  left: calc(50% - 17 * var(--u));
+  bottom: calc(-20 * var(--u));
+  width: calc(34 * var(--u));
+  height: calc(22 * var(--u));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.kid-tall .kid-bubble::after {
+  top: calc(50% - 12 * var(--u));
+  left: calc(-12 * var(--u));
+  width: calc(14 * var(--u));
+  height: calc(24 * var(--u));
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.kid-bubble .kid-bubble-sub {
+  color: #dbe7f7;
+  font-size: 0.8em;
+  line-height: 1.3;
+}
+
+.kid-good {
+  color: #6fe39b;
+  font-weight: 800;
+}
+
+.kid-bad {
+  color: #ff9aab;
+  font-weight: 800;
+}
+
+.kid-fox-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: calc(24 * var(--u)) 0 calc(20 * var(--u));
+}
+
+.kid-fox-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.kid-face {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
+  overflow: hidden;
+  border: calc(4 * var(--u)) solid #ffcf3f;
+  border-radius: 50%;
+  background: #24508c;
+}
+
+.kid-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kid-talk {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+}
+
+.kid-foot {
+  display: flex;
+  gap: calc(14 * var(--u));
+}
+
+.kid-tall .kid-talk {
+  flex: 1 1 auto;
+}
+
+.kid-tall .kid-foot {
+  margin-top: calc(2 * var(--u));
+  padding-bottom: calc(6 * var(--u));
+}
+
+.kid-wide .kid-foot {
+  min-height: calc(78 * var(--u));
+}
+
+.kid-tall .kid-foot {
+  min-height: calc(64 * var(--u));
+}
+
+.kid-foot .kid-btn-small {
+  flex: 0 1 40%;
+  font-size: calc(18 * var(--u));
+}
+
+.kid-wide .kid-foot .kid-btn-small {
+  font-size: calc(22 * var(--u));
+}
+
+/* Setting up the army */
+.kid-shelf {
+  display: flex;
+  gap: calc(8 * var(--u));
+  margin-bottom: calc(14 * var(--u));
+}
+
+.kid-tall .kid-shelf {
+  margin-bottom: 0;
+}
+
+.kid-shelf button {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  padding: calc(6 * var(--u)) 0;
+  border: 0;
+  border-radius: calc(18 * var(--u));
+  background: #24508c;
+  color: #ffffff;
+  font-size: calc(18 * var(--u));
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  /* The finger pulls the piece, not the page. */
+  touch-action: none;
+}
+
+.kid-shelf button[aria-pressed='true'] {
+  background: #ffcf3f;
+  color: #2b1d00;
+}
+
+.kid-shelf button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kid-held {
+  position: fixed;
+  z-index: 10;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The table in the castle: one place for each kind of piece */
+.kid-army {
+  display: inline-flex;
+  gap: calc(6 * var(--u));
+  padding: calc(6 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: #0b2244;
+  box-shadow: 0 calc(5 * var(--u)) 0 #7a4f2a;
+}
+
+.kid-tall .kid-army {
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+}
+
+.kid-army > span {
+  position: relative;
+  border-radius: calc(10 * var(--u));
+  background: #1b4175;
+}
+
+.kid-army > [data-on] {
+  background: #24508c;
+}
+
+.kid-army .kid-node-piece {
+  display: block;
+}
+
+.kid-army > span > .kid-army-ghost {
+  display: block;
+  opacity: 0.3;
+}
+
+.kid-army > span > .kid-army-piece {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* Over a collected piece on the map; higher than the picture, for small fingers */
+.kid-army-pick {
+  position: absolute;
+  z-index: 3;
+  inset: calc(-8 * var(--u)) calc(-3 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: none;
+  cursor: pointer;
+}
+
+.kid-army-pick:focus-visible {
+  outline: 3px solid #ffcf3f;
+}
+
+/* The whole army on the last screen, as it stands on the board */
+.kid-parade {
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  justify-content: center;
+  padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: rgba(11, 34, 68, 0.82);
+  box-shadow: 0 calc(8 * var(--u)) 0 #7a4f2a;
+}
+
+.kid-stars-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  width: calc(300 * var(--u));
+  font-size: calc(34 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kid-wide .kid-stars-total {
+  width: calc(460 * var(--u));
+  font-size: calc(48 * var(--u));
+}
+
+.kid-stars-total small {
+  color: #dbe7f7;
+  font-size: 0.6em;
+}
+
+.kid-stars-total i {
+  width: 100%;
+  height: calc(14 * var(--u));
+  overflow: hidden;
+  border-radius: calc(7 * var(--u));
+  background: #0b2244;
+}
+
+.kid-stars-total b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffcf3f;
+}
+
+/* A short last screen: two halves, or from top to bottom */
+.kid-closing {
+  text-align: center;
+}
+
+.kid-tall .kid-closing {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kid-wide .kid-closing > div {
+  flex: 1 1 0;
+}
+
+.kid-closing > div:has(h1) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(20 * var(--u));
+}
+
+/* The first game */
+.kid-taken {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+}
+
+.kid-taken > div {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(32 * var(--u));
+  font-size: calc(20 * var(--u));
+  font-weight: 800;
+}
+
+.kid-tall .kid-taken > div {
+  height: calc(26 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+
+.kid-taken span {
+  display: flex;
+  align-items: center;
+}
+
+.kid-taken img {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: 50%;
+  background: #24508c;
+  object-fit: cover;
+  object-position: top;
+}
+
+.kid-tall .kid-taken img {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+/* Board */
+.kid-board {
+  position: relative;
+  flex: none;
+  border-radius: calc(12 * var(--u));
+  box-shadow: 0 calc(8 * var(--u)) 0 #0a1f3d;
+}
+
+.kid-tall .kid-board {
+  align-self: center;
+}
+
+.kid-board-clip {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(12 * var(--u));
+}
+
+.kid-square {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.kid-square > .kid-piece {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.kid-dot,
+.kid-ring,
+.kid-light {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.kid-dot {
+  inset: 33%;
+  background: #12305a;
+}
+
+.kid-ring {
+  inset: 3%;
+  border: calc(7 * var(--u)) solid #ffcf3f;
+  box-shadow:
+    0 0 0 1px #12305a,
+    inset 0 0 0 1px #12305a;
+}
+
+.kid-tall .kid-ring {
+  border-width: calc(4 * var(--u));
+}
+
+.kid-look.kid-dot {
+  background: #d91f43;
+}
+
+.kid-look.kid-ring {
+  border-color: #ff4d6a;
+}
+
+.kid-asleep {
+  opacity: 0.75;
+}
+
+.kid-zzz,
+.kid-value {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kid-zzz {
+  top: 3%;
+  right: 5%;
+  color: #0b2244;
+  font-size: calc(42 * var(--u));
+  text-shadow:
+    0 0 calc(3 * var(--u)) #ffffff,
+    0 0 calc(3 * var(--u)) #ffffff;
+}
+
+.kid-zzz small {
+  font-size: 0.7em;
+  vertical-align: 0.6em;
+}
+
+.kid-value {
+  right: 2%;
+  bottom: 2%;
+  display: grid;
+  place-items: center;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: 50%;
+  background: #ffcf3f;
+  box-shadow: 0 0 0 1px #12305a;
+  color: #2b1d00;
+  font-size: calc(22 * var(--u));
+}
+
+.kid-tall .kid-zzz {
+  font-size: calc(21 * var(--u));
+}
+
+.kid-tall .kid-value {
+  font-size: calc(14 * var(--u));
+}
+
+.kid-tall .kid-value {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.kid-light {
+  inset: 14%;
+  background: radial-gradient(
+    circle,
+    #fffbe0 0 16%,
+    #ffcf3f 30%,
+    rgba(255, 176, 32, 0.75) 46%,
+    rgba(255, 176, 32, 0) 70%
+  );
+}
+
+.kid-hop {
+  z-index: 5;
+  animation: kid-hop 620ms ease-out;
+}
+
+.kid-burst {
+  position: absolute;
+  z-index: 8;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.kid-burst > span {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.kid-burst svg {
+  position: absolute;
+  opacity: 0;
+  animation: kid-star-near 700ms ease-out 80ms;
+}
+
+.kid-burst > span:nth-child(odd) svg {
+  animation: kid-star-far 800ms ease-out;
+}
+
+/* A star on the end screen. */
+.kid-star-pop {
+  animation: kid-star-pop 420ms ease-out backwards;
+}
+
+@keyframes kid-star-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes kid-hop {
+  35% {
+    transform: translateY(-34%) scale(1.18);
+  }
+  70% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+}
+
+@keyframes kid-star-near {
+  0% {
+    transform: translateY(-30%) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-230%) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes kid-star-far {
+  0% {
+    transform: translateY(-30%) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-350%) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes kid-fill {
+  40% {
+    transform: scaleY(1.8);
+  }
+}
+
+/* Map */
+.kid-node {
+  position: absolute;
+  width: calc(168 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kid-node-disc {
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+
+.kid-node-disc > svg,
+.kid-node-piece {
+  display: block;
+  width: 72%;
+  height: 72%;
+}
+
+.kid-node-piece[data-dark] {
+  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 2px #ffffff);
+}
+
+.kid-node-no {
+  position: absolute;
+  top: calc(-6 * var(--u));
+  min-width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  box-sizing: border-box;
+  padding: 0 calc(5 * var(--u));
+  border-radius: calc(13 * var(--u));
+  background: #ffffff;
+  color: #0b2244;
+  font-size: calc(16 * var(--u));
+  font-weight: 800;
+  line-height: calc(27 * var(--u));
+}
+
+.kid-node-stars {
+  position: relative;
+  display: block;
+  width: calc(64 * var(--u));
+  height: calc(22 * var(--u));
+  margin: calc(-14 * var(--u)) auto 0;
+}
+
+.kid-node-name {
+  position: relative;
+  display: inline-block;
+  padding: calc(1 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #0b2244;
+  font-size: calc(16 * var(--u));
+  line-height: calc(21 * var(--u));
+  white-space: nowrap;
+}
+
+.kid-pill {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  border-radius: calc(26 * var(--u));
+  background: #0b2244;
+  font-weight: 800;
+}
+
+.kid-tabs {
+  display: flex;
+  gap: calc(10 * var(--u));
+}
+
+.kid-tabs button {
+  width: calc(120 * var(--u));
+  height: calc(52 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(18 * var(--u));
+  background: #0b2244;
+  color: #ffffff;
+  font-size: calc(20 * var(--u));
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kid-tabs button[aria-pressed='true'] {
+  background: #ffcf3f;
+  color: #2b1d00;
+}
+
+.kid-tabs span {
+  font-weight: 600;
+}
+
+.kid-tall-picture {
+  position: absolute;
+  top: 0;
+  max-width: none;
+  transition:
+    transform 700ms ease-in-out,
+    left 700ms ease-in-out;
+}
+
+/* Dialog */
+.kid-dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 16, 36, 0.7);
+}
+
+.kid-dialog > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+  width: calc(340 * var(--u));
+  box-sizing: border-box;
+  padding: calc(26 * var(--u));
+  border-radius: calc(28 * var(--u));
+  background: #1b4175;
+  font-size: calc(24 * var(--u));
+  line-height: 1.25;
+  text-align: center;
+}
+
+.kid-wide .kid-dialog > div {
+  width: calc(520 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kid *,
+  .kid *::before,
+  .kid *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .kid-burst {
+    display: none;
+  }
+}

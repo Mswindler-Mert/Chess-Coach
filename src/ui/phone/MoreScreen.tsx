@@ -47,6 +47,14 @@ export function MoreScreen({ username }: { username: string }) {
               </a>
             </li>
           ))}
+          <li>
+            <a
+              href={routeHref({ name: 'kids' })}
+              className="grid h-[104px] place-items-center rounded-[22px] bg-(--ph-card) px-2 text-center text-xl leading-[26px] font-bold shadow-[0_6px_0_var(--ph-shadow)]"
+            >
+              {t('kids.entry')}
+            </a>
+          </li>
         </ul>
       </main>
     </>

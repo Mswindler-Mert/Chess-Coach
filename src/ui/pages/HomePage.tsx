@@ -159,6 +159,28 @@ export function HomePage() {
                 </span>
               </a>
             )}
+
+            <a
+              href={routeHref({ name: 'kids' })}
+              className="group flex items-center justify-between gap-4 border-t border-slate-800/80 pt-3 text-sm text-slate-400 transition-colors hover:text-slate-200"
+            >
+              <span>
+                <span className="font-medium text-amber-300">{t('kids.entry')}</span>
+                <span className="block">{t('kids.entry.note')}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-amber-300 transition-transform group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </a>
+            <a
+              href={routeHref({ name: 'journey' })}
+              className="-mt-2 self-start text-sm font-medium text-slate-400 underline decoration-slate-600 underline-offset-4 transition-colors hover:text-slate-200"
+            >
+              {t('journey.title')}
+            </a>
           </form>
         </div>
 
