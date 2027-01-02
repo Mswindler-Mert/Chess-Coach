@@ -52,7 +52,8 @@ export type ExpandResult<T = ExpandedLesson> =
 /** Half-moves from move 1 to the end of a plan's line: long enough for a plan, short enough to learn. */
 export const PLAN_PLIES = { min: 12, max: 20 } as const
 
-type LessonLines = Pick<VideoLesson, 'trapSide' | 'setup' | 'attack' | 'refute'>
+export type TrapLines = Pick<VideoLesson, 'trapSide' | 'setup' | 'attack' | 'refute'>
+export type PlanLines = Pick<PlanLesson, 'side' | 'setup' | 'lines'>
 
 export const sideOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white')
 
@@ -149,9 +150,7 @@ function checkFirstMoves(branches: readonly ExpandedBranch[], errors: string[]):
 }
 
 /** Plays every line of a plan with chess.js. Any illegal move makes the whole plan fail. */
-export function expandPlan(
-  plan: Pick<PlanLesson, 'side' | 'setup' | 'lines'>,
-): ExpandResult<ExpandedPlan> {
+export function expandPlan(plan: PlanLines): ExpandResult<ExpandedPlan> {
   const errors: string[] = []
   const startFen = new Chess().fen()
   const setup = playMoves(startFen, plan.setup, 'setup', errors)
@@ -175,11 +174,13 @@ export function expandPlan(
 }
 
 /** Plays a lesson of either kind. */
-export const expandAny = (lesson: Lesson): ExpandResult<ExpandedLesson | ExpandedPlan> =>
-  isPlan(lesson) ? expandPlan(lesson) : expandLesson(lesson)
+export const expandAny = (
+  lesson: TrapLines | PlanLines,
+): ExpandResult<ExpandedLesson | ExpandedPlan> =>
+  'lines' in lesson ? expandPlan(lesson) : expandLesson(lesson)
 
 /** Plays every line of a trap with chess.js. Any illegal move makes the whole lesson fail. */
-export function expandLesson(lesson: LessonLines): ExpandResult {
+export function expandLesson(lesson: TrapLines): ExpandResult {
   const errors: string[] = []
   const startFen = new Chess().fen()
   const setup = playMoves(startFen, lesson.setup, 'setup', errors)

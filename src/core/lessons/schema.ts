@@ -11,6 +11,7 @@ import {
   type LessonMove,
   type LessonVerification,
   type LessonVideo,
+  type PlanDraft,
   type PlanLesson,
   type Soundness,
   type VideoLesson,
@@ -26,6 +27,9 @@ export const LIMITS = {
   nextSteps: 4,
   timestampSec: 6 * 60 * 60,
 } as const
+
+/** What a reading says about a video without one clear lesson. */
+export const NOTHING_TO_TEACH = 'the video does not show one clear trap or plan'
 
 export type ReadResult<T> = { ok: true; value: T } | { ok: false; errors: string[] }
 
@@ -269,62 +273,110 @@ function clip(v: unknown, max: number): unknown {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max / 2)).trimEnd()}…`
 }
 
-/**
- * Reads a model's answer about a video. Only the expected fields are kept, in the lesson's own
- * shape; whether the moves are possible or any good is not decided here.
- */
-export function readDraft(input: unknown): ReadResult<LessonDraft> {
-  const r = new Reader()
-  const o = r.object(input, 'draft')
-  if (o.found !== true) return { ok: false, errors: ['the video does not show one clear trap'] }
+/** What a model says a video teaches. Null when it found nothing to teach, or wrote nonsense. */
+export function draftKind(input: unknown): 'trap' | 'plan' | null {
+  const kind = isObject(input) ? input.kind : null
+  return kind === 'trap' || kind === 'plan' ? kind : null
+}
 
-  const text = (v: unknown, path: string, max: number): BilingualText => {
-    const b = r.object(v, path)
+/** Reads the parts of a model's answer that traps and plans share. */
+class DraftReader extends Reader {
+  draftText(v: unknown, path: string, max: number): BilingualText {
+    const b = this.object(v, path)
     return {
-      tr: r.text(clip(b.tr, max), `${path}.tr`, max),
-      en: r.text(clip(b.en, max), `${path}.en`, max),
+      tr: this.text(clip(b.tr, max), `${path}.tr`, max),
+      en: this.text(clip(b.en, max), `${path}.en`, max),
     }
   }
-  const moves = (v: unknown, path: string, min: number, max: number) =>
-    r.list(v, path, min, max).map((item, i): LessonMove => {
-      const m = r.object(item, `${path}[${i}]`)
+
+  draftMoves(v: unknown, path: string, min: number, max: number): LessonMove[] {
+    return this.list(v, path, min, max).map((item, i) => {
+      const m = this.object(item, `${path}[${i}]`)
       const second = m.timestampSec
       return {
-        san: r.match(tidySan(m.san), `${path}[${i}].san`, SAN),
-        note: text(m.note, `${path}[${i}].note`, LIMITS.note),
+        san: this.match(tidySan(m.san), `${path}[${i}].san`, SAN),
+        note: this.draftText(m.note, `${path}[${i}].note`, LIMITS.note),
         // A wrong or missing time is no reason to lose the move.
         ...(typeof second === 'number' && second >= 0 && second <= LIMITS.timestampSec
           ? { timestampSec: Math.round(second) }
           : {}),
       }
     })
-  const trapSide = r.oneOf(o.trapSide, 'trapSide', COLORS)
-  const setup = moves(o.setup, 'setup', 2, LIMITS.setupPlies)
-  const branches = (v: unknown, name: 'attack' | 'refute') =>
-    r.list(v, name, 1, LIMITS.branches).map((item, i): LessonBranch => {
+  }
+
+  /** Lines that start with a move of `starter`; `setupPlies` is where a line starts by default. */
+  draftBranches(
+    v: unknown,
+    name: 'attack' | 'refute' | 'lines',
+    starter: Color,
+    setupPlies: number,
+    maxPlies: number,
+  ): LessonBranch[] {
+    return this.list(v, name, 1, LIMITS.branches).map((item, i) => {
       const path = `${name}[${i}]`
-      const b = r.object(item, path)
+      const b = this.object(item, path)
       const branch: LessonBranch = {
-        id: `${name}-${i + 1}`,
-        title: text(b.title, `${path}.title`, LIMITS.title),
-        moves: moves(b.moves, `${path}.moves`, 1, LIMITS.branchPlies),
+        id: `${name === 'lines' ? 'line' : name}-${i + 1}`,
+        title: this.draftText(b.title, `${path}.title`, LIMITS.title),
+        moves: this.draftMoves(b.moves, `${path}.moves`, 1, maxPlies),
       }
-      if (name === 'refute') {
-        const move = r.int(b.fromMove, `${path}.fromMove`, 1, LIMITS.setupPlies)
-        const fromPly = (move - 1) * 2 + (otherColor(trapSide) === 'black' ? 1 : 0)
-        if (fromPly !== setup.length) branch.fromPly = fromPly
+      if (name !== 'attack') {
+        const move = this.int(b.fromMove, `${path}.fromMove`, 1, LIMITS.setupPlies)
+        const fromPly = (move - 1) * 2 + (starter === 'black' ? 1 : 0)
+        if (fromPly !== setupPlies) branch.fromPly = fromPly
       }
       return branch
     })
+  }
+
+  draftTexts(o: Record<string, unknown>) {
+    return {
+      title: this.draftText(o.title, 'title', LIMITS.title),
+      opening: this.draftText(o.opening, 'opening', LIMITS.title),
+      idea: this.draftText(o.idea, 'idea', LIMITS.text),
+      takeaway: this.draftText(o.takeaway, 'takeaway', LIMITS.text),
+    }
+  }
+}
+
+/**
+ * Reads a model's answer about a trap. Only the expected fields are kept, in the lesson's own
+ * shape; whether the moves are possible or any good is not decided here.
+ */
+export function readDraft(input: unknown): ReadResult<LessonDraft> {
+  if (draftKind(input) !== 'trap') return { ok: false, errors: [NOTHING_TO_TEACH] }
+  const r = new DraftReader()
+  const o = r.object(input, 'draft')
+  const trapSide = r.oneOf(o.side, 'side', COLORS)
+  const setup = r.draftMoves(o.setup, 'setup', 2, LIMITS.setupPlies)
+  const branches = (v: unknown, name: 'attack' | 'refute') =>
+    r.draftBranches(v, name, otherColor(trapSide), setup.length, LIMITS.branchPlies)
   return r.result({
-    title: text(o.title, 'title', LIMITS.title),
-    opening: text(o.opening, 'opening', LIMITS.title),
-    idea: text(o.idea, 'idea', LIMITS.text),
-    takeaway: text(o.takeaway, 'takeaway', LIMITS.text),
+    ...r.draftTexts(o),
     trapSide,
     setup,
     attack: branches(o.attack, 'attack'),
     refute: branches(o.refute, 'refute'),
+  })
+}
+
+/** Reads a model's answer about a plan, as `readDraft` does for a trap. */
+export function readPlanDraft(input: unknown): ReadResult<PlanDraft> {
+  if (draftKind(input) !== 'plan') return { ok: false, errors: [NOTHING_TO_TEACH] }
+  const r = new DraftReader()
+  const o = r.object(input, 'draft')
+  const side = r.oneOf(o.side, 'side', COLORS)
+  const setup = r.draftMoves(o.setup, 'setup', 1, LIMITS.setupPlies)
+  return r.result({
+    kind: 'plan',
+    ...r.draftTexts(o),
+    side,
+    setup,
+    // Longer than a lesson allows: what is too long is cut later, not refused.
+    lines: r.draftBranches(o.lines, 'lines', otherColor(side), setup.length, LIMITS.setupPlies),
+    next: r
+      .list(o.next, 'next', 1, LIMITS.nextSteps)
+      .map((text, i) => r.draftText(text, `next[${i}]`, LIMITS.note)),
   })
 }
 

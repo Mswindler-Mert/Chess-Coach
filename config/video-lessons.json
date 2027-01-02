@@ -5,15 +5,75 @@
   "readers": ["gemini-helium", "gemini-4-hydrogen"],
   "openings": [
     {
-      "name": "Italian Game",
-      "keywords": ["italian", "italyan", "giuoco", "legal", "blackburne", "fried liver"]
+      "name": "Any opening",
+      "keywords": ["opening", "gambit", "defense", "defence", "trap", "açılış", "savunma", "tuzak"]
     },
-    { "name": "Petrov's Defence", "keywords": ["petrov", "petroff", "russian game", "stafford"] },
-    { "name": "Caro-Kann Defence", "keywords": ["caro-kann", "caro kann"] },
     {
-      "name": "Queen's Pawn openings",
-      "keywords": ["queen's gambit", "vezir gambiti", "london", "elephant trap", "englund"]
+      "name": "1.e4",
+      "keywords": [
+        "italian",
+        "italyan",
+        "giuoco",
+        "legal's",
+        "legal mat",
+        "blackburne",
+        "fried liver",
+        "scotch",
+        "iskoç",
+        "ruy lopez",
+        "vienna game",
+        "ponziani",
+        "petrov",
+        "petroff",
+        "russian game",
+        "stafford",
+        "philidor",
+        "grand prix attack"
+      ]
+    },
+    {
+      "name": "Against 1.e4",
+      "keywords": [
+        "caro-kann",
+        "caro kann",
+        "sicilian",
+        "sicilya",
+        "pirc",
+        "scandinavian",
+        "iskandinav",
+        "alekhine",
+        "najdorf"
+      ]
+    },
+    {
+      "name": "1.d4 and others",
+      "keywords": [
+        "london system",
+        "londra sistemi",
+        "catalan",
+        "katalan",
+        "king's indian",
+        "şah hint",
+        "nimzo",
+        "grünfeld",
+        "semi-slav",
+        "benoni",
+        "englund",
+        "jobava"
+      ]
     }
+  ],
+  "skip": [
+    "championship",
+    "şampiyona",
+    "şampiyonluk",
+    "tournament",
+    "turnuva",
+    "recap",
+    "özet",
+    "speedrun",
+    "guess the elo",
+    "reacts"
   ],
   "channels": [
     { "name": "Sabo Satranç", "channelId": "UCHy2agLCNuhvUOi1Fx4w77g", "enabled": true },

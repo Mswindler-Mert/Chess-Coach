@@ -993,7 +993,18 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
     plan tarafı ≥ %40. Hazırlıktaki hamle 5–20 kaybettirebilir (gambit), ders o zaman `risky` olur; ≥ 20 elenir. Derinlik 12'de
     Şah Gambiti `risky` olarak geçiyor.
   - Plan tek parça tekrar edilir (`video:<ders>:plan`), rol seçimi yok. Kendi maçlarıyla eşleştirme yalnız tuzaklarda.
-  - Örnek ders elle yazıldı: `club-scotch-plan`. **Videodan plan okuma henüz yok:** istem, okuma şeması ve kanal kelimeleri ayrı iş.
+  - Örnek ders elle yazıldı: `club-scotch-plan`.
+- **Videodan plan okuma (2027-01-02, `feat/videodan-plan`):** istem v4'te model önce türü seçer (`kind`: `trap` / `plan` / `none`), sonra
+  yalnız o türün alanlarını doldurur. İki okuma türde anlaşamazsa ders çıkmaz. Tuzak denetimi aynı kaldı; ortak adımlar
+  `core/lessons/draft.ts`'te, plan `curatePlan.ts`'te.
+  - **Uzlaşma (`agreePlans`):** hatlar 1. hamleden itibaren karşılaştırılır, çünkü modeller hazırlığı farklı yerde bitirir. Her hattan iki
+    okumanın da gördüğü baş kalır; 6. hamleye ulaşmayan hat atılır.
+  - **Motor:** her hat tek başına denetlenir, kötü hamleden önce kesilir, sonra plan kurulup bir kez daha denetlenir. Hatlar birleşince
+    hazırlık uzayabildiği ve hazırlık kuralı daha gevşek olduğu için, zayıf hamle orada saklanmasın diye bu sıra seçildi.
+  - `next` ("Sonra ne yapacaksın?") cümlelerini motor denetleyemez; PR raporunda yazar, onaylayan okur.
+  - **Kanal taraması:** başlıkta herhangi bir açılış kelimesi (`openings`) yeter, maç ve turnuva özetleri `skip` ile elenir. Dört kanalın
+    o günkü listesinde 90 günde 4 yerine 8 video bulundu, başlığa göre hepsi açılış videosu. Haftalık sınır 3 video olarak kaldı (kota).
+  - Gerçek videoda henüz denenmedi: iş akışı yalnız `main`'de çalışır.
 
 ### Telefon görünümü (R9, 2026-12-25)
 

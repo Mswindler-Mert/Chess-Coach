@@ -101,6 +101,12 @@ export type LessonDraft = Pick<
   'title' | 'opening' | 'idea' | 'takeaway' | 'trapSide' | 'setup' | 'attack' | 'refute'
 >
 
+/** The same for a video that teaches a plan. */
+export type PlanDraft = Pick<
+  PlanLesson,
+  'kind' | 'title' | 'opening' | 'idea' | 'takeaway' | 'side' | 'setup' | 'lines' | 'next'
+>
+
 /** What the lesson list and the game matcher need of a trap, without loading every lesson. */
 export interface LessonIndexEntry {
   id: string

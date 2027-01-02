@@ -25,7 +25,12 @@ import {
 } from '../scripts/lib/gemini'
 import { mockFetch } from '../scripts/lib/mockFetch'
 import { slowFetch } from '../scripts/lib/slowFetch'
-import { readDraft, readLessonIndex } from '../src/core/lessons/schema'
+import {
+  NOTHING_TO_TEACH,
+  readDraft,
+  readLessonIndex,
+  readPlanDraft,
+} from '../src/core/lessons/schema'
 import { isPlan, type VideoLesson } from '../src/core/lessons/types'
 import { checkLessonFile } from '../src/core/lessons/verify'
 import { readCurationConfig } from '../src/core/lessons/videos'
@@ -114,6 +119,36 @@ describe('curation pipeline with recorded answers', { timeout: 60_000 }, () => {
     expect(await readFile(join(dir, 'answer.md'), 'utf8')).toMatch(/tek ve net bir açılış tuzağı/)
   })
 
+  it('turns a video about an opening into a plan', async () => {
+    const dir = await mkdtemp(join(work, 'plan-'))
+    const options = { work: dir, config, fetch: mockFetch(MOCK), now: NOW, log: quiet }
+    await findVideos({ ...options, link: 'https://youtu.be/scotchEEEEE' })
+    await readTwice({ ...options, apiKey: 'k', sleep })
+    expect((await check(dir)).accepted).toEqual(['yt-scotchEEEEE'])
+
+    const out = join(dir, 'lessons')
+    const { lesson, errors } = checkLessonFile(await readJson(join(out, 'yt-scotchEEEEE.json')))
+    expect(errors).toEqual([])
+    if (!lesson || !isPlan(lesson)) throw new Error('not a plan')
+    expect(lesson).toMatchObject({ side: 'white', soundness: 'sound' })
+    expect(lesson.setup.map((m) => m.san).join(' ')).toBe('e4 e5 Nf3 Nc6 d4 exd4 Nxd4')
+    // The second reading stops the 4…Bc5 line a move earlier.
+    expect(lesson.lines.map((l) => [l.moves[0]!.san, l.moves.length])).toEqual([
+      ['Nf6', 12],
+      ['Bc5', 6],
+      ['Nxd4', 10],
+    ])
+    expect(lesson.lines[1]!.moves[1]!.note.en).not.toContain('e5')
+    const index = readLessonIndex(await readJson(join(out, 'index.json')))
+    expect(index.ok && index.value.lessons.find((l) => l.id === 'yt-scotchEEEEE')).toMatchObject({
+      kind: 'plan',
+    })
+    const report = await readFile(join(out, 'report.md'), 'utf8')
+    expect(report).toContain('### Plan: ')
+    // No engine can judge the advice, so the person who approves the lesson must see it.
+    expect(report).toContain('Sonra ne yapacaksın')
+  })
+
   it('skips videos that already wait in a pull request', async () => {
     const dir = await mkdtemp(join(work, 'known-'))
     const branches = '1\trefs/heads/video-ders/elephantAAA_disagreeBBB/3'
@@ -174,17 +209,18 @@ describe('Gemini client', () => {
       '.setup[].timestampSec',
       '.attack[].moves[].timestampSec',
       '.refute[].moves[].timestampSec',
+      '.lines[].moves[].timestampSec',
     ])
   })
 
-  it('takes an answer full of empty fields as "no trap"', () => {
+  it('takes an answer full of empty fields as "nothing to teach"', () => {
     const none = { tr: '', en: '' }
     const empty = { title: none, opening: none, idea: none, takeaway: none }
-    const lists = { trapSide: 'white', setup: [], attack: [], refute: [] }
-    expect(readDraft({ found: false, ...empty, ...lists })).toEqual({
-      ok: false,
-      errors: ['the video does not show one clear trap'],
-    })
+    const lists = { side: 'white', setup: [], attack: [], refute: [], lines: [], next: [] }
+    const answer = { kind: 'none', ...empty, ...lists }
+    for (const read of [readDraft(answer), readPlanDraft(answer)]) {
+      expect(read).toEqual({ ok: false, errors: [NOTHING_TO_TEACH] })
+    }
   })
 
   it('keeps the key out of addresses and error messages', async () => {

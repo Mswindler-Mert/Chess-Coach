@@ -1,12 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  curateLesson,
-  type CuratedLesson,
-  type CurationEngine,
-} from '../../src/core/lessons/curate'
+import { curateLesson } from '../../src/core/lessons/curate'
+import type { CuratedLesson, CurationEngine } from '../../src/core/lessons/draft'
 import { readAnyLesson } from '../../src/core/lessons/schema'
-import type { Lesson, LessonVideo } from '../../src/core/lessons/types'
+import { isPlan, type Lesson, type LessonVideo } from '../../src/core/lessons/types'
 import {
   branchFor,
   idsInBranches,
@@ -246,10 +243,13 @@ function report(
         `| ${m.path.replace(/[[\]]/g, ' ').trim()} | ${m.san} | ${m.side} | ${m.loss.toFixed(0)} | ${m.trapWin.toFixed(0)} |`,
     )
     return [
-      `### ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
+      `### ${isPlan(lesson) ? 'Plan' : 'Tuzak'}: ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
       link(lesson.video!),
       `- **Fikir:** ${safeMarkdown(lesson.idea.tr)}`,
       `- **Kural:** ${safeMarkdown(lesson.takeaway.tr)}`,
+      isPlan(lesson)
+        ? `- **Sonra ne yapacaksın:**\n${list(lesson.next.map((step) => step.tr))}`
+        : '',
       dropped.length > 0 ? `- **Atılan hatlar:**\n${list(dropped)}` : '',
       replaced.length > 0
         ? `- **Tahtaya uymadığı için değiştirilen notlar:**\n${list(replaced)}`
@@ -257,20 +257,20 @@ function report(
       '',
       '<details><summary>Motor tablosu (kazanma şansı kaybı, %)</summary>',
       '',
-      '| Yer | Hamle | Taraf | Kayıp | Tuzak tarafı |',
+      '| Yer | Hamle | Taraf | Kayıp | Öğreten tarafın şansı |',
       '| --- | --- | --- | --- | --- |',
       ...rows,
       '',
       '</details>',
     ]
-      .filter((l, i) => l !== '' || i > 5)
+      .filter((l, i) => l !== '' || i > 6)
       .join('\n')
   })
   return [
     `## Video dersleri: ${accepted.length} yeni, ${rejected.length} elendi`,
     '',
     'Hamleler iki bağımsız okumada aynı çıktı ve Stockfish kontrolünden geçti. **Metinlere sen bak:** ' +
-      'fikir ve kural cümlelerini motor denetleyemez.',
+      'fikir, kural ve “sonra ne yapacaksın” cümlelerini motor denetleyemez.',
     '',
     ...sections.flatMap((s) => [s, '']),
     ...(rejected.length > 0

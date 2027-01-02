@@ -8,7 +8,10 @@ export interface CurationConfig {
   maxVideoSeconds: number
   /** Models for the two independent readings. */
   readers: [string, string]
+  /** A title must name one of these to be read… */
   openings: { name: string; keywords: string[] }[]
+  /** …and none of these: games and tournaments mention openings too, but teach none. */
+  skip: string[]
   channels: { name: string; channelId: string; enabled: boolean }[]
 }
 
@@ -28,6 +31,9 @@ export function readCurationConfig(input: unknown): CurationConfig {
   }
   if (!c.openings?.length || !c.openings.every((o) => o.keywords?.length > 0)) {
     throw new Error('config: every opening needs keywords')
+  }
+  if (!Array.isArray(c.skip) || !c.skip.every((word) => typeof word === 'string' && word.trim())) {
+    throw new Error('config: skip must be a list of words')
   }
   for (const channel of c.channels) {
     if (channel.enabled && !CHANNEL_ID.test(channel.channelId)) {
@@ -94,6 +100,7 @@ export function selectVideos(
   now: number,
 ): LessonVideo[] {
   const keywords = config.openings.flatMap((o) => o.keywords.map(fold))
+  const skip = config.skip.map(fold)
   const oldest = new Date(now - config.maxAgeDays * DAY_MS).toISOString().slice(0, 10)
   const seen = new Set(known)
   return videos
@@ -101,6 +108,7 @@ export function selectVideos(
       if (seen.has(video.id) || !video.publishedAt || video.publishedAt < oldest) return false
       const title = fold(video.title)
       if (!keywords.some((k) => title.includes(k))) return false
+      if (skip.some((word) => title.includes(word))) return false
       seen.add(video.id)
       return true
     })
