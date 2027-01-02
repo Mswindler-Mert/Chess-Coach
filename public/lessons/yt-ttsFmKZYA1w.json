@@ -1,0 +1,461 @@
+{
+  "schemaVersion": 1,
+  "kind": "plan",
+  "id": "yt-ttsFmKZYA1w",
+  "addedAt": "2027-01-02",
+  "video": {
+    "id": "ttsFmKZYA1w",
+    "title": "Use The Grand Prix Attack to fight The Sicilian Defense",
+    "channel": "ChesswithAkeem",
+    "publishedAt": null
+  },
+  "title": {
+    "tr": "Sicilya Savunmasına Karşı Grand Prix Atağı",
+    "en": "Grand Prix Attack Against the Sicilian"
+  },
+  "opening": {
+    "tr": "Grand Prix Atağı (Sicilya Savunması)",
+    "en": "Grand Prix Attack (Sicilian Defense)"
+  },
+  "idea": {
+    "tr": "Beyaz, uzun Açık Sicilya teorisine girmeden piyonu f4'e sürer, atları f3 ve c3'e geliştirir ve fili b5 karesinde atla veya fille değişerek şah kanadında hızlı bir saldırı kurar.",
+    "en": "White avoids deep Open Sicilian theory by pushing the f4 pawn, developing knights to c3 and f3, often trading the b5 bishop for the c6 knight or d7 bishop, and preparing a fast kingside attack."
+  },
+  "takeaway": {
+    "tr": "Grand Prix Atağı'nda piyonların açık renk karelerde durduğu için açık renk filini b5'ten verip yapıyı sabitle ve hep aynı şah kanadı saldırı planına geç.",
+    "en": "In the Grand Prix Attack your pawns sit on light squares, so happily trade your light-squared bishop via b5 and aim for the same simple kingside attacking setup."
+  },
+  "side": "white",
+  "setup": [
+    {
+      "san": "e4",
+      "note": {
+        "tr": "Merkezi kontrol etmek ve vezirle filin önünü açmak için klasik başlangıç.",
+        "en": "Claim the center and open diagonals for the queen and bishop."
+      },
+      "timestampSec": 0
+    },
+    {
+      "san": "c5",
+      "note": {
+        "tr": "Siyah, d4 karesini kontrol eden Sicilya Savunması'nı oynuyor.",
+        "en": "Black answers with the Sicilian Defense to fight over d4."
+      },
+      "timestampSec": 0
+    },
+    {
+      "san": "Nc3",
+      "note": {
+        "tr": "Atı geliştirerek e4 ve d5 karelerini tutar ve f4 sürüşüne hazırlar.",
+        "en": "Develop the knight to support e4 and d5 while preparing f4."
+      },
+      "timestampSec": 34
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "title": { "tr": "Siyahın 2... d6 cevabına karşı", "en": "Against Black's 2... d6" },
+      "moves": [
+        {
+          "san": "d6",
+          "note": {
+            "tr": "Siyah piyonu d6'ya sürerek c8 filinin önünü açar.",
+            "en": "Black opens the diagonal for the c8 bishop and prepares natural development."
+          },
+          "timestampSec": 36
+        },
+        {
+          "san": "f4",
+          "note": {
+            "tr": "Grand Prix'nin ana hamlesi; şah kanadında yer kazanır ve e5 karesini kontrol eder.",
+            "en": "The trademark Grand Prix push grabbing kingside space and controlling e5."
+          },
+          "timestampSec": 59,
+          "acceptAlso": ["Nge2", "Nf3"]
+        },
+        {
+          "san": "Nc6",
+          "note": {
+            "tr": "Siyah atını merkeze doğru doğal bir kareye geliştiriyor.",
+            "en": "Black develops the queenside knight toward the center."
+          },
+          "timestampSec": 60
+        },
+        {
+          "san": "Nf3",
+          "note": {
+            "tr": "Diğer atı geliştirir ve kısa rok için şah kanadını hazırlar.",
+            "en": "Bring out the kingside knight to prepare castling."
+          },
+          "timestampSec": 67,
+          "acceptAlso": ["Bb5", "a3"]
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "Siyah diğer atını geliştirip e4 piyonuna baskı kuruyor.",
+            "en": "Black develops the second knight and puts pressure on e4."
+          },
+          "timestampSec": 68
+        },
+        {
+          "san": "Bb5",
+          "note": {
+            "tr": "Fili c6 atını e8 şahına açmazlayarak etkili bir kareye yerleştirir.",
+            "en": "Place the bishop on its ideal attacking square, pinning the c6 knight."
+          },
+          "timestampSec": 73,
+          "acceptAlso": ["e5", "a4"]
+        },
+        {
+          "san": "Bd7",
+          "note": {
+            "tr": "Siyah açmazı kaldırır ve b5 filini almaya hazır olur.",
+            "en": "Black breaks the pin and keeps the pawn structure intact if White captures."
+          },
+          "timestampSec": 73
+        },
+        {
+          "san": "d3",
+          "note": {
+            "tr": "e4 piyonunu sağlamlaştırır ve c1 filine yol açar.",
+            "en": "Solidify the e4 pawn and open a path for the c1 bishop."
+          },
+          "timestampSec": 88,
+          "acceptAlso": ["e5", "O-O"]
+        },
+        {
+          "san": "a6",
+          "note": {
+            "tr": "Siyah b5 filini sorgulayarak karar vermeye zorlar.",
+            "en": "Black challenges the b5 bishop directly."
+          },
+          "timestampSec": 90
+        },
+        {
+          "san": "Bxc6",
+          "note": {
+            "tr": "Açık renk filini siyah atla değişerek şah kanadı planına odaklanır.",
+            "en": "Trade off your light-squared bishop for the knight as planned."
+          },
+          "timestampSec": 95,
+          "acceptAlso": ["Bc4", "Ba4"]
+        },
+        {
+          "san": "Bxc6",
+          "note": {
+            "tr": "Siyah piyon yapısını bozmadan d7 filiyle geri alıyor.",
+            "en": "Black recaptures with the bishop to avoid doubled pawns."
+          },
+          "timestampSec": 97
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Şahı güvene alıp f1 kalesini oyuna sokarak hücum için hazırlanır.",
+            "en": "Castle kingside to protect the king and activate the f1 rook."
+          },
+          "timestampSec": 117,
+          "acceptAlso": ["Bd2", "Qe2"]
+        }
+      ]
+    },
+    {
+      "id": "line-2",
+      "title": {
+        "tr": "Siyahın 2... g6 fianchetto sistemine karşı",
+        "en": "Against Black's 2... g6 fianchetto"
+      },
+      "moves": [
+        {
+          "san": "g6",
+          "note": {
+            "tr": "Siyah fili g7 karesine yerleştirmek için şah kanadını açıyor.",
+            "en": "Black prepares to fianchetto the bishop to g7."
+          },
+          "timestampSec": 751
+        },
+        {
+          "san": "f4",
+          "note": {
+            "tr": "Plan değişmeden f4 sürüşüyle şah kanadı alan üstünlüğünü alır.",
+            "en": "Continue with the usual f4 pawn push to claim space."
+          },
+          "timestampSec": 752,
+          "acceptAlso": ["d4", "Nf3", "Nge2"]
+        },
+        {
+          "san": "Bg7",
+          "note": {
+            "tr": "Siyah filini uzun çapraza geliştiriyor.",
+            "en": "Black completes the kingside fianchetto."
+          },
+          "timestampSec": 753
+        },
+        {
+          "san": "Nf3",
+          "note": {
+            "tr": "Şah kanadı gelişimine normal şekilde devam eder.",
+            "en": "Develop the knight and keep preparing kingside castling."
+          },
+          "timestampSec": 754,
+          "acceptAlso": ["Be2", "a4"]
+        },
+        {
+          "san": "Nc6",
+          "note": {
+            "tr": "Siyah atını c6 karesine geliştirip merkeze baskı yapıyor.",
+            "en": "Black develops the knight to control central dark squares."
+          },
+          "timestampSec": 755
+        },
+        {
+          "san": "Bb5",
+          "note": {
+            "tr": "Fili aktif b5 karesine getirir ve c6 atını şaha açmazlar.",
+            "en": "Develop the bishop to b5 pinning the c6 knight."
+          },
+          "timestampSec": 756,
+          "acceptAlso": ["Be2", "d3"]
+        },
+        {
+          "san": "d6",
+          "note": {
+            "tr": "Siyah merkezde e5 karesini tutarak gelişimini sürdürüyor.",
+            "en": "Black supports the center with pawn to d6."
+          },
+          "timestampSec": 762
+        },
+        {
+          "san": "Bxc6+",
+          "note": {
+            "tr": "Şah çekerek atı alır ve siyahın vezir kanadı piyonlarını katlar.",
+            "en": "Take the knight immediately with check to double Black's pawns."
+          },
+          "timestampSec": 764,
+          "acceptAlso": ["O-O", "d3"]
+        },
+        {
+          "san": "bxc6",
+          "note": {
+            "tr": "Siyah mecburi olarak b piyonuyla geri alır ve piyon yapısı bozulur.",
+            "en": "Black recaptures leaving doubled c pawns on the board."
+          },
+          "timestampSec": 765
+        },
+        {
+          "san": "d3",
+          "note": {
+            "tr": "Merkez piyonlarını koruyup pozisyonu sağlam tutar.",
+            "en": "Defend the e4 pawn and prepare the queen maneuver."
+          },
+          "timestampSec": 776,
+          "acceptAlso": ["Qe2", "O-O"]
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "Siyah diğer atını geliştirip kısa roka hazırlanıyor.",
+            "en": "Black develops the knight and prepares to castle."
+          },
+          "timestampSec": 778
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Şahı güvene alır ve hücum düzenine geçmeye başlar.",
+            "en": "Castle short to finish basic safety."
+          },
+          "timestampSec": 785,
+          "acceptAlso": ["h3", "Rb1"]
+        },
+        {
+          "san": "O-O",
+          "note": {
+            "tr": "Siyah da şahını rok yaparak güvene alıyor.",
+            "en": "Black castles kingside directly into the coming attack."
+          },
+          "timestampSec": 786
+        },
+        {
+          "san": "Qe1",
+          "note": {
+            "tr": "Veziri e1 üzerinden h4 karesine aktarmak için hazırlık hamlesi.",
+            "en": "Begin swinging the queen toward h4 to attack the Black king."
+          },
+          "timestampSec": 787,
+          "acceptAlso": ["h3", "Rb1"]
+        }
+      ]
+    },
+    {
+      "id": "line-3",
+      "title": {
+        "tr": "Siyahın 2... Nc6 ve erken d5 saldırısına karşı",
+        "en": "Against Black's 2... Nc6 and early d5"
+      },
+      "moves": [
+        {
+          "san": "Nc6",
+          "note": {
+            "tr": "Siyah ilk olarak vezir kanadı atını çıkarıyor.",
+            "en": "Black brings the queenside knight out early."
+          },
+          "timestampSec": 581
+        },
+        {
+          "san": "f4",
+          "note": {
+            "tr": "Her zamanki Grand Prix kurulumu ile alana oynar.",
+            "en": "Stay faithful to the Grand Prix setup by playing f4."
+          },
+          "timestampSec": 582,
+          "acceptAlso": ["Nf3", "Nge2", "Bb5"]
+        },
+        {
+          "san": "e6",
+          "note": {
+            "tr": "Siyah d5 sürüşünü hazırlamak için e6 oynuyor.",
+            "en": "Black prepares to strike the center with pawn to d5."
+          },
+          "timestampSec": 583
+        },
+        {
+          "san": "Nf3",
+          "note": {
+            "tr": "Atı geliştirerek e5 ve d4 karelerine destek verir.",
+            "en": "Develop the kingside knight controlling d4 and e5."
+          },
+          "timestampSec": 585,
+          "acceptAlso": ["g3", "d3"]
+        },
+        {
+          "san": "d5",
+          "note": {
+            "tr": "Siyah erken bir merkez yarması deniyor.",
+            "en": "Black immediately challenges White in the center."
+          },
+          "timestampSec": 586
+        },
+        {
+          "san": "Bb5",
+          "note": {
+            "tr": "Fili c6 atını açmazlayacak şekilde geliştirir.",
+            "en": "Pin the c6 knight actively while developing the bishop."
+          },
+          "timestampSec": 593,
+          "acceptAlso": ["g3", "d3"]
+        },
+        {
+          "san": "d4",
+          "note": {
+            "tr": "Siyah piyonu ileri sürüp c3 atını saldırı altında bırakır.",
+            "en": "Black closes the center while attacking the c3 knight."
+          },
+          "timestampSec": 594
+        },
+        {
+          "san": "Bxc6+",
+          "note": {
+            "tr": "Atı kaçmadan önce şah çekerek siyahın piyon yapısını bozar.",
+            "en": "Capture the knight with check first to ruin Black's pawns."
+          },
+          "timestampSec": 599,
+          "acceptAlso": ["Ne2", "Nb1"]
+        },
+        {
+          "san": "bxc6",
+          "note": {
+            "tr": "Siyah c sütununda katlı piyonlar bırakarak alır.",
+            "en": "Black recaptures leaving weak doubled pawns on c6 and c5."
+          },
+          "timestampSec": 599
+        },
+        {
+          "san": "Ne2",
+          "note": {
+            "tr": "Atı tehlikeden çekerek şah kanadına veya d3'ü desteklemeye yönlendirir.",
+            "en": "Retreat the knight safely to e2 where it stays flexible."
+          },
+          "timestampSec": 600,
+          "acceptAlso": ["Na4", "Nb1"]
+        },
+        {
+          "san": "Nf6",
+          "note": {
+            "tr": "Siyah atını çıkarıp e4 piyonuna saldırır.",
+            "en": "Black develops the knight and attacks e4."
+          },
+          "timestampSec": 601
+        },
+        {
+          "san": "d3",
+          "note": {
+            "tr": "e4 piyonunu tutar ve c1 filine alan açar.",
+            "en": "Protect e4 and solidify the pawn chain."
+          },
+          "timestampSec": 602,
+          "acceptAlso": ["e5"]
+        },
+        {
+          "san": "Be7",
+          "note": {
+            "tr": "Siyah rok atmak için filini geliştiriyor.",
+            "en": "Black develops the bishop ready to castle."
+          },
+          "timestampSec": 603
+        },
+        {
+          "san": "b3",
+          "note": {
+            "tr": "Siyahın c4 sürüşünü keser ve yapıyı sabitlemeye hazırlanır.",
+            "en": "Stop any pawn push to c4 and prepare queenside control."
+          },
+          "timestampSec": 605,
+          "acceptAlso": ["Ne5", "O-O"]
+        },
+        {
+          "san": "O-O",
+          "note": { "tr": "Siyah şahını rokla güvene alıyor.", "en": "Black castles kingside." },
+          "timestampSec": 606
+        },
+        {
+          "san": "a4",
+          "note": {
+            "tr": "Siyahın zayıf c5 piyonunu dondurup ileride baskı kurmaya hazırlanır.",
+            "en": "Fix Black's weak doubled pawns on the queenside."
+          },
+          "timestampSec": 612,
+          "acceptAlso": ["Ng3", "O-O", "Bd2"]
+        }
+      ]
+    }
+  ],
+  "next": [
+    {
+      "tr": "Kısa rok attıktan sonra veziri e1 karesinden h4'e aktararak siyah şaha doğrudan baskı kur.",
+      "en": "After castling kingside, swing your queen from e1 to h4 to aim directly at the Black king."
+    },
+    {
+      "tr": "Merkez ve şah kanadında yer kazanmak için e5 veya f5 piyon sürüşlerini doğru anda hazırla.",
+      "en": "Prepare pawn pushes like f5 or e5 to break open lines around Black's castle."
+    },
+    {
+      "tr": "Siyah fianchetto yapmışsa koyu renk filini h6 karesine getirip siyahın savunmacı filini değiş.",
+      "en": "If Black played g6 and Bg7, maneuver your dark-squared bishop to h6 to trade off their defender."
+    },
+    {
+      "tr": "Atı g5'e zıplatmak ve f1 kalesini f3 üzerinden h3'e aktarmak gibi ek hücum fikirlerini kullan.",
+      "en": "Bring extra pieces into the attack with ideas like Ng5 and rook lifts via f3 to h3."
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 4,
+    "checkedAt": "2027-01-02",
+    "contentHash": "21ebc7b5502f090c"
+  }
+}

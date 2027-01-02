@@ -16,6 +16,23 @@
       "soundness": "sound"
     },
     {
+      "kind": "plan",
+      "id": "yt-ttsFmKZYA1w",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "Sicilya Savunmasına Karşı Grand Prix Atağı",
+        "en": "Grand Prix Attack Against the Sicilian"
+      },
+      "opening": {
+        "tr": "Grand Prix Atağı (Sicilya Savunması)",
+        "en": "Grand Prix Attack (Sicilian Defense)"
+      },
+      "channel": "ChesswithAkeem",
+      "entryFen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 2",
+      "side": "white",
+      "soundness": "sound"
+    },
+    {
       "id": "yt-iEu3xT--f_k",
       "addedAt": "2027-01-01",
       "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },
