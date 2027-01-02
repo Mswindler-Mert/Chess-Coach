@@ -973,8 +973,8 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   - **Okuyucu modeller ücretsiz katmanda olmalı** (`gemini-helium`, `gemini-4-hydrogen`). İlk canlı deneme (2026-12-25)
     `gemini-4-neon` ile HTTP 429 aldı; Google'ın fiyat sayfasına göre Neon ve Carbon ücretsiz katmanda yok. Hata kaydı artık dolan
     kotayı da yazar. Ücretsiz modellerle ilk canlı okuma aynı gün başarılı oldu (`W8xHXaAsjbg`), ama videodaki tuzağı Stockfish
-    haklı olarak eledi (yem yalnızca %1 kaybettiriyor). **Henüz canlı okumadan ders çıkmadı;** sahte yanıtlar elle yazıldı
-    (`npm run curate:mock`).
+    haklı olarak eledi (yem yalnızca %1 kaybettiriyor). İlk dersler 2027-01-02'de çıktı (aşağıda "Video okuma ölçümü").
+    Sahte yanıtlar elle yazıldı (`npm run curate:mock`).
   - `GITHUB_TOKEN` ile açılan PR'da CI elle onay bekler. İş akışı ancak `main`'e girince çalışır.
 - **Link yapıştırma (2026-12-28):** Video dersleri sayfasındaki kutu, hazır doldurulmuş bir GitHub issue'su açar (`lessonRequestUrl`);
   iş akışı `issues: opened` ile başlar. Repo herkese açık olduğu için **yalnızca sahibin** `Video dersi:` başlıklı issue'su çalışır ve
@@ -1037,6 +1037,41 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   "düşünüyor" yazısı ders kartındadır, geri bildirim/ipucu/sonuç tek yuvadadır.
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
+
+### Video okuma ölçümü (2027-01-02)
+
+Adı belli 8 tuzak videosu iş akışıyla tek tek okundu (`gemini-helium` + `gemini-4-hydrogen`). Doğru hamleler model çıktısından
+değil, videonun konuşma metninden, açıklamasındaki hamle listesinden, ekrandaki tahtadan ya da sahibinin Lichess çalışmasından alındı.
+Oran, ana hattın baştan doğru okunan yarım hamlesidir.
+
+| Video | 1. model | 2. model | İlk hata | Uyuştu mu | Sonuç (o günkü kod) | Haklı mı |
+| --- | --- | --- | --- | --- | --- | --- |
+| `KskXvXxlkCM` Nuh'un Gemisi | 22/22 | 22/22 | yok | evet | ders (#12) | – |
+| `UhTDcUHyzmU` Fil tuzağı | 19/19 | 19/19 | yok | evet | ders (#13) | – |
+| `iEu3xT--f_k` Légal | 15/15 | 15/15 | yok | evet | önce zaman aşımı, sonra 2. yanıtta eksik metin; ikisi düzelince ders (#19) | hayır, biçim |
+| `s_ED8vrQQlM` Lasker | 16/16 | 18/18 | yok | evet (ortak baş) | önce zaman aşımı; düzeltmeden sonra ders (#18) | – |
+| `FTldqwrt504` Blackburne Shilling | 20/20 | 20/20 | yok | evet | `refute` boş: video doğru cevabı göstermiyor | evet, ders eksik kalırdı |
+| `lWeIQd0_C_s` Englund | 16/16 | 16/16 | yok | evet | çürütmenin 9. yarım hamlesi `Qg5+` %5 kaybettiriyor | hamle için evet, bütün ders için hayır |
+| `Ra7rMXzUCOI` Fried Liver | 17/17 | 17/17 | yok | hamleler aynı, hazırlık 13 / 15 yarım hamlede bitiyor | "hazırlık farklı" | hayır, biçim |
+| `nH_fiqlLp2U` Stafford (çok tuzaklı) | 16/16 | 22/22 | yok | hayır, iki ayrı tuzağı seçtiler | "hazırlık farklı" | evet |
+
+- **Eski çalışmalar (doğru hamleler bağımsız doğrulanmadı, orana girmez):** `FpHOKIZrO_Y` iki kez ikişer okundu, dördünde de aynı ana
+  hat çıktı; 27 Aralık'ta yem yalnız %7 kaybettirdiği için, 28 Aralık'ta hazırlık 9 / 7 yarım hamlede bittiği için elendi.
+  `MDiTbhtmSgA`'da ilk model yalnız `{"found": true}` döndürdü. `EP0oXPYJ2lU` hiç okunamadı (503, zaman aşımı). `W8xHXaAsjbg`'nin
+  okuması silinmiş; kaydına göre aynı hamleyle başlayan iki hat yüzünden elendi (kural sonra düzeltildi).
+- **Sonuç:** 8 videonun 8'inde, 16 okumanın 16'sında ana hat baştan sona doğru. Asıl kayıp okumada değil; zaman aşımı, eksik alan ve iki modelin aynı hattı farklı yerden
+  kesmesinde. Örnek küçük ve ünlü tuzaklardan oluşuyor: modeller bu hatları ezberden de biliyor olabilir, az bilinen tuzakta oran düşebilir.
+- **Değişiklik 1, yem yeri (`sameCut`, `curate.ts`):** bir okumanın hazırlığı ötekinin ana hattı boyunca aynı hamlelerle sürüyorsa ikisi
+  aynı yerden kesilir. Önce erken, olmazsa geç yer denenir; hangisinin gerçek hata olduğuna Stockfish karar verir. Tek farklı hamle hâlâ eler.
+- **Değişiklik 2, çürütme kuyruğu:** geç bir hamlesi denetimden geçmeyen doğru cevap atılmaz, sorunlu hamleden önce kesilir. İlk hamlesi
+  kötüyse hat yine atılır. Atılan kısım ve farklı kesim PR raporunda yazar. **Eşikler ve istem değişmedi.**
+- **Önce/sonra (aynı saklı okumalar, derinlik 16):** Englund, Fried Liver ve 28 Aralık'taki `FpHOKIZrO_Y` elenirken artık geçiyor; Nuh'un
+  Gemisi ve Fil yine geçiyor; Stafford, Blackburne ve 27 Aralık'taki `FpHOKIZrO_Y` yine eleniyor. Légal, eksik metinler ilk okumadan
+  tamamlanınca geçiyor. Canlı denenmedi: iş akışı yalnız `main`'de çalışır.
+- **İstem sürümü 3 (zorunlu alanlar):** Blackburne yeniden okundu. Hamleler yine 20/20, iki model de videoda olmayan doğru cevabı
+  uydurmadı, `refute`'u boş bıraktı. Böyle videolardan ders çıkması için doğru cevabı motorun vermesi gerekir; yapılmadı.
+- **Kota:** ücretsiz katmanda model başına günde 20 istek var, yeniden denemeler de sayılır. Günde en çok 15 kadar video demektir.
+- **Seçim ipucu:** tek tuzağı anlatan kısa video işe yarıyor. "10 tuzak" türü videolarda modeller farklı tuzak seçebiliyor.
 
 ### Video okuma zaman aşımı (2027-01-02)
 
