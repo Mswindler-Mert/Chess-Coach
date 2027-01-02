@@ -245,10 +245,11 @@ export default function App() {
       )}
       {route.name === 'videos' && (
         <VideosPage
-          key={`${route.username}:${route.lesson ?? ''}`}
+          key={`${route.username}:${route.lesson ?? ''}:${route.request ?? ''}`}
           username={route.username}
           lessonId={route.lesson ?? null}
           role={route.role ?? null}
+          request={route.request ?? null}
         />
       )}
       {route.name === 'openings' && (

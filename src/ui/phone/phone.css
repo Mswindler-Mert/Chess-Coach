@@ -166,6 +166,23 @@
   clip-path: inset(0 0 -60px 0);
 }
 
+/* The new lesson above the path. */
+.ph-lesson {
+  margin-bottom: 8px;
+  padding: 12px;
+}
+
+.ph-lesson-board {
+  width: 72px;
+}
+
+.ph-lesson-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* The path of the day; node sizes shrink on short phones so the path still fits. */
 .ph-path {
   --node: 76px;
@@ -213,6 +230,20 @@
 }
 
 @media (max-height: 760px) {
+  /* One line of title, so the start button stays in view. */
+  .ph-lesson {
+    margin-bottom: 0;
+    padding: 8px 10px;
+  }
+
+  .ph-lesson-board {
+    width: 48px;
+  }
+
+  .ph-lesson-title {
+    -webkit-line-clamp: 1;
+  }
+
   .ph-path {
     --node: 60px;
     --node-now: 84px;

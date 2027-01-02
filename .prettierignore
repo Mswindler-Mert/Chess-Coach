@@ -4,6 +4,7 @@ node_modules
 package-lock.json
 LICENSE
 CLAUDE.md
+docs/KARARLAR.md
 tests/fixtures
 public/stockfish
 dist-app

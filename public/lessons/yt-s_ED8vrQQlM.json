@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "yt-s_ED8vrQQlM",
+  "addedAt": "2027-01-01",
+  "video": {
+    "id": "s_ED8vrQQlM",
+    "title": "Chess Traps #3: Lasker Trap - Albin Counter Gambit",
+    "channel": "ChessNetwork",
+    "publishedAt": null
+  },
+  "title": {
+    "tr": "Lasker Tuzağı: Nadir At Terfisi",
+    "en": "Lasker Trap: Rare Knight Underpromotion"
+  },
+  "opening": { "tr": "Albin Karşı Gambiti", "en": "Albin Counter Gambit" },
+  "idea": {
+    "tr": "Beyaz b4'teki fili açgözlülükle aldığında Siyah, f2'deki piyonu alıp şah çekerek şahı e2'ye çeker, sonra g1'deki atı alırken ata terfi eder. Terfi yine şah çektiği için inisiyatif Siyah'ta kalır ve Bg4+ şişi Beyaz'ın vezirini kazanır.",
+    "en": "After White greedily takes the bishop on b4, Black captures on f2 with check to draw the king to e2, then takes the knight on g1 and promotes to a knight. The promotion is also a check, so Black keeps the initiative and the skewer Bg4+ wins White's queen."
+  },
+  "takeaway": {
+    "tr": "Açılışta bedava görünen bir taşı almadan önce rakibin şah çeken alışlarını ve piyon terfisi tehditlerini kontrol et.",
+    "en": "Before taking a free-looking piece in the opening, check your opponent's captures with check and pawn promotion threats."
+  },
+  "trapSide": "black",
+  "setup": [
+    {
+      "san": "d4",
+      "note": {
+        "tr": "Beyaz vezir piyonuyla merkezde alan kazanır.",
+        "en": "White claims space in the center with the queen's pawn."
+      },
+      "timestampSec": 30
+    },
+    {
+      "san": "d5",
+      "note": {
+        "tr": "Siyah merkeze simetrik bir yanıt verir.",
+        "en": "Black challenges the center symmetrically."
+      },
+      "timestampSec": 31
+    },
+    {
+      "san": "c4",
+      "note": {
+        "tr": "Beyaz, Siyah'ın d5 piyonuna saldırmak için Vezir Gambiti oynar.",
+        "en": "White offers the Queen's Gambit to attack Black's d5 pawn."
+      },
+      "timestampSec": 32
+    },
+    {
+      "san": "e5",
+      "note": {
+        "tr": "Siyah, merkez için hemen mücadele etmek adına Albin Karşı Gambiti'ni oynar.",
+        "en": "Black plays the Albin Counter Gambit, fighting back immediately for the center."
+      },
+      "timestampSec": 34
+    },
+    {
+      "san": "dxe5",
+      "note": {
+        "tr": "Beyaz e5'teki gambit piyonunu kabul eder.",
+        "en": "White accepts the gambit pawn on e5."
+      },
+      "timestampSec": 37
+    },
+    {
+      "san": "d4",
+      "note": {
+        "tr": "Siyah alan kazanmak ve c3 karesini Beyaz'ın atından almak için d piyonunu ilerletir.",
+        "en": "Black advances the d-pawn to gain space and take the c3 square away from White's knight."
+      },
+      "timestampSec": 39
+    },
+    {
+      "san": "e3",
+      "note": {
+        "tr": "Beyaz güçlü d4 piyonunu yıkmaya çalışır ancak şah çaprazını zayıflatır.",
+        "en": "White tries to undermine the strong d4 pawn, but this weakens the king's diagonal."
+      },
+      "timestampSec": 52
+    },
+    {
+      "san": "Bb4+",
+      "note": {
+        "tr": "Siyah bir taşını aktif geliştirirken şah çeker.",
+        "en": "Black checks the king while developing a piece actively."
+      },
+      "timestampSec": 60
+    },
+    {
+      "san": "Bd2",
+      "note": {
+        "tr": "Beyaz şahı kapatır ve b4'teki file saldırır.",
+        "en": "White blocks the check and attacks the bishop on b4."
+      },
+      "timestampSec": 62
+    },
+    {
+      "san": "dxe3",
+      "note": {
+        "tr": "Siyah file yönelik tehdidi görmezden gelir ve ölümcül bir piyon alışıyla tuzağı kurar.",
+        "en": "Black ignores the threat to the bishop and sets the trap with a deadly pawn capture."
+      },
+      "timestampSec": 68
+    }
+  ],
+  "attack": [
+    {
+      "id": "attack-1",
+      "title": { "tr": "Fili almak: ata terfi", "en": "Taking the bishop: knight underpromotion" },
+      "moves": [
+        {
+          "san": "Bxb4",
+          "note": {
+            "tr": "Beyaz yemi yutarak doğrudan Lasker Tuzağı'na düşer.",
+            "en": "White takes the bait, falling straight into the Lasker Trap."
+          },
+          "timestampSec": 162
+        },
+        {
+          "san": "exf2+",
+          "note": {
+            "tr": "Siyah şah çekerek piyonu feda eder ve Beyaz şahı vezir savunmasından uzaklaştırır.",
+            "en": "Black sacrifices the pawn with check to pull the white king away from defending the queen."
+          },
+          "timestampSec": 163
+        },
+        {
+          "san": "Ke2",
+          "note": {
+            "tr": "f2'yi almak d1'deki veziri kaybettireceği için şah veziri korumak adına e2'ye gider.",
+            "en": "The king stays on e2 to defend the queen, since taking on f2 would lose the queen on d1."
+          },
+          "timestampSec": 168
+        },
+        {
+          "san": "fxg1=N+",
+          "note": {
+            "tr": "Siyah atı alıp şah çekerek ata terfi eder. Vezire çıkmak Beyaz'a vezir değişme fırsatı verirdi.",
+            "en": "Black captures the knight and underpromotes to a knight with check. Promoting to a queen would let White trade queens first."
+          },
+          "timestampSec": 177
+        },
+        {
+          "san": "Rxg1",
+          "note": {
+            "tr": "Beyaz yeni atı kalesiyle alır, ama şahı ile veziri hâlâ aynı çaprazdadır.",
+            "en": "White takes the new knight with the rook, but the king and queen still stand on the same diagonal."
+          }
+        },
+        {
+          "san": "Bg4+",
+          "note": {
+            "tr": "Şiş! Fil şaha şah çeker; şah çekilince arkasındaki vezir alınır.",
+            "en": "A skewer! The bishop checks the king, and when the king moves away, the queen behind it falls."
+          }
+        }
+      ]
+    }
+  ],
+  "refute": [
+    {
+      "id": "refute-1",
+      "title": { "tr": "Önce e3'ü geri almak", "en": "Recapture on e3 first" },
+      "moves": [
+        {
+          "san": "fxe3",
+          "note": {
+            "tr": "Beyaz fili almak yerine önce tehlikeli e3 piyonunu güvenle alır.",
+            "en": "Instead of grabbing the bishop, White safely captures the dangerous e3 pawn first."
+          },
+          "timestampSec": 79
+        },
+        {
+          "san": "Qh4+",
+          "note": {
+            "tr": "Siyah vezirle Beyaz şaha hemen şah çeker.",
+            "en": "Black immediately checks the white king with the queen."
+          },
+          "timestampSec": 86
+        },
+        {
+          "san": "g3",
+          "note": {
+            "tr": "Beyaz şahı g piyonuyla kapatır.",
+            "en": "White blocks the check with the g-pawn."
+          },
+          "timestampSec": 89
+        }
+      ]
+    }
+  ],
+  "soundness": "sound",
+  "verification": {
+    "engine": "Stockfish 19 lite",
+    "depth": 16,
+    "promptVersion": 2,
+    "checkedAt": "2027-01-01",
+    "contentHash": "be16d4ba9979988f"
+  }
+}

@@ -2,6 +2,96 @@
   "schemaVersion": 1,
   "lessons": [
     {
+      "kind": "plan",
+      "id": "club-scotch-plan",
+      "addedAt": "2027-01-02",
+      "title": {
+        "tr": "İskoç Açılışı: merkezi aç, hızlı geliş",
+        "en": "The Scotch Game: open the centre, develop fast"
+      },
+      "opening": { "tr": "İskoç Açılışı", "en": "Scotch Game" },
+      "channel": null,
+      "entryFen": "r1bqkbnr/pppp1ppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+      "side": "white",
+      "soundness": "sound"
+    },
+    {
+      "id": "yt-iEu3xT--f_k",
+      "addedAt": "2027-01-01",
+      "title": { "tr": "Legal Matı Tuzağı", "en": "Legal's Mate Trap" },
+      "opening": { "tr": "İtalyan Oyunu - Legal Tuzağı", "en": "Italian Game - Legal Trap" },
+      "trapSide": "white",
+      "soundness": "sound",
+      "channel": "Chess Talk",
+      "entryFen": "r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/2N2N1P/PPPP1PP1/R1BQK2R b KQkq - 0 5",
+      "entryPly": 9,
+      "setupSans": ["e4", "e5", "Nf3", "Nc6", "Bc4", "d6", "Nc3", "Bg4", "h3", "Bh5", "Nxe5"],
+      "baitSans": ["Bxd1"]
+    },
+    {
+      "id": "yt-KskXvXxlkCM",
+      "addedAt": "2027-01-01",
+      "title": { "tr": "Nuh'un Gemisi Tuzağı", "en": "Noah's Ark Trap" },
+      "opening": {
+        "tr": "Ruy Lopez (İspanyol Açılışı) - Modern Steinitz Varyantı",
+        "en": "Ruy Lopez - Modern Steinitz Variation"
+      },
+      "trapSide": "black",
+      "soundness": "sound",
+      "channel": "ChessNetwork",
+      "entryFen": "r1bqkbnr/2p2ppp/p2p4/1p6/3pP3/1B6/PPP2PPP/RNBQK2R w KQkq - 0 8",
+      "entryPly": 14,
+      "setupSans": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bb5",
+        "a6",
+        "Ba4",
+        "d6",
+        "d4",
+        "b5",
+        "Bb3",
+        "Nxd4",
+        "Nxd4",
+        "exd4"
+      ],
+      "baitSans": ["Qxd4"]
+    },
+    {
+      "id": "yt-s_ED8vrQQlM",
+      "addedAt": "2027-01-01",
+      "title": {
+        "tr": "Lasker Tuzağı: Nadir At Terfisi",
+        "en": "Lasker Trap: Rare Knight Underpromotion"
+      },
+      "opening": { "tr": "Albin Karşı Gambiti", "en": "Albin Counter Gambit" },
+      "trapSide": "black",
+      "soundness": "sound",
+      "channel": "ChessNetwork",
+      "entryFen": "rnbqk1nr/ppp2ppp/8/4P3/1bP5/4p3/PP1B1PPP/RN1QKBNR w KQkq - 0 6",
+      "entryPly": 10,
+      "setupSans": ["d4", "d5", "c4", "e5", "dxe5", "d4", "e3", "Bb4+", "Bd2", "dxe3"],
+      "baitSans": ["Bxb4"]
+    },
+    {
+      "id": "yt-UhTDcUHyzmU",
+      "addedAt": "2027-01-01",
+      "title": {
+        "tr": "Fil Tuzağı: Reddedilen Vezir Gambiti'nde Taş Kazancı",
+        "en": "The Elephant Trap: Win a Piece in the Queen's Gambit Declined"
+      },
+      "opening": { "tr": "Reddedilen Vezir Gambiti", "en": "Queen's Gambit Declined" },
+      "trapSide": "black",
+      "soundness": "sound",
+      "channel": "ChessNetwork",
+      "entryFen": "r1bqkb1r/pppn1ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+      "entryPly": 8,
+      "setupSans": ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Nbd7", "cxd5", "exd5"],
+      "baitSans": ["Nxd5"]
+    },
+    {
       "id": "club-blackburne-shilling",
       "addedAt": "2026-12-24",
       "title": {

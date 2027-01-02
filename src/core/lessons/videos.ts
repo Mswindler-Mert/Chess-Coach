@@ -8,11 +8,14 @@ export interface CurationConfig {
   maxVideoSeconds: number
   /** Models for the two independent readings. */
   readers: [string, string]
+  /** A title must name one of these to be read… */
   openings: { name: string; keywords: string[] }[]
+  /** …and none of these: games and tournaments mention openings too, but teach none. */
+  skip: string[]
   channels: { name: string; channelId: string; enabled: boolean }[]
 }
 
-const CHANNEL_ID = /^UC[\w-]{22}$/
+export const CHANNEL_ID = /^UC[\w-]{22}$/
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Reads `config/video-lessons.json`. Throws, since a person wrote it and should see the problem. */
@@ -28,6 +31,9 @@ export function readCurationConfig(input: unknown): CurationConfig {
   }
   if (!c.openings?.length || !c.openings.every((o) => o.keywords?.length > 0)) {
     throw new Error('config: every opening needs keywords')
+  }
+  if (!Array.isArray(c.skip) || !c.skip.every((word) => typeof word === 'string' && word.trim())) {
+    throw new Error('config: skip must be a list of words')
   }
   for (const channel of c.channels) {
     if (channel.enabled && !CHANNEL_ID.test(channel.channelId)) {
@@ -94,6 +100,7 @@ export function selectVideos(
   now: number,
 ): LessonVideo[] {
   const keywords = config.openings.flatMap((o) => o.keywords.map(fold))
+  const skip = config.skip.map(fold)
   const oldest = new Date(now - config.maxAgeDays * DAY_MS).toISOString().slice(0, 10)
   const seen = new Set(known)
   return videos
@@ -101,6 +108,7 @@ export function selectVideos(
       if (seen.has(video.id) || !video.publishedAt || video.publishedAt < oldest) return false
       const title = fold(video.title)
       if (!keywords.some((k) => title.includes(k))) return false
+      if (skip.some((word) => title.includes(word))) return false
       seen.add(video.id)
       return true
     })
@@ -131,9 +139,24 @@ export function videoIdFromLink(input: string): string | null {
       : host === 'youtube.com'
         ? url.pathname === '/watch'
           ? url.searchParams.get('v')
-          : url.pathname.match(/^\/(?:live|embed)\/([\w-]+)$/)?.[1]
+          : url.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]+)$/)?.[1]
         : null
   return isVideoId(id) ? id : null
+}
+
+/**
+ * Video id in what Android's share sheet sends (`share_target` in `vite.config.ts`): YouTube puts
+ * the link into `text`, sometimes after the title.
+ */
+export function sharedVideoId(search: string): string | null {
+  const params = new URLSearchParams(search)
+  for (const name of ['url', 'text', 'title']) {
+    for (const word of (params.get(name) ?? '').split(/\s+/)) {
+      const id = word.startsWith('https://') ? videoIdFromLink(word) : null
+      if (id) return id
+    }
+  }
+  return null
 }
 
 /** Title the workflow looks for; see `.github/workflows/video-lessons.yml`. */

@@ -11,12 +11,14 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import { initNativeApp } from './ui/nativeApp'
 import { SceneBackdrop } from './ui/SceneBackdrop'
 import { initPhoneLayout } from './ui/phone/phoneLayout'
+import { openSharedVideo } from './ui/sharedVideo'
 import { applyTheme } from './ui/theme'
 
 document.documentElement.lang = getLanguage()
 initPhoneLayout()
 applyTheme()
 void initNativeApp()
+void openSharedVideo()
 
 // When a new PWA service worker takes over an already-controlled page, reload once so
 // browsers like Brave immediately show the latest deployed UI instead of a stale cache.

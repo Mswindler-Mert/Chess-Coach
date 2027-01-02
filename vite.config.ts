@@ -29,6 +29,12 @@ export default defineConfig(({ mode }) => ({
         orientation: 'portrait',
         background_color: '#0c0d10',
         theme_color: '#0c0d10',
+        // YouTube → Share → this app: see `ui/sharedVideo.ts`.
+        share_target: {
+          action: './',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },

@@ -72,6 +72,8 @@ export interface OpeningGuide {
   idea: BilingualText
   /** 1-sentence golden rule when the opponent deviates from the script. */
   offbookRule: BilingualText
+  /** What to do once the line is over. */
+  next?: readonly BilingualText[]
   pros: readonly BilingualText[]
   cons: readonly BilingualText[]
   lines: readonly OpeningLine[]

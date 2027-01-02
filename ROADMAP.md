@@ -2,7 +2,7 @@
 
 M0–M8 bitti (bkz. CLAUDE.md). Bu dosya sıradaki büyük işlerin planıdır. Her adım kendi dalında yapılır,
 bitince `main`'e birleştirilir, push edilir ve yayının başarılı olduğu doğrulanır; sonra buradaki kutu
-işaretlenir. Limit dolarsa ilk işaretsiz adımdan devam edilir. Ayrıntılı kararlar CLAUDE.md "Karar Notları"na.
+işaretlenir. Limit dolarsa ilk işaretsiz adımdan devam edilir. Ayrıntılı kararlar `docs/KARARLAR.md`'ye.
 
 Öncelik ölçütü: 300 reytingten hızlı yükselmek (en büyük sorun **taş asmak**) ve uygulamayı her gün
 kullanılır hale getirmek.
@@ -65,7 +65,7 @@ Arkadaşlardan Lichess kullananlar için.
 ## R7 – Küçük ama kalıcı iyileştirmeler
 
 - [x] i18n çoğul desteği (`Intl.PluralRules`; "1 game" / "2 games").
-- [x] Uçtan uca duman testi (Playwright): bağımlılık ağır olduğu için atlandı (bkz. CLAUDE.md Karar Notları).
+- [x] Uçtan uca duman testi (Playwright): bağımlılık ağır olduğu için atlandı (bkz. `docs/KARARLAR.md`).
 
 ## R8 – Video dersleri (tuzak + çürütme)
 
@@ -73,7 +73,10 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Dersi kendi maçlarıyla eşleştirme, "Kendi maçından başla"; repertuvar raporu hızlandırma.
 - [x] Ders sonunda "Serbest dene" (varyant ağacı + motor).
 - [x] Haftalık kürasyon iş akışı (PR onaylı, sahte yanıtlarla test edildi).
-- [ ] Canlı deneme: `GEMINI_API_KEY` ile gerçek 5–10 videoda okuma doğruluğunu ölç, eşikleri/istemi ayarla.
+- [x] Canlı deneme: gerçek 8 videoda okuma doğruluğu ölçüldü, denetim buna göre ayarlandı (bkz. `docs/KARARLAR.md`, "Video okuma ölçümü").
+- [x] Açılış planı dersleri: ders türü, Stockfish denetimi, elle yazılmış örnek (İskoç Açılışı).
+- [x] Videodan açılış planı okuma ve kanal taramasını 4 açılış grubunun dışına genişletme.
+- [ ] Plan okumasını 5–6 gerçek videoda dene (ücretsiz kota; iş akışı yalnız `main`'de çalışır).
 - [ ] Uygulamadan link yapıştırma (Cloudflare Worker).
 
 ## R9 – Telefon uygulaması

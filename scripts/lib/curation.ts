@@ -1,12 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  curateLesson,
-  type CuratedLesson,
-  type CurationEngine,
-} from '../../src/core/lessons/curate'
-import { readLesson } from '../../src/core/lessons/schema'
-import type { LessonVideo, VideoLesson } from '../../src/core/lessons/types'
+import { curateLesson } from '../../src/core/lessons/curate'
+import type { CuratedLesson, CurationEngine } from '../../src/core/lessons/draft'
+import { readAnyLesson } from '../../src/core/lessons/schema'
+import { isPlan, type Lesson, type LessonVideo } from '../../src/core/lessons/types'
 import {
   branchFor,
   idsInBranches,
@@ -16,6 +13,7 @@ import {
   videoIdFromLink,
   type CurationConfig,
 } from '../../src/core/lessons/videos'
+import { explainRejection } from '../../src/core/lessons/requests'
 import { PROMPT_VERSION, readVideo } from './gemini'
 import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
 
@@ -23,6 +21,13 @@ import { readLessonFiles, writeJson, writeLessonIndex } from './lessonFiles'
 // run as separate jobs with separate rights: find → read (key) → check → open the PR (write).
 
 export type Log = (line: string) => void
+
+/** Why a request gave no lesson, for the comment on its issue. */
+export const ANSWER = 'answer.md'
+export const writeAnswer = async (work: string, errors: readonly string[]): Promise<void> => {
+  await mkdir(work, { recursive: true })
+  await writeFile(join(work, ANSWER), `${explainRejection(errors)}\n`)
+}
 
 const VIDEOS = 'videos.json'
 const readsFile = (id: string) => `reads-${id}.json`
@@ -100,6 +105,9 @@ export async function findVideos(options: FindOptions): Promise<LessonVideo[]> {
   return videos
 }
 
+/** All readings of a run together; the job itself is stopped after 45 minutes. */
+export const READ_BUDGET_MS = 40 * 60_000
+
 export interface ReadOptions {
   work: string
   config: CurationConfig
@@ -115,14 +123,20 @@ export interface ReadOptions {
  */
 export async function readTwice(options: ReadOptions): Promise<number> {
   let done = 0
+  const failures: string[] = []
   const { work, config, log } = options
-  for (const { id } of await readVideos(work)) {
+  const end = Date.now() + READ_BUDGET_MS
+  const videos = await readVideos(work)
+  for (const [i, { id }] of videos.entries()) {
+    // An even share of the time that is left, so one slow video cannot use up the others' turn.
+    const deadline = Date.now() + Math.floor((end - Date.now()) / (videos.length - i))
     try {
       const reads: unknown[] = []
       for (const model of config.readers) {
-        reads.push(
-          await readVideo({ videoId: id, model, maxSeconds: config.maxVideoSeconds }, options),
-        )
+        const started = Date.now()
+        const request = { videoId: id, model, maxSeconds: config.maxVideoSeconds }
+        reads.push(await readVideo(request, { ...options, deadline }))
+        log(`${id}: ${model} took ${Math.round((Date.now() - started) / 1000)} s`)
       }
       await writeFile(join(work, readsFile(id)), JSON.stringify({ reads }, null, 2))
       log(`${id}: read twice`)
@@ -131,9 +145,11 @@ export async function readTwice(options: ReadOptions): Promise<number> {
       // One bad video must not stop the others.
       const message = error instanceof Error ? error.message : 'unknown problem'
       await writeFile(join(work, readsFile(id)), JSON.stringify({ error: message }))
+      failures.push(message)
       log(`${id}: ${message}`)
     }
   }
+  if (done === 0) await writeAnswer(work, failures)
   return done
 }
 
@@ -184,15 +200,19 @@ export async function checkReads(options: CheckOptions): Promise<CheckSummary> {
     }
   }
   if (accepted.length > 0) {
-    const current = (await readLessonFiles(options.lessonsDir)).flatMap(
-      ({ json }): VideoLesson[] => {
-        const read = readLesson(json)
-        return read.ok ? [read.value] : []
-      },
-    )
+    const current = (await readLessonFiles(options.lessonsDir)).flatMap(({ json }): Lesson[] => {
+      const read = readAnyLesson(json)
+      return read.ok ? [read.value] : []
+    })
     await writeLessonIndex([...current, ...accepted.map((a) => a.lesson)], out)
   }
   await writeFile(join(out, 'report.md'), report(accepted, rejected))
+  if (accepted.length === 0) {
+    await writeAnswer(
+      work,
+      rejected.flatMap((r) => r.errors),
+    )
+  }
   return {
     accepted: accepted.map((a) => a.lesson.id),
     rejected: rejected.map(({ video, errors }) => ({ id: video.id, errors })),
@@ -223,10 +243,13 @@ function report(
         `| ${m.path.replace(/[[\]]/g, ' ').trim()} | ${m.san} | ${m.side} | ${m.loss.toFixed(0)} | ${m.trapWin.toFixed(0)} |`,
     )
     return [
-      `### ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
+      `### ${isPlan(lesson) ? 'Plan' : 'Tuzak'}: ${safeMarkdown(lesson.title.tr)} (${lesson.soundness})`,
       link(lesson.video!),
       `- **Fikir:** ${safeMarkdown(lesson.idea.tr)}`,
       `- **Kural:** ${safeMarkdown(lesson.takeaway.tr)}`,
+      isPlan(lesson)
+        ? `- **Sonra ne yapacaksın:**\n${list(lesson.next.map((step) => step.tr))}`
+        : '',
       dropped.length > 0 ? `- **Atılan hatlar:**\n${list(dropped)}` : '',
       replaced.length > 0
         ? `- **Tahtaya uymadığı için değiştirilen notlar:**\n${list(replaced)}`
@@ -234,20 +257,20 @@ function report(
       '',
       '<details><summary>Motor tablosu (kazanma şansı kaybı, %)</summary>',
       '',
-      '| Yer | Hamle | Taraf | Kayıp | Tuzak tarafı |',
+      '| Yer | Hamle | Taraf | Kayıp | Öğreten tarafın şansı |',
       '| --- | --- | --- | --- | --- |',
       ...rows,
       '',
       '</details>',
     ]
-      .filter((l, i) => l !== '' || i > 5)
+      .filter((l, i) => l !== '' || i > 6)
       .join('\n')
   })
   return [
     `## Video dersleri: ${accepted.length} yeni, ${rejected.length} elendi`,
     '',
     'Hamleler iki bağımsız okumada aynı çıktı ve Stockfish kontrolünden geçti. **Metinlere sen bak:** ' +
-      'fikir ve kural cümlelerini motor denetleyemez.',
+      'fikir, kural ve “sonra ne yapacaksın” cümlelerini motor denetleyemez.',
     '',
     ...sections.flatMap((s) => [s, '']),
     ...(rejected.length > 0
