@@ -10,6 +10,7 @@ import { readCurationConfig } from '../src/core/lessons/videos'
 import { checkReads, findVideos, readTwice } from './lib/curation'
 import { startCurationEngine } from './lib/curationEngine'
 import { mockFetch } from './lib/mockFetch'
+import { slowFetch } from './lib/slowFetch'
 
 const { env } = process
 const step = process.argv[2]
@@ -51,7 +52,7 @@ async function read() {
   const done = await readTwice({
     work,
     config,
-    fetch: fetcher,
+    fetch: mock ? fetcher : slowFetch,
     apiKey,
     sleep: async (ms) => {
       await sleep(ms)
