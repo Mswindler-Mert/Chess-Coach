@@ -1471,6 +1471,7 @@ export const en: Record<MessageKey, string> = {
   'phone.step.review': 'Last game',
   'phone.step.done': '{step}, done',
   'phone.today.streak': '{days|# day|# days}',
+  'phone.today.rested': 'rested yesterday',
   'phone.today.steps': 'Today’s steps',
   'phone.today.start': 'Start',
   'phone.today.again': 'Solve puzzles',
