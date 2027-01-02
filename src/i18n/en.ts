@@ -370,6 +370,7 @@ export const en: Record<MessageKey, string> = {
   'viewer.review.threatsLegend': 'Red ring: a piece that loses material if it is taken.',
 
   'daily.title': 'Today’s training',
+  'daily.rested': 'Yesterday was your rest day, your streak goes on.',
   'daily.streak': '🔥 {days}-day streak',
   'daily.noStreak': 'Solve one exercise today to start a streak.',
   'daily.best': 'best: {days|# day|# days}',

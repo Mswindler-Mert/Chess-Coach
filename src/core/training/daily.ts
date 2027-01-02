@@ -18,10 +18,6 @@ export function dayKey(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-function previousDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1, 12)
-}
-
 /** The log with one more exercise today; days older than `LOG_DAYS` are dropped. */
 export function addActivity(log: ActivityLog, today: Date, count = 1): ActivityLog {
   const cutoff = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - LOG_DAYS))
@@ -32,38 +28,58 @@ export function addActivity(log: ActivityLog, today: Date, count = 1): ActivityL
   return next
 }
 
+/** One missed day in this many keeps the streak alive. */
+export const REST_EVERY = 7
+
 export interface Streak {
-  /** Consecutive active days up to today, or up to yesterday while today is still open. */
+  /** Active days in the running streak; a rest day keeps it alive but is not counted. */
   current: number
   /** The longest run in the log. */
   best: number
   /** Exercises done today. */
   today: number
+  /** Yesterday was missed and used as the rest day. */
+  rested: boolean
 }
 
+/** "YYYY-MM-DD" as a day number, so that days can be subtracted. */
+const dayIndex = (key: string): number => Date.parse(`${key}T00:00:00Z`) / 86_400_000
+
 export function streakOf(log: ActivityLog, today: Date): Streak {
-  const active = (d: Date) => (log[dayKey(d)] ?? 0) > 0
-  let cursor = active(today) ? today : previousDay(today)
-  let current = 0
-  while (active(cursor)) {
-    current++
-    cursor = previousDay(cursor)
-  }
-  // Best run: walk the sorted active days and count consecutive ones.
+  const now = dayIndex(dayKey(today))
   const days = Object.keys(log)
     .filter((d) => (log[d] ?? 0) > 0)
-    .sort()
+    .map(dayIndex)
+    .filter((d) => d <= now)
+    .sort((a, b) => a - b)
   let best = 0
   let run = 0
-  let prev: string | null = null
+  let prev: number | null = null
+  let lastRest: number | null = null
+  // A single missed day is bridged when the last rest day is at least a week back.
+  const canRest = (missed: number) => lastRest === null || missed - lastRest >= REST_EVERY
   for (const day of days) {
-    const [y, m, d] = day.split('-').map(Number) as [number, number, number]
-    const expected = prev ? dayKey(new Date(y, m - 1, d - 1, 12)) === prev : false
-    run = expected ? run + 1 : 1
+    if (prev !== null && day - prev === 1) run++
+    else if (prev !== null && day - prev === 2 && canRest(prev + 1)) {
+      run++
+      lastRest = prev + 1
+    } else {
+      run = 1
+      lastRest = null
+    }
     best = Math.max(best, run)
     prev = day
   }
-  return { current, best: Math.max(best, current), today: log[dayKey(today)] ?? 0 }
+  // Today is still open: yesterday's streak holds, and so does one that needs a rest day.
+  const gap = prev === null ? Infinity : now - prev
+  const resting = gap === 2 && canRest(now - 1)
+  const current = gap <= 1 || resting ? run : 0
+  return {
+    current,
+    best,
+    today: log[dayKey(today)] ?? 0,
+    rested: resting || (gap === 0 && lastRest === now - 1),
+  }
 }
 
 export type PlanItem =

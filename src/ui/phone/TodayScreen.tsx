@@ -87,7 +87,9 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
           ? t(sync.error, { username })
           : null
     : next
-      ? null
+      ? streak.rested
+        ? t('daily.rested')
+        : null
       : t('phone.today.done')
 
   return (
