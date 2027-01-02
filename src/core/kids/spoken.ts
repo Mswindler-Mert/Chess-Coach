@@ -13,7 +13,7 @@ const SILENT = new Set<string>([
   ...['match.again', 'match.youTook', 'match.lynxTook', 'map.stop', 'map.game', 'map.stars'],
   ...['map.done', 'map.current', 'map.locked', 'map.play', 'map.resume', 'map.replay'],
   ...['map.star', 'map.back', 'map.prev', 'map.next', 'map.army'],
-  ...['arrive.stars', 'arrive.again', 'arrive.map'],
+  ...['arrive.stars', 'arrive.again', 'arrive.map', 'dare.flag', 'dare.drop'],
 ])
 const SILENT_GROUP = /^(entry|exit|region|rescue\.button|sound)(\.|$)/
 

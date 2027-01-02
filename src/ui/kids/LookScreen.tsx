@@ -46,16 +46,7 @@ export function LookScreen({ code }: { code: string }) {
   return (
     <>
       <SceneImage scene="end" />
-      <div
-        className="kid-play"
-        style={{
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: u(wide ? 24 : 20),
-          textAlign: 'center',
-        }}
-      >
+      <div className="kid-play kid-alone">
         <img src={FOX.stand} alt="" style={{ width: u(wide ? 240 : 180) }} />
         <h1 style={{ fontSize: u(wide ? 52 : 34) }}>{t('journey.look.done')}</h1>
         <p style={{ fontSize: u(wide ? 26 : 19), lineHeight: 1.35 }}>{t('journey.look.note')}</p>

@@ -54,6 +54,8 @@ export type Route =
   | { name: 'kids'; view: 'stop' | 'star' | 'game'; id: string }
   /** One question from the grown-up's page, by its code; nothing is recorded there. */
   | { name: 'kids'; view: 'look'; id: string }
+  /** Questions somebody picked for the child: the ones that wait, or new ones by their code. */
+  | { name: 'kids'; view: 'challenge'; id?: string }
   /** How the kids mode is going, for the grown-up. */
   | { name: 'journey' }
 
@@ -101,6 +103,7 @@ export function parseRoute(hash: string): Route {
     if ((view === 'stop' || view === 'star' || view === 'game' || view === 'look') && id) {
       return { name: 'kids', view, id }
     }
+    if (view === 'challenge') return { name: 'kids', view, ...(id ? { id } : {}) }
     return { name: 'kids' }
   }
   if (parts[0] === 'u' && parts[1]) {
@@ -287,11 +290,15 @@ export function routeHref(route: Route): string {
     case 'journey':
       return '#/journey'
     case 'kids':
-      return ['#/kids', route.view, 'id' in route ? encodeURIComponent(route.id) : undefined]
+      return ['#/kids', route.view, 'id' in route && route.id && encodeURIComponent(route.id)]
         .filter(Boolean)
         .join('/')
   }
 }
+
+/** The whole address, for a message to another phone. */
+export const fullAddress = (route: Route): string =>
+  new URL(import.meta.env.BASE_URL + routeHref(route), window.location.origin).href
 
 /** The route a wide screen shows instead of a screen that only the phone view has. */
 export function desktopRoute(route: Route): Route {

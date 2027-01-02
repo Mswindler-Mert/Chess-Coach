@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { adviceFor } from '../../core/kids/advice'
 import { journeyOf, type Journey, type Mark, type StopReport } from '../../core/kids/signals'
 import type { WrongTry } from '../../core/kids/visits'
 import { listKidVisits } from '../../db/kids'
 import { formatNumber, t } from '../../i18n'
 import { BackupPanel } from '../BackupPanel'
+import { ChallengeMaker } from '../ChallengeMaker'
 import {
   adviceCode,
   leftAt,
@@ -19,7 +20,8 @@ import {
 import { keepStorage } from '../kids/keep'
 import { MiniBoard } from '../MiniBoard'
 import { hasRecordings } from '../kids/voice'
-import { navigate, routeHref, type Route } from '../router'
+import { fullAddress, navigate, routeHref, type Route } from '../router'
+import { ShareButton } from '../ShareButton'
 
 // Calm for what went well: the themes turn emerald into their own colour, some of them into red.
 const MARK_STYLES: Record<Mark, string> = {
@@ -30,9 +32,6 @@ const MARK_STYLES: Record<Mark, string> = {
 const MAX_BOARDS = 3
 
 const lookAt = (code: string): Route => ({ name: 'kids', view: 'look', id: code })
-/** The full address, for a message to another phone. */
-const linkTo = (code: string): string =>
-  new URL(import.meta.env.BASE_URL + routeHref(lookAt(code)), window.location.origin).href
 
 /** How the kids mode is going, for the grown-up: where it was hard, where it was dull. */
 export function JourneyPage() {
@@ -78,7 +77,10 @@ export function JourneyPage() {
           <>
             <section className="flex flex-col items-start gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
               <p className="text-lg leading-7 text-slate-100">{summaryText(journey)}</p>
-              <ShareButton text={shareText(journey, linkTo)} />
+              <ShareButton
+                text={shareText(journey, (code) => fullAddress(lookAt(code)))}
+                label={t('journey.share')}
+              />
             </section>
             <ul className="flex flex-col gap-2">
               {journey.stops.map((report) => (
@@ -95,6 +97,7 @@ export function JourneyPage() {
           {journey.stops.length > 0 && !kept && (
             <p className="text-sm text-slate-300">{t('journey.keep')}</p>
           )}
+          <ChallengeMaker />
           <BackupPanel onImported={() => window.location.reload()} />
         </section>
       )}
@@ -102,60 +105,6 @@ export function JourneyPage() {
         {t('journey.private')} {voiced && t('journey.voice')}
       </p>
     </div>
-  )
-}
-
-function ShareButton({ text }: { text: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
-  const area = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    if (state === 'manual') area.current?.select()
-  }, [state])
-
-  async function onShare() {
-    // Neither of the two exists on a plain http address.
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text })
-        return
-      } catch (error) {
-        // Closed without sending: that was a choice.
-        if (error instanceof DOMException && error.name === 'AbortError') return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text)
-      setState('copied')
-    } catch {
-      setState('manual')
-    }
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => void onShare()}
-        className="min-h-11 rounded-xl bg-emerald-600 px-5 font-semibold text-slate-950 transition-colors hover:bg-emerald-500"
-      >
-        {t('journey.share')}
-      </button>
-      <p role="status" className="text-sm text-slate-300 empty:hidden">
-        {state === 'copied' && t('journey.copied')}
-        {state === 'manual' && t('journey.copyYourself')}
-      </p>
-      {state === 'manual' && (
-        <textarea
-          ref={area}
-          readOnly
-          aria-label={t('journey.share')}
-          value={text}
-          rows={Math.min(12, text.split('\n').length + 1)}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-slate-200"
-        />
-      )}
-    </>
   )
 }
 

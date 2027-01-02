@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { armyOf, nextStar } from '../../core/kids/army'
 import { KID_PATH, nodeOf, REGIONS, type NodeId } from '../../core/kids/path'
+import { readChallenge } from '../../core/kids/pick'
 import {
   isCamping,
   nextNode,
@@ -18,6 +19,7 @@ import { t } from '../../i18n'
 import { navigate, routeHref } from '../router'
 import { ArmyShelf } from './ArmyShelf'
 import { FOX, FOX_FACE, SCENES } from './art'
+import { useChallenge } from './challenge'
 import { useKidLayout } from './layout'
 import { NODE_SPOTS, REGION_VIEW, roadPath, type Point } from './mapLayout'
 import { KidButton, SceneImage, StarIcon, StarRow, Reading } from './parts'
@@ -88,8 +90,9 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
           <div style={{ position: 'absolute', right: u(32), top: u(24) }}>{starPill}</div>
           <div style={{ position: 'absolute', left: u(320), top: u(92), width: u(640) }}>
             {card}
-            <div style={{ marginTop: u(12) }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: u(16), marginTop: u(12) }}>
               <ArmyShelf army={armyOf(all)} size={50} />
+              <ChallengeFlag all={all} />
             </div>
           </div>
         </div>
@@ -201,16 +204,41 @@ export function MapScreen({ all }: { all: KidProgressMap }) {
         style={{
           position: 'absolute',
           inset: `${u(60)} 0 auto`,
-          textAlign: 'center',
-          lineHeight: 0,
+          display: 'flex',
+          justifyContent: 'center',
         }}
       >
         <ArmyShelf army={armyOf(all)} size={30} />
+        <div style={{ position: 'absolute', right: u(12), top: 0 }}>
+          <ChallengeFlag all={all} />
+        </div>
       </div>
       <div style={{ position: 'absolute', inset: 'auto 0 0', height: u(TALL_CARD) }}>{card}</div>
     </>
   )
 }
+
+/** Somebody has sent a challenge. It waits here and never comes up by itself. */
+function ChallengeFlag({ all }: { all: KidProgressMap }) {
+  const waiting = useChallenge()
+  if (!waiting || !readChallenge(all, waiting)) return null
+  return (
+    <a
+      className="kid-square-btn kid-flag"
+      href={routeHref({ name: 'kids', view: 'challenge' })}
+      aria-label={t('kids.dare.flag')}
+    >
+      <Flag />
+    </a>
+  )
+}
+
+const Flag = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: '54%', height: '54%' }}>
+    <path d="M6 21V4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <path d="M6 4h13l-4 4.500 4 4.500H6z" fill="currentColor" />
+  </svg>
+)
 
 function Chevron({ right = false }: { right?: boolean }) {
   return (
@@ -338,14 +366,7 @@ function MapNode({
             .join(', '),
         }}
       >
-        {node.icon ? (
-          <PieceIcon icon={node.icon} size={size * 0.72} />
-        ) : (
-          <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: '54%', height: '54%' }}>
-            <path d="M6 21V4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            <path d="M6 4h13l-4 4.500 4 4.500H6z" fill="currentColor" />
-          </svg>
-        )}
+        {node.icon ? <PieceIcon icon={node.icon} size={size * 0.72} /> : <Flag />}
       </span>
       {node.no !== null && (
         <span className="kid-node-no" style={{ left: u(84 - size / 2 - 8) }}>

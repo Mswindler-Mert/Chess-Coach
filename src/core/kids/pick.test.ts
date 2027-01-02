@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { codeOf, pickedSession, readCode } from './pick'
+import {
+  codeOf,
+  MAX_PICKED,
+  openedStops,
+  pickedSession,
+  readChallenge,
+  readCode,
+  suggest,
+} from './pick'
+import { newProgress } from './progress'
 import { questionCount, questionOf } from './question'
 import { currentQuestion, taskOf } from './session'
 import { KID_STOPS, stopOf } from './stops'
@@ -48,5 +57,35 @@ describe('the code of a question', () => {
     const session = pickedSession(readCode('6-52-31')!.questions)
     expect(currentQuestion(stop, session)).toEqual(questionOf(taskOf(stop, '6.5'), 1))
     expect(session.queue).toEqual([0, 1])
+  })
+})
+
+describe('a challenge', () => {
+  const opened = (...ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, { ...newProgress(id), startedOn: '2027-01-01' }]))
+
+  it('has up to three questions of different tasks, each time others, never the first position', () => {
+    for (const stop of KID_STOPS) {
+      const stopId = nodeOf(stop.id)!.id
+      const codes = new Set<string>()
+      for (let seed = 0; seed < 4; seed++) {
+        const questions = suggest(stopId, seed)
+        expect(questions).toHaveLength(Math.min(MAX_PICKED, stop.tasks.length))
+        expect(questions.every(({ serial }) => serial > 0)).toBe(true)
+        const code = codeOf({ stopId, questions })
+        expect(readCode(code)).toEqual({ stopId, questions })
+        codes.add(code)
+      }
+      expect(codes.size).toBe(4)
+    }
+  })
+
+  it('is only from stops the child has opened', () => {
+    const all = opened('knight', 'free-or-trap', 'pawn-race', 'intro')
+    expect(openedStops(all)).toEqual(['knight', 'free-or-trap'])
+    expect(readChallenge(all, '6-52-31')?.questions).toHaveLength(2)
+    expect(readChallenge(all, '7-41')).toBeNull()
+    expect(readChallenge(all, 'x')).toBeNull()
+    expect(readChallenge({}, '6-52')).toBeNull()
   })
 })

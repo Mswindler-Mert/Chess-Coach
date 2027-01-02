@@ -1,4 +1,5 @@
 import { nodeOf, KID_PATH, type NodeId } from './path'
+import type { KidProgressMap } from './progress'
 import { questionCount } from './question'
 import type { Session } from './session'
 import { stopOf } from './stops'
@@ -69,3 +70,25 @@ export const pickedSession = (questions: readonly PickedQuestion[]): Session => 
   hinted: false,
   failed: false,
 })
+
+/** Three questions of a stop to send; another `seed` gives others. */
+export function suggest(stopId: NodeId, seed: number): PickedQuestion[] {
+  const tasks = stopOf(stopId)?.tasks ?? []
+  return Array.from({ length: Math.min(MAX_PICKED, tasks.length) }, (_, i) => {
+    const task = tasks[(seed * MAX_PICKED + i) % tasks.length]!
+    // Not the position of the lesson itself, which the child may know by heart.
+    return { task: task.id, serial: 1 + ((seed + i) % (questionCount(task) - 1)) }
+  })
+}
+
+/** Stops with lessons that the child has opened. */
+export const openedStops = (all: KidProgressMap): NodeId[] =>
+  KID_PATH.filter(({ id }) => stopOf(id) && (all[id]?.startedOn || all[id]?.finishedOn)).map(
+    ({ id }) => id,
+  )
+
+/** A challenge from a link or a code; null when it is nothing for this child. */
+export function readChallenge(all: KidProgressMap, code: string): Picked | null {
+  const picked = readCode(code)
+  return picked && openedStops(all).includes(picked.stopId) ? picked : null
+}

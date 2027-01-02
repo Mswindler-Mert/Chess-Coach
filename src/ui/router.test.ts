@@ -50,6 +50,8 @@ describe('router', () => {
     { name: 'kids', view: 'star', id: 'knight' },
     { name: 'kids', view: 'game', id: 'pawn-war' },
     { name: 'kids', view: 'look', id: '6-52' },
+    { name: 'kids', view: 'challenge' },
+    { name: 'kids', view: 'challenge', id: '6-52-31' },
     { name: 'vision', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07' },
     { name: 'tactics', username: 'mswindler07', guide: 'fork-escape' },

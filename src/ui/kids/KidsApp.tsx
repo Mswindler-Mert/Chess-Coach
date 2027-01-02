@@ -14,6 +14,7 @@ import { isBuilt, stopOf } from '../../core/kids/stops'
 import { navigate, type Route } from '../router'
 import { PlaySceneContext } from './art'
 import { IntroScreen } from './IntroScreen'
+import { ChallengeLink, ChallengeScreen } from './ChallengeScreen'
 import { Game } from './Game'
 import { JournalContext, useRecorder } from './journal'
 import { keepStorage } from './keep'
@@ -76,12 +77,14 @@ export function KidsApp({ route }: { route: KidsRoute }) {
 /** Everything that belongs to the child who plays on this device. */
 function Journey({ route }: { route: Exclude<KidsRoute, { view: 'look' }> }) {
   const { all, update } = useKidProgress()
+  // A challenge may also be opened by the grown-up who sends it; that phone stays as it is.
+  const [sent] = useState(route.view === 'challenge' && route.id !== undefined)
   useEffect(() => {
-    if (isTrial()) return
+    if (isTrial() || sent) return
     rememberKids(true)
     // Weeks of play are in here; the grown-up's page tells when the browser does not promise.
     void keepStorage()
-  }, [])
+  }, [sent])
   return all && <Screen route={route} all={all} update={update} />
 }
 
@@ -108,6 +111,8 @@ function Screen({
       )
     case 'map':
       return <MapScreen all={all} />
+    case 'challenge':
+      return route.id ? <ChallengeLink code={route.id} all={all} /> : <ChallengeScreen all={all} />
     default:
       return (
         <Place

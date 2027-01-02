@@ -1194,3 +1194,13 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - **Soru kodu (`pick.ts`):** "6-52" = durak, görev, konum. Bağlantılara başka bir şey girmez; olmayan soru sessizce atılır.
   `#/kids/look/<kod>` soruyu çocuğun gördüğü gibi açar, hiçbir kayıt okumaz ve yazmaz, cihazı çocuk moduna çevirmez.
 - Ses kaydı varsa büyüklerin ekranı tilkinin sesinin yapay zekâ ile üretildiğini yazar.
+
+### Çocuk modu, meydan okuma (2027-01-02)
+
+- Büyükler "Çocuğun yolculuğu" ekranında çocuğun açtığı bir durağı seçer; en çok üç soru bir bağlantı ve kısa kod olur
+  (`#/kids/challenge/6-52-31`, biçim `pick.ts`'teki soru kodu). Serbest yazı yoktur; olmayan, fazla ya da çocuğun açmadığı
+  duraktan gelen sorular sessizce atılır.
+- Çocuğun haritasında yalnız küçük bir bayrak çıkar, oyunu bölmez. Aynı anda tek meydan okuma bekler, yenisi eskisinin yerine
+  geçer. Çocuk istemezse kapatır; yıldız vermez, ziyaret kaydına ve takip ekranına girmez.
+- Bekleyen kod `localStorage`'da durur (`chess-coach:kid-challenge`), yedeğe girmez. Bağlantıyı açan telefon çocuk moduna
+  çevrilmez.

@@ -120,6 +120,11 @@
   cursor: default;
 }
 
+/* A challenge that waits on the map */
+.kid-flag {
+  background: #c2410c;
+}
+
 /* Question screen */
 .kid-play {
   position: relative;
@@ -548,6 +553,15 @@
   height: 100%;
   border-radius: inherit;
   background: #ffcf3f;
+}
+
+/* The fox, a sentence and buttons in the middle of the screen */
+.kid-alone {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(22 * var(--u));
+  text-align: center;
 }
 
 /* The first game */
