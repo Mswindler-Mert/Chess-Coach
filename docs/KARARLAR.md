@@ -1066,6 +1066,12 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
 - "Baştan başla" sayfayı tepeye alır. Yoksa tarayıcı, sayfa kısalınca kırptığı eski kaydırma yerini
   hamle listesi yeniden belirince geri yükler ve tahta ekrandan çıkar.
 
+### Seri koruması (2027-01-02)
+
+- Kaçan tek bir gün seriyi bozmaz, ama seriye gün olarak da eklenmez. Yeni mola hakkı son moladan 7 gün sonra gelir.
+- Ayrı bir kayıt tutulmaz; `streakOf` bunu etkinlik günlüğünden hesaplar. Bu yüzden eski günler de yeni kurala göre sayılır
+  ve yedek biçimi değişmez.
+
 ### Video okuma ölçümü (2027-01-02)
 
 Adı belli 8 tuzak videosu iş akışıyla tek tek okundu (`gemini-helium` + `gemini-4-hydrogen`). Doğru hamleler model çıktısından
@@ -1116,9 +1122,3 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
-
-## Seri koruması (2027-01-02)
-
-- Kaçan tek bir gün seriyi bozmaz, ama seriye gün olarak da eklenmez. Yeni mola hakkı son moladan 7 gün sonra gelir.
-- Ayrı bir kayıt tutulmaz; `streakOf` bunu etkinlik günlüğünden hesaplar. Bu yüzden eski günler de yeni kurala göre sayılır
-  ve yedek biçimi değişmez.
