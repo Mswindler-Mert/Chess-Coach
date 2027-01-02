@@ -366,6 +366,11 @@ export const tr = {
   'daily.best': 'en uzun: {days} gün',
   'daily.goal': 'Günlük hedef: {done}/{goal} alıştırma',
   'daily.goalDone': 'Günlük hedef tamam! Bugün {count} alıştırma çözdün.',
+  'warmup.title': 'Bulmaca çözerek başla',
+  'warmup.text': 'Oyunların inceleniyor. Kendi hatalarından bulmacalar birazdan burada.',
+  'warmup.cta': 'Bulmaca çöz',
+  'warmup.phoneCta': 'Bu sırada bulmaca çöz',
+  'warmup.pack': 'Hazır bulmacalardan çöz',
   'daily.empty':
     'Şimdilik plan yok: oyunların analiz edildikçe bulmaca ve alıştırmalar burada çıkacak.',
   'daily.item.puzzles': '{count} bulmaca çöz',

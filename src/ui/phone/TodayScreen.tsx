@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PlanItem } from '../../core/training/daily'
+import { needsWarmup, type PlanItem } from '../../core/training/daily'
 import { isAbortError } from '../../core/util/chunked'
 import { loadToday, type TodayData } from '../../db/phone'
 import { analysisRunner } from '../../engine/runner'
@@ -78,10 +78,15 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
   const now = path.findIndex((step) => !step.done)
   const next = path[now]
   const hasPuzzles = path.some((step) => step.item.kind === 'puzzles')
+  const analyzing = runner.status === 'running' && runner.username === username
+  const warmup = needsWarmup(
+    path.map((step) => step.item),
+    sync.status === 'running' || analyzing,
+  )
   const status = !hasPuzzles
     ? sync.status === 'running'
       ? t('phone.today.syncing')
-      : runner.status === 'running' && runner.username === username
+      : analyzing
         ? t('phone.today.analyzing')
         : sync.error
           ? t(sync.error, { username })
@@ -181,10 +186,16 @@ export function TodayScreen({ username, sync }: { username: string; sync: GameSy
             </p>
           )}
           <a
-            href={routeHref(next ? routeOf(next.item, username) : { name: 'puzzles', username })}
+            href={routeHref(
+              warmup
+                ? { name: 'pack', username }
+                : next
+                  ? routeOf(next.item, username)
+                  : { name: 'puzzles', username },
+            )}
             className="ph-btn ph-btn-main"
           >
-            {next ? t('phone.today.start') : t('phone.today.again')}
+            {warmup ? t('warmup.phoneCta') : next ? t('phone.today.start') : t('phone.today.again')}
           </a>
         </div>
       </main>

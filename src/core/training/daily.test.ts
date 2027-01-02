@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  type ActivityLog,
   addActivity,
   addCategoryActivity,
   buildDailyPlan,
+  type DailyBreakdownLog,
   dayKey,
   LOG_DAYS,
+  needsWarmup,
   streakOf,
   todayCategoryProgress,
-  type ActivityLog,
-  type DailyBreakdownLog,
 } from './daily'
 
 // Local dates at noon, so the tests do not depend on the machine's time zone.
@@ -129,5 +130,19 @@ describe('todayCategoryProgress', () => {
     const done = todayCategoryProgress(log, TODAY)
     expect(done.allDone).toBe(true)
     expect(done.share).toBe(1)
+  })
+})
+
+describe('needsWarmup', () => {
+  const mates = { kind: 'mates', count: 3, due: 0 } as const
+  const puzzles = { kind: 'puzzles', count: 1, due: 0 } as const
+
+  it('fills the wait until the first own puzzle is ready', () => {
+    expect(needsWarmup([mates], true)).toBe(true)
+    expect(needsWarmup([puzzles, mates], true)).toBe(false)
+  })
+
+  it('stays quiet when nothing is being prepared', () => {
+    expect(needsWarmup([mates], false)).toBe(false)
   })
 })

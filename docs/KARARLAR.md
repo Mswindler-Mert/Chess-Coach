@@ -1116,3 +1116,10 @@ Oran, ana hattın baştan doğru okunan yarım hamlesidir.
   hamleler karşılaştırılmadan eleniyordu (`iEu3xT--f_k`, ikinci okuma).
 - **Çözüm:** hamle zamanı (`timestampSec`) dışında bütün alanlar zorunlu. Tuzak yoksa `found: false` ile metinler ve listeler boş
   gelir; `readDraft` o durumda yalnız `found`'a bakar. Kökte `anyOf` denenmedi: belgede yalnız alan düzeyinde örneği var.
+
+## İlk dakika: tanıtım yerine bulmaca (2027-01-02)
+
+- İlk girişte 5 adımlık tanıtım kendiliğinden açılmaz; menüdeki "Tanıtımı tekrar göster" ile açılır.
+- Kişisel bulmacalar hazırlanırken (ölçüm: ilki yaklaşık 30 sn) Bugün ekranı paketten bulmaca önerir (`needsWarmup`).
+  İlk kişisel bulmaca çıkınca normal plana döner.
+- Bulmaca yokken gösterilen boş ekranlar da bulmaca paketine götürür.

@@ -331,12 +331,20 @@ function PuzzleTrainer({
                   ? t('puzzles.empty.filtered')
                   : t('puzzles.empty.done', { waiting: plan.waiting })}
           </p>
-          <a
-            href={routeHref({ name: 'games', username })}
-            className="self-start text-emerald-400 hover:underline"
-          >
-            {t('puzzles.goToGames')}
-          </a>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a
+              href={routeHref({ name: 'pack', username })}
+              className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 font-semibold text-white transition-colors hover:bg-emerald-500"
+            >
+              {t('warmup.pack')}
+            </a>
+            <a
+              href={routeHref({ name: 'games', username })}
+              className="text-emerald-400 hover:underline"
+            >
+              {t('puzzles.goToGames')}
+            </a>
+          </div>
         </div>
       )}
 

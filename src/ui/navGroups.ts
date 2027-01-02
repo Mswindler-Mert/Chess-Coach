@@ -58,19 +58,10 @@ export interface NavBadgeCounts {
 }
 
 export const GROUP_SECTION_STORAGE_PREFIX = 'chess-coach:group-section:'
-export const ONBOARDED_STORAGE_KEY = 'chess-coach:onboarded'
 
 function defaultSessionStorage(): StorageLike | null {
   try {
     return globalThis.sessionStorage ?? null
-  } catch {
-    return null
-  }
-}
-
-function defaultLocalStorage(): StorageLike | null {
-  try {
-    return globalThis.localStorage ?? null
   } catch {
     return null
   }
@@ -161,26 +152,4 @@ export function groupBadge(group: NavGroup, counts: NavBadgeCounts): string | nu
   if (hasPendingSection && pending > 0) return String(pending)
   if (total > 0 && done < total) return `${done}/${total}`
   return null
-}
-
-/** Returns true if onboarding has already been completed or dismissed on this device. */
-export function hasCompletedOnboarding(
-  storage: StorageLike | null = defaultLocalStorage(),
-): boolean {
-  if (!storage) return false
-  try {
-    return storage.getItem(ONBOARDED_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-/** Marks onboarding as seen on this device so it won't auto-open again. */
-export function markOnboardingCompleted(storage: StorageLike | null = defaultLocalStorage()): void {
-  if (!storage) return
-  try {
-    storage.setItem(ONBOARDED_STORAGE_KEY, '1')
-  } catch {
-    // Ignore blocked storage.
-  }
 }

@@ -102,6 +102,14 @@ export function buildDailyPlan(input: PlanInput): PlanItem[] {
   return items
 }
 
+/**
+ * The user's own puzzles are still being made from their games. Until the first one is ready, a
+ * puzzle from the pack fills the wait.
+ */
+export function needsWarmup(plan: readonly PlanItem[], preparing: boolean): boolean {
+  return preparing && !plan.some((item) => item.kind === 'puzzles')
+}
+
 export type DailyCategory = 'puzzles' | 'openings' | 'sparring'
 
 export type DailyCounts = Record<DailyCategory, number>
