@@ -228,6 +228,14 @@ const share = (text, ...flags) =>
 const USER = 'coachsmoketest'
 const input = `document.querySelector('input[placeholder^="https://youtu.be"]')`
 const shown = () => page(`[location.hash, ${input}?.value ?? null]`)
+// Being in the page is not enough: a screen that is still loading keeps the old one hidden.
+const seen = (selector) =>
+  `[...document.querySelectorAll('${selector}')].filter((e) => e.checkVisibility()).length`
+/** The virtual phone paints a few frames behind the page. */
+async function snap(name) {
+  await sleep(3000)
+  screenshot(name)
+}
 
 /** Waits for the page expression to turn truthy; the screens load their data first. */
 async function until(expression, what, seconds = 20) {
@@ -244,8 +252,8 @@ async function go(hash, expression, what) {
   await page(`void (location.hash = ${JSON.stringify(hash)})`)
   return until(expression, what)
 }
-const board = `document.querySelectorAll('[data-square]').length >= 64`
-const lessonCard = `document.querySelector('.ph-lesson-title')?.innerText`
+const board = `${seen('[data-square]')} >= 64`
+const lessonCard = `${seen('.ph-lesson-title')} && document.querySelector('.ph-lesson-title').innerText`
 
 await check('only plain text can be shared to the app', async () => {
   const targets = (type) =>
@@ -278,8 +286,11 @@ await check('a shared video starts the app on the request', async () => {
   adb('shell', 'am', 'force-stop', APP)
   share('A trap in the opening https://youtu.be/smokeTest01?si=abc')
   page = await attach()
-  await until(`${input}?.value === 'https://youtu.be/smokeTest01'`, 'filled request')
-  screenshot('phone-shared.png')
+  await until(
+    `${input}?.checkVisibility() && ${input}.value === 'https://youtu.be/smokeTest01'`,
+    'filled request',
+  )
+  await snap('phone-shared.png')
   return shown()
 })
 await check('a video shared while the app runs replaces it', async () => {
@@ -320,7 +331,7 @@ await check('an old share reopened from Recents is not asked again', async () =>
 // What the website publishes after the APK was built.
 await check('newest lesson on the first screen', async () => {
   const title = await go(`#/u/${USER}`, lessonCard, 'lesson card')
-  screenshot('phone-today.png')
+  await snap('phone-today.png')
   return title
 })
 await check('lessons and channels are read from the web', async () => {
@@ -334,14 +345,16 @@ await check('lessons and channels are read from the web', async () => {
     'kept copies',
   )
 })
-const screens = async () => {
+const screens = async (prefix) => {
   await go(`#/u/${USER}/videos/club-scotch-plan`, board, 'opening plan lesson')
-  screenshot('phone-plan.png')
+  await snap(`${prefix}-plan.png`)
+  // Leave the lesson first, so the next board cannot be the old one.
+  await go(`#/u/${USER}`, lessonCard, 'lesson card')
   await go(`#/u/${USER}/pack`, board, 'Lichess puzzle')
-  screenshot('phone-pack.png')
+  await snap(`${prefix}-pack.png`)
   return 'opening plan and Lichess puzzle'
 }
-await check('lesson and puzzle screens', screens)
+await check('lesson and puzzle screens', () => screens('phone'))
 
 await check('starts without a network', async () => {
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
@@ -354,8 +367,7 @@ await check('starts without a network', async () => {
       'the phone is still online',
     )
     const title = await go(`#/u/${USER}`, lessonCard, 'lesson card')
-    await screens()
-    screenshot('phone-offline.png')
+    await screens('phone-offline')
     return title
   } finally {
     adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable')
