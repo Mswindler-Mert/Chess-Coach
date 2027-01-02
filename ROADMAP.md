@@ -93,4 +93,4 @@ Arkadaşlardan Lichess kullananlar için.
 - [x] Oyun hissi: kalıcı kayıt, oyun sesleri, ordu rafı, "Kaleye vardın" ekranı.
 - [x] Takılan soru önce küçük hâliyle döner; büyüklere kısa not ve aynı soruyu açan bağlantı.
 - [x] Meydan okuma: büyüklerin seçtiği en çok üç soru, haritada küçük bir bayrakla.
-- [ ] Seslendirme kayıtları (lisansı uygun bir ses seçilince).
+- [x] Seslendirme kayıtları: tilkinin yapay zekâ ile üretilmiş sesi (yalnız Türkçe).

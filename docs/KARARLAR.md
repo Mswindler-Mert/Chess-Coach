@@ -1204,3 +1204,12 @@ Her aşama ayrı bir dal (branch) ve küçük commit'lerle yapılır. Bir aşama
   geçer. Çocuk istemezse kapatır; yıldız vermez, ziyaret kaydına ve takip ekranına girmez.
 - Bekleyen kod `localStorage`'da durur (`chess-coach:kid-challenge`), yedeğe girmez. Bağlantıyı açan telefon çocuk moduna
   çevrilmez.
+
+### Çocuk modu, tilkinin sesi (2027-01-02)
+
+- Kayıtlar VoxCPM2 (`openbmb/VoxCPM2`, Apache-2.0) ile üretildi; yapay zekâ sesidir, gerçek bir kişinin sesi değildir. Bu,
+  README'de ve kayıt varken büyüklerin ekranında yazar.
+- Yalnız Türkçe vardır; İngilizcede ses düğmesi görünmez. "At" durağının tek kelimelik adı anlaşılır çıkmadığı için kaydı
+  yoktur, yazıyla kalır.
+- Daha iyi bir kayıt gelince aynı adla bir klasöre konup `npm run voice -- <klasör>` çalıştırılır; değişen dosyanın özeti
+  adresinde olduğu için cihazlardaki eski kayıt kendiliğinden yenilenir.

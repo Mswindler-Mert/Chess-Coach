@@ -79,3 +79,7 @@ tests/fixtures/  # Testler için örnek PGN'ler
 
 [GPL-3.0](LICENSE). Uygulama, GPL-3.0 lisanslı [Stockfish](https://stockfishchess.org/) motorunu
 içereceği için aynı lisansla dağıtılır.
+
+Çocuk modunda tilkinin sesi (`public/voice/tr`) yapay zekâ ile,
+[VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (`openbmb/VoxCPM2`, Apache-2.0) kullanılarak üretildi; gerçek bir
+kişinin sesi değildir.
